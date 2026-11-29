@@ -18,12 +18,12 @@ B5 = ('英超','西甲','意甲','法甲','德甲')
 
 def dir_of(s):
     try: h,a = s.split('-'); h,a=int(h),int(a)
-    except: return None
+    except (ValueError, AttributeError): return None
     return 'home' if h>a else 'away' if a>h else 'draw'
 
 def f(v):
     try: return float(v)
-    except: return None
+    except (TypeError, ValueError): return None
 
 def load_actuals():
     actuals = []

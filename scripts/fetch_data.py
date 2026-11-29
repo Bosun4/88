@@ -58,12 +58,14 @@ def translate_team_name(name):
         from deep_translator import GoogleTranslator
         clean = name.replace("女足"," Women").replace("联"," United")
         return GoogleTranslator(source='zh-CN',target='en').translate(clean).replace("FC","").strip()
-    except: return name
+    except Exception:
+        return name
 
 def _safe_dict(val): return val if isinstance(val, dict) else {}
 def _get_float(val, default=0.0):
     try: return float(val) if val is not None else default
-    except: return default
+    except (TypeError, ValueError):
+        return default
 
 
 # ============================================================
@@ -349,7 +351,8 @@ async def scrape_wencai_jczq_async(session, date_str, diagnostics=None):
                         "away_rank": parse_rank(pts.get("guest_position",item.get("guest_position",""))),
                         "v2_odds_dict": v2_odds,
                     })
-                except: continue
+                except Exception:
+                    continue
 
     except Exception as e:
         diagnostics['source_status'] = 'source_error'

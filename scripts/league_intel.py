@@ -194,9 +194,9 @@ def detect_league_key(league_name):
 
 def classify_match_type(home_rank, away_rank):
     try: hr = int(home_rank or 10)
-    except: hr = 10
+    except (TypeError, ValueError): hr = 10
     try: ar = int(away_rank or 10)
-    except: ar = 10
+    except (TypeError, ValueError): ar = 10
     sh, sa = hr <= 6, ar <= 6
     wh, wa = hr >= 15, ar >= 15
     if (sh and wa) or (sa and wh): return "strong_v_weak"
