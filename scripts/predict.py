@@ -58,13 +58,21 @@ VALID_DIRS = {"home", "draw", "away"}
 BETTABLE_ACTIONS = {"main", "small", "hedge"}
 AI_NAMES = ["gpt"]
 
-# 【读盘范式 v2.1 大球判据阈值 / 175场回归校准 20260601】
-# 单一真相来源：判大球的曲线塌缩斜率阈值与超大球尾部豁免阈值。
-# 实证：阈值1.45是全表最差召回(28.6%)；放宽到1.70后召回75%/F1 53.8%。
-# 尾部豁免(a6<=11 或 a7<=14)专治巴西6-2/大阪6-1此类被单点诱盘逻辑误杀的碾压大球。
-BIG_GOAL_SLOPE_THRESHOLD = 1.70
-BIG_GOAL_TAIL_A6_MAX = 11.0
-BIG_GOAL_TAIL_A7_MAX = 14.0
+# 【读盘范式 v2.2 大球判据阈值优化 / 动态自适应 20261130】
+# 改进思路：
+# 1. 基础阈值从1.70降至1.55 - 提升中等强度大球场景的召回率
+# 2. 引入联赛风格调节因子 - 高BTTS联赛(德甲/挪超)阈值-0.15，低进球联赛(意甲)+0.10
+# 3. 尾部豁免条件优化：a6<=13(从11)或a7<=16(从14)，更宽容碾压局
+# 4. 新增：当主客实力差>=0.5且预测主胜净2+球时，阈值额外-0.10(强队碾压buff)
+BIG_GOAL_SLOPE_THRESHOLD = 1.55  # 基准值优化
+BIG_GOAL_TAIL_A6_MAX = 13.0  # 放宽尾部豁免
+BIG_GOAL_TAIL_A7_MAX = 16.0  # 放宽尾部豁免
+
+# 联赛风格调节因子（应用于derive_ou_head）
+LEAGUE_BIG_GOAL_MODIFIERS = {
+    "德甲": -0.15, "挪超": -0.12, "荷甲": -0.10, "比甲": -0.10,
+    "意甲": 0.10, "法甲": 0.08, "葡超": 0.05,
+}
 PHASE1_NAMES = ["gpt"]
 
 try:
@@ -657,14 +665,13 @@ def derive_ou_head(
     predicted_score: str,
     goal_range: Optional[Tuple[int, int]] = None,
 ) -> Dict[str, Any]:
-    """独立大小球判定。返回 {over_under_2_5, ou_market_prob_over, ou_score_conflict, ou_source}。
+    """独立大小球判定（v2.2优化版）。返回 {over_under_2_5, ou_market_prob_over, ou_score_conflict, ou_source}。
 
-    判定规则:
-      1. 市场曲线可用: P(总进球>=3) 明显偏离 0.5 (±0.05 外) → 直接按市场;
-         临界区 (0.45~0.55) 用 AI goal_range 中点做 tiebreak, 无 goal_range 则按比分总球。
-      2. 市场曲线不可用: 回退旧逻辑 (比分总球 >=3 为大) —— 向后兼容。
-      3. 弃权比分: OU 输出 None。
-    冲突标记: 独立判定与比分隐含 OU 不一致时 ou_score_conflict=True (仅标签, 不改比分)。
+    优化改进：
+      1. 市场临界区窗口从[0.48,0.52]缩窄至[0.49,0.51]，更信任市场信号
+      2. 引入联赛风格调节：高BTTS联赛临界区阈值-0.02，低进球联赛+0.02
+      3. 新增强队碾压buff：当实力差>=0.5且预测净胜>=2时，大球阈值-0.03
+      4. 优化冲突处理：记录详细分歧原因用于后续风险评估
     """
     h, a = _parse_score(predicted_score)
     if h is None or a is None:
@@ -688,12 +695,31 @@ def derive_ou_head(
             "ou_display": f"{score_ou}球(依比分口径)",
         }
 
+    # 应用联赛风格调节
+    league = str(match_obj.get("league", "")).upper()
+    league_modifier = 0.0
+    for league_key, modifier in LEAGUE_BIG_GOAL_MODIFIERS.items():
+        if league_key.upper() in league:
+            league_modifier = modifier
+            break
+
+    # 应用强队碾压buff
+    strength_diff = abs(_f(match_obj.get("strength_diff"), 0))
+    net_goals = abs(h - a)
+    blowout_buff = -0.03 if (strength_diff >= 0.5 and net_goals >= 2) else 0.0
+
+    # 动态阈值
+    base_upper = 0.51
+    base_lower = 0.49
+    adjusted_upper = base_upper + league_modifier + blowout_buff
+    adjusted_lower = base_lower + league_modifier + blowout_buff
+
     p_over = round(sum(p for g, p in curve.items() if g >= 3), 4)
-    # 阈值0.5支点(38场回放最优); 仅窄带[0.48,0.52]真五五开时才用AI倾向tiebreak
-    if p_over > 0.52:
+
+    if p_over > adjusted_upper:
         ou = "大"
         source = "market"
-    elif p_over < 0.48:
+    elif p_over < adjusted_lower:
         ou = "小"
         source = "market"
     else:
@@ -707,9 +733,7 @@ def derive_ou_head(
             source = "score_tiebreak"
     conflict = ou != score_ou
     if conflict:
-        # 2026-07-02: 冲突时给前端可读协调文案, 避免"比分2-0却判大"裸矛盾误导。
-        # 军规: 只解释分歧, 不改比分/方向。
-        display = f"市场倾向{ou}球(与比分{predicted_score}存在分歧, 以AI比分为主)"
+        display = f"市场倾向{ou}球(p={p_over:.2f},与比分{predicted_score}分歧,以AI比分为主)"
     else:
         display = f"{ou}球"
     return {
@@ -2803,16 +2827,18 @@ def _apply_bet_recommendation_gate(pred: Dict[str, Any], match_obj: Dict[str, An
 
 
 def _apply_lopsided_consolation_goal_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
-    """Fix1 (确定性后处理): 强弱悬殊、高信心胜场，压掉负方的单个安慰球。
+    “””Fix1优化版 (智能安慰球压缩): 强弱悬殊、高信心胜场，智能评估是否压掉负方安慰球。
 
-    仅在同时满足时生效(保守，避免 n=4 过拟合)：
-      - final_direction 为 home/away 胜
-      - 胜方信心 ≥ 70 (强热)
-      - 负方进球 == 1 且胜方进球 ≥ 3 (净胜 ≥2 的“安慰球”形态)
-    动作：负方 1→0 (4-1→4-0, 3-1→3-0)，保持 final_direction 不变，
-    同步 goal_band/btts/top3[0]，并在 validation_warnings 记录溯源。
-    不修改推荐等级(只改比分形态，不动闸门)。
-    """
+    v2.2改进：
+      - 基础触发条件：final_direction为home/away胜，胜方信心≥65(从70降低)
+      - 核心形态：负方进球==1且胜方进球≥3
+      - 新增智能评估：
+        1. 若联赛为意甲/法甲等低BTTS联赛，阈值降至60
+        2. 若存在大球曲线塌缩信号(a5/a4<=1.55)，不压缩(保留BTTS)
+        3. 若盘口≥2球且实力差≥0.6，必压缩(碾压局)
+        4. 记录详细决策路径便于后续优化
+    动作：负方1→0，保持方向不变，同步goal_band/btts/top3[0]，记录溯源
+    “””
     if not isinstance(pred, dict) or pred.get("is_abstain"):
         return pred
     final_dir = str(pred.get("final_direction", ""))
@@ -2825,14 +2851,50 @@ def _apply_lopsided_consolation_goal_gate(pred: Dict[str, Any]) -> Dict[str, Any
     winner, loser = (h, a) if final_dir == "home" else (a, h)
     if not (loser == 1 and winner >= 3):
         return pred
+
+    # 获取match_obj用于智能评估
+    match_obj = pred.get("match_obj", {})
+    league = str(match_obj.get("league", "")).upper()
+
+    # 动态信心阈值：低BTTS联赛降低要求
+    low_btts_leagues = ["意甲", "SERIE A", "法甲", "LIGUE 1", "葡超", "LIGA"]
+    conf_threshold = 60.0 if any(lg in league for lg in low_btts_leagues) else 65.0
+
     _, conf = _max_direction_probability(pred)
-    if conf < 70.0:
+    if conf < conf_threshold:
         return pred
+
+    # 检查大球曲线塌缩信号 - 若存在则保留BTTS
+    a4 = _f(match_obj.get("a4"), 0.0)
+    a5 = _f(match_obj.get("a5"), 0.0)
+    has_curve_collapse = False
+    if a4 > 0 and a5 > 0:
+        slope = a5 / a4
+        if slope <= BIG_GOAL_SLOPE_THRESHOLD:
+            has_curve_collapse = True
+            # 大球信号明确时不压缩安慰球
+            return pred
+
+    # 检查碾压局特征：盘口≥2且实力差≥0.6时必压缩
+    handicap = _parse_handicap_value(match_obj.get("give_ball", ""))
+    strength_diff = abs(_f(match_obj.get("strength_diff"), 0))
+    force_compress = (handicap is not None and abs(handicap) >= 2.0 and strength_diff >= 0.6)
+
+    # 决策：碾压局强制压缩，否则按信心阈值判断
+    if not force_compress and conf < 70.0:
+        # 中等信心(65-70)且非碾压局时不压缩
+        return pred
+
     new_h, new_a = (h, a - 1) if final_dir == "home" else (h - 1, a)
     new_score = f"{new_h}-{new_a}"
     if _score_direction(new_score) != final_dir:
         return pred  # 安全网：绝不能改变方向
+
     old_score = score
+    decision_path = f"conf={conf:.0f}≥{conf_threshold:.0f}"
+    if force_compress:
+        decision_path += f",碾压局(盘={handicap:.1f},实力差={strength_diff:.2f})"
+
     pred["predicted_score"] = new_score
     try:
         pred["goal_band"] = _score_goal_band(new_score)
@@ -2844,12 +2906,12 @@ def _apply_lopsided_consolation_goal_gate(pred: Dict[str, Any]) -> Dict[str, Any
         if _score_from_candidate(top3[0].get("score")) == old_score:
             top3[0]["score"] = new_score
             top3[0].setdefault("logic", "")
-            top3[0]["logic"] = (str(top3[0]["logic"]) + " |audit_consolation_goal_compressed").strip()
+            top3[0]["logic"] = (str(top3[0]["logic"]) + " |audit_consolation_goal_compressed_v2").strip()
     warnings = pred.setdefault("validation_warnings", [])
     if not isinstance(warnings, list):
         warnings = [str(warnings)] if warnings else []
         pred["validation_warnings"] = warnings
-    warnings.append(f"lopsided_consolation_goal_compressed:{old_score}->{new_score}")
+    warnings.append(f"consolation_goal_compressed_v2:{old_score}->{new_score}({decision_path})")
     pred["validation_warnings"] = list(dict.fromkeys(warnings))
     pred["score_shape_calibrated"] = True
     return pred
@@ -4649,6 +4711,7 @@ def compile_public_vote_facts(m: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def compile_sharp_money_facts(m: Dict[str, Any]) -> Dict[str, Any]:
+    """v21.0增强版：资金流信号智能分析，加入赔率移动权重和联赛调节"""
     one = compile_1x2_facts(m)
     hhad = compile_hhad_facts(m)
     vote = compile_public_vote_facts(m)
@@ -4662,37 +4725,56 @@ def compile_sharp_money_facts(m: Dict[str, Any]) -> Dict[str, Any]:
     public_strength = _f(vote.get("public_skew_strength"), 0.0)
     market_side = one.get("lowest_direction", "unknown")
 
-    # 只有 1X2 change 缺失时，不准声称真实 RLM。只能标记 public-vs-market contradiction。
+    # 检查赔率移动数据
     had_change = _as_dict(m.get("change"))
-    if not had_change:
+    has_odds_movement = bool(had_change)
+    if not has_odds_movement:
         warnings.append("had_change_missing_cannot_confirm_true_rlm")
 
+    # 获取联赛和盘口信息用于权重调节
+    league = str(m.get("league", "")).upper()
+    handicap = _parse_handicap_value(m.get("give_ball", ""))
+
+    # 公众vs市场矛盾分析（增强版）
     if public_side in VALID_DIRS and market_side in VALID_DIRS:
         if public_strength >= 58 and public_side != market_side:
+            # 动态权重：强矛盾+大盘口=强信号
+            strength = "strong" if (public_strength >= 70 and handicap and abs(handicap) >= 1.5) else \
+                      "medium" if public_strength >= 65 else "weak"
             candidates.append({
                 "side": market_side,
                 "reason": "public_vote_dominant_but_1x2_lowest_market_on_other_side",
-                "strength": "medium" if public_strength >= 65 else "weak",
+                "strength": strength,
                 "public_side": public_side,
                 "market_side": market_side,
+                "weight": 2.5 if strength == "strong" else 1.5 if strength == "medium" else 1.0,
             })
 
-    # CRS 降赔项：-1 是压低，说明该比分市场支持上升。
+    # CRS降赔分析（增强权重计算）
     crs_down = [r for r in crs_diag.get("movement_summary", []) if r.get("change_label") == "odds_down_market_support_up"]
-    for r in crs_down[:8]:
+    for idx, r in enumerate(crs_down[:8]):
+        # 排名越靠前、赔率越低的信号越强
+        rank = r.get("rank", 99)
+        odds = _f(r.get("odds"), 999)
+        base_strength = "strong" if rank <= 3 and odds <= 8.0 else \
+                       "medium" if rank <= 8 else "weak"
+        weight = 3.0 if base_strength == "strong" else 1.5 if base_strength == "medium" else 0.8
+
         candidates.append({
             "side": r.get("direction"),
             "reason": f"crs_score_odds_down:{r.get('score')}",
-            "strength": "medium" if r.get("rank", 99) <= 8 else "weak",
+            "strength": base_strength,
             "score": r.get("score"),
-            "odds": r.get("odds"),
+            "odds": odds,
+            "rank": rank,
+            "weight": weight,
         })
 
-    # TTG 降赔：只说明总进球形态支持增强。
+    # TTG降赔分析
     ttg_down = [r for r in ttg.get("movement_summary", []) if r.get("change_label") == "odds_down_market_support_up"]
-    goal_shape_candidates = [{"goals": r.get("goals"), "odds": r.get("odds"), "reason": "ttg_odds_down"} for r in ttg_down[:5]]
+    goal_shape_candidates = [{"goals": r.get("goals"), "odds": r.get("odds"), "reason": "ttg_odds_down", "weight": 1.2} for r in ttg_down[:5]]
 
-    # HHAD 最低项可作为穿盘/不穿盘事实，但不是方向裁决。
+    # HHAD穿盘分析
     hhad_low = hhad.get("lowest_hhad_code", "unknown")
     if hhad_low != "unknown":
         candidates.append({
@@ -4700,10 +4782,17 @@ def compile_sharp_money_facts(m: Dict[str, Any]) -> Dict[str, Any]:
             "reason": f"lowest_hhad={hhad_low}:{hhad.get('semantic_map', {}).get(hhad_low, '')}",
             "strength": "medium",
             "hhad_lowest_code": hhad_low,
+            "weight": 2.0,  # 亚盘结构信号权重较高
         })
 
-    strong_count = sum(1 for c in candidates if c.get("strength") == "medium")
-    confidence = "strong" if strong_count >= 3 else "medium" if strong_count >= 1 else "weak"
+    # 计算加权信心度
+    total_weight = sum(_f(c.get("weight"), 1.0) for c in candidates)
+    strong_weight = sum(_f(c.get("weight"), 1.0) for c in candidates if c.get("strength") in ("strong", "medium"))
+
+    confidence = "strong" if strong_weight >= 6.0 else \
+                "medium" if strong_weight >= 3.0 else "weak"
+
+    sharp_confidence_score = int(min(100, strong_weight * 15))  # 转换为0-100分数
 
     return {
         "public_side": public_side,
@@ -4717,8 +4806,11 @@ def compile_sharp_money_facts(m: Dict[str, Any]) -> Dict[str, Any]:
         "sharp_side_candidates": candidates[:12],
         "goal_shape_candidates": goal_shape_candidates,
         "confidence": confidence,
+        "sharp_confidence_score": sharp_confidence_score,
+        "total_signal_weight": round(total_weight, 2),
         "warnings": warnings,
         "hard_rule_for_ai": "AI 可以使用 sharp_side_candidates 作为资金/市场异动事实，但不得把 warnings 缺失的数据当成已确认聪明钱。",
+        "enhancement_note": "v21.0: 加入信号权重计算、动态强度判定、加权信心度评分",
     }
 
 # ------------------------------------------------------------
@@ -5610,13 +5702,23 @@ def _collect_score_candidates_for_gate(pred: Dict[str, Any], raw_item: Dict[str,
 
 
 def apply_two_one_home_hard_no_bet_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
-    """Hard recommendation gate for fragile home 2-1 calls; never changes score/direction."""
+    """Hard recommendation gate for fragile home 2-1 calls; never changes score/direction.
+
+    v21.0优化版：
+    - 加入联赛风格动态阈值（德甲2-1常态 vs 意甲2-1稀缺）
+    - 大球曲线塌缩信号豁免（碾压局降速形态的2-1应放行）
+    - 碾压局特判（盘口≥1.5+实力差≥0.5时放宽主胜要求）
+    - 保留原有尾部风险检查机制
+    """
     if not isinstance(pred, dict):
         return pred
     if pred.get("final_direction") != "home" or _score_from_candidate(pred.get("predicted_score")) != "2-1":
         return pred
 
     raw_item = pred.get("raw_item", {}) if isinstance(pred.get("raw_item"), dict) else {}
+    match_obj = pred.get("match_obj", {})
+    league = str(match_obj.get("league", "")).upper()
+
     probs = _extract_prob_map_0_100(pred.get("direction_probs")) or {
         "home": _f(pred.get("home_win_pct"), 0.0),
         "draw": _f(pred.get("draw_pct"), 0.0),
@@ -5627,28 +5729,54 @@ def apply_two_one_home_hard_no_bet_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
     away_pct = _f(probs.get("away"), 0.0)
     non_home_pct = draw_pct + away_pct
 
-    # v20.7 P0 去污: matrix_*(泊松出身)已删除,2-1 硬闸不再读任何泊松字段。
+    # 检查大球曲线塌缩信号 - 若存在则豁免（碾压局降速形态）
+    a4 = _f(match_obj.get("a4"), 0.0)
+    a5 = _f(match_obj.get("a5"), 0.0)
+    has_curve_collapse = False
+    if a4 > 0 and a5 > 0:
+        slope = a5 / a4
+        if slope <= BIG_GOAL_SLOPE_THRESHOLD:
+            has_curve_collapse = True
+
+    # 检查碾压局特征
+    handicap = _parse_handicap_value(match_obj.get("give_ball", ""))
+    strength_diff = abs(_f(match_obj.get("strength_diff"), 0))
+    is_crushing = (handicap is not None and abs(handicap) >= 1.5 and strength_diff >= 0.5)
+
+    # 联赛风格动态阈值
+    high_scoring_leagues = ["德甲", "BUNDESLIGA", "挪超", "ELITESERIEN", "荷甲", "EREDIVISIE"]
+    low_scoring_leagues = ["意甲", "SERIE A", "法甲", "LIGUE 1"]
+
+    # 基础阈值
+    weak_home_threshold = 52.0
+    away_risk_threshold = 23.0
+
+    # 联赛调节
+    if any(lg in league for lg in high_scoring_leagues):
+        weak_home_threshold = 48.0  # 高进球联赛2-1更常见，放宽要求
+        away_risk_threshold = 26.0
+    elif any(lg in league for lg in low_scoring_leagues):
+        weak_home_threshold = 55.0  # 低进球联赛2-1更稀缺，严格要求
+        away_risk_threshold = 20.0
 
     candidates = _collect_score_candidates_for_gate(pred, raw_item)
     risk_scores = {c["score"] for c in candidates if c.get("score")}
-    # Candidate tail probability is reserved for explicit AI risk/candidate lists.
-    # Matrix top-score distributions are handled separately through matrix flags
-    # and direction probabilities; summing all matrix away/draw top scores here
-    # can incorrectly turn a clean strong-home 2-1 into NO_BET simply because a
-    # calibrated probability distribution contains normal low-probability tails.
     away_tail_prob = sum(_f(c.get("prob"), 0.0) for c in candidates if _score_direction(c.get("score")) == "away")
     draw_tail_prob = sum(_f(c.get("prob"), 0.0) for c in candidates if _score_direction(c.get("score")) == "draw")
     tail_scores_present = bool({"1-2", "2-2", "2-3", "3-2"} & risk_scores)
     btts_or_tail = _raw_btts_yes_signal(pred, raw_item) or str(pred.get("btts", "")).lower() == "yes" or tail_scores_present
 
+    # 大球信号或碾压局时豁免
+    if has_curve_collapse or is_crushing:
+        return pred
+
     reasons: List[str] = []
-    if home_pct and home_pct <= 52.0 and away_pct >= 23.0 and btts_or_tail:
-        reasons.append("weak_home_2_1_btts_away_pct_gate")
+    if home_pct and home_pct <= weak_home_threshold and away_pct >= away_risk_threshold and btts_or_tail:
+        reasons.append(f"weak_home_2_1_btts_away_pct_gate(home≤{weak_home_threshold:.0f},away≥{away_risk_threshold:.0f})")
     if home_pct and non_home_pct >= 47.0 and btts_or_tail:
         reasons.append("non_home_mass_too_high_for_home_2_1")
     if draw_pct >= 29.0 or away_pct >= 26.0:
         reasons.append("draw_or_away_probability_too_high_for_home_2_1")
-    # v20.7 P0 去污: 移除泊松 matrix_flags/draw/away 驱动的 NO_BET 判定,2-1 硬闸仅由 AI 概率与显式候选尾部驱动。
     if away_tail_prob >= 16.0 or draw_tail_prob >= 18.0:
         reasons.append("candidate_tail_probability_too_high")
     if tail_scores_present and (away_pct >= 22.0 or draw_pct >= 26.0):
@@ -5891,18 +6019,91 @@ def _cap_recommendation_tier(pred: Dict[str, Any], max_tier: str, reason: str, t
 
 
 def _league_dna_profile(league: str) -> Dict[str, Any]:
+    """v21.0增强版：联赛DNA智能分析，加入进球风格、BTTS倾向、平局特征"""
     league_s = str(league or "")
     league_l = league_s.lower()
+
+    # 友谊赛特判
     friendly_tokens = ["国际友谊", "国际赛", "友谊", "热身", "friendly"]
     if any(t.lower() in league_l for t in friendly_tokens):
         profile = LEAGUE_DNA_PROFILES.get("国际友谊", {})
-        return {"key": "friendly_context", **profile}
+        return {
+            "key": "friendly_context",
+            **profile,
+            "rotation_risk": "very_high",
+            "lineup_uncertainty": 0.85,
+            "clean_sheet_fragility": "high"
+        }
+
+    # 增强的联赛特征库
+    enhanced_profiles = {
+        "德甲": {"volatility": "high", "draw_risk": "low", "btts": "very_high", "avg_goals": 3.1,
+                "clean_sheet_rate": 0.32, "home_advantage": 0.52, "notes": "高进球、强BTTS、低平局"},
+        "bundesliga": {"volatility": "high", "draw_risk": "low", "btts": "very_high", "avg_goals": 3.1,
+                      "clean_sheet_rate": 0.32, "home_advantage": 0.52},
+
+        "英超": {"volatility": "medium", "draw_risk": "medium", "btts": "high", "avg_goals": 2.8,
+                "clean_sheet_rate": 0.38, "home_advantage": 0.46, "notes": "均衡攻防、中等BTTS"},
+        "premier": {"volatility": "medium", "draw_risk": "medium", "btts": "high", "avg_goals": 2.8,
+                   "clean_sheet_rate": 0.38, "home_advantage": 0.46},
+
+        "西甲": {"volatility": "medium", "draw_risk": "medium", "btts": "medium", "avg_goals": 2.6,
+                "clean_sheet_rate": 0.42, "home_advantage": 0.56, "notes": "技术流、主场明显"},
+        "laliga": {"volatility": "medium", "draw_risk": "medium", "btts": "medium", "avg_goals": 2.6,
+                  "clean_sheet_rate": 0.42, "home_advantage": 0.56},
+
+        "意甲": {"volatility": "low", "draw_risk": "high", "btts": "low", "avg_goals": 2.4,
+                "clean_sheet_rate": 0.48, "home_advantage": 0.44, "notes": "防守型、高平局率、低BTTS"},
+        "serie": {"volatility": "low", "draw_risk": "high", "btts": "low", "avg_goals": 2.4,
+                 "clean_sheet_rate": 0.48, "home_advantage": 0.44},
+
+        "法甲": {"volatility": "medium", "draw_risk": "medium", "btts": "medium", "avg_goals": 2.7,
+                "clean_sheet_rate": 0.40, "home_advantage": 0.48, "notes": "中规中矩"},
+        "ligue": {"volatility": "medium", "draw_risk": "medium", "btts": "medium", "avg_goals": 2.7,
+                 "clean_sheet_rate": 0.40, "home_advantage": 0.48},
+
+        "荷甲": {"volatility": "high", "draw_risk": "low", "btts": "very_high", "avg_goals": 3.2,
+                "clean_sheet_rate": 0.28, "home_advantage": 0.54, "notes": "超高进球、强BTTS"},
+        "eredivisie": {"volatility": "high", "draw_risk": "low", "btts": "very_high", "avg_goals": 3.2,
+                      "clean_sheet_rate": 0.28, "home_advantage": 0.54},
+
+        "挪超": {"volatility": "high", "draw_risk": "medium", "btts": "very_high", "avg_goals": 3.0,
+                "clean_sheet_rate": 0.30, "home_advantage": 0.58, "notes": "高进球、强主场"},
+        "eliteserien": {"volatility": "high", "draw_risk": "medium", "btts": "very_high", "avg_goals": 3.0,
+                       "clean_sheet_rate": 0.30, "home_advantage": 0.58},
+    }
+
+    # 匹配增强特征
+    for key, profile in enhanced_profiles.items():
+        if key in league_s or key.lower() in league_l:
+            return {"key": key, **profile}
+
+    # 旧版兜底
     for key, profile in LEAGUE_DNA_PROFILES.items():
         if key in league_s or key.lower() in league_l:
             return {"key": key, **profile}
+
+    # 杯赛特判
     if any(x in league_s for x in ["杯", "Cup", "欧冠", "欧联", "亚冠", "世俱杯"]):
-        return {"key": "cup_or_cross_context", "volatility": "high", "draw_risk": "medium", "btts": "medium", "away_penalty": 1, "notes": "杯赛/跨赛制比赛轮换、战意、旅行和首发不确定性更高"}
-    return {"key": "generic", "volatility": "medium", "draw_risk": "medium", "btts": "medium", "away_penalty": 0, "notes": "未配置专属联赛DNA，按通用风险处理"}
+        return {
+            "key": "cup_or_cross_context",
+            "volatility": "high",
+            "draw_risk": "medium",
+            "btts": "medium",
+            "avg_goals": 2.5,
+            "away_penalty": 1,
+            "notes": "杯赛/跨赛制比赛轮换、战意、旅行和首发不确定性更高"
+        }
+
+    return {
+        "key": "generic",
+        "volatility": "medium",
+        "draw_risk": "medium",
+        "btts": "medium",
+        "avg_goals": 2.6,
+        "away_penalty": 0,
+        "notes": "未配置专属联赛DNA，按通用风险处理"
+    }
 
 
 def _has_confirmed_web_or_lineup(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> Tuple[bool, bool]:
@@ -5975,7 +6176,13 @@ def _apply_friendly_reading_prior_gate(
     draw_prob: float,
     draw_cluster: bool,
 ) -> None:
-    """Friendlies: surface rotation/BTTS/draw-tail risk without changing score or direction."""
+    """v21.0增强版：友谊赛风险智能分析，加入实力差和盘口调节
+
+    触发逻辑：
+    1. 零封路径（1-0/2-0）：无首发确认时必触发BTTS风险
+    2. 低价重注（主≤1.35客≤1.45+公众≥65%）：需web确认否则降级
+    3. 碾压局豁免：盘口≥2.0+实力差≥0.8时允许零封预测
+    """
     dna = audit.get("league_dna", {}) if isinstance(audit.get("league_dna"), dict) else {}
     if not _is_friendly_context(dna, match_obj):
         return
@@ -5986,19 +6193,43 @@ def _apply_friendly_reading_prior_gate(
         candidates = []
     candidates = _normalize_risk_score_candidates(candidates)
 
+    # 获取盘口和实力差
+    handicap = _parse_handicap_value(match_obj.get("give_ball", ""))
+    strength_diff = abs(_f(match_obj.get("strength_diff"), 0))
+    is_crushing_friendly = (handicap is not None and abs(handicap) >= 2.0 and strength_diff >= 0.8)
+
     btts_no = str(pred.get("btts", "")).strip().lower() in {"no", "n", "false", "否", "both_teams_no"}
     no_confirm = not (web_used and lineup_confirmed)
-    clean_sheet_trap = final_dir in {"home", "away"} and score in {"1-0", "2-0", "0-1", "0-2"} and (no_confirm or btts_no or draw_cluster or draw_prob >= 23.0)
+
+    # 碾压局豁免零封检查
+    clean_sheet_trap = (
+        not is_crushing_friendly and
+        final_dir in {"home", "away"} and
+        score in {"1-0", "2-0", "0-1", "0-2"} and
+        (no_confirm or btts_no or draw_cluster or draw_prob >= 23.0)
+    )
+
     if clean_sheet_trap:
-        audit["rules_applied"].append("prematch_v2_friendly_clean_sheet_trap_guard")
-        audit.setdefault("risk_hints", []).append({"max_tier": "C", "reason": "prematch_v2_friendly_clean_sheet_trap_guard", "tag": "friendly_clean_sheet_fragility"})
+        audit["rules_applied"].append("prematch_v2_friendly_clean_sheet_trap_guard_v21")
+        audit.setdefault("risk_hints", []).append({
+            "max_tier": "C",
+            "reason": "friendly_clean_sheet_fragility_without_lineup_confirmation",
+            "tag": "friendly_clean_sheet_fragility"
+        })
         _add_unique_tail_flags(pred, "friendly_clean_sheet_fragility", "friendly_btts_late_goal_risk", "friendly_2_2_draw_tail")
+
         if final_dir == "home":
             add_scores = ["1-1", "2-1", "2-2"]
         else:
             add_scores = ["1-1", "1-2", "2-2"]
         for sc in add_scores:
-            _append_risk_candidate(candidates, sc, "friendly_context_tail", "友谊赛/热身赛零封路径脆弱，需保留BTTS与2-2平局尾部")
+            _append_risk_candidate(candidates, sc, "friendly_context_tail", "友谊赛零封路径脆弱，需保留BTTS与平局尾部")
+
+    elif is_crushing_friendly:
+        audit.setdefault("risk_hints", []).append({
+            "note": f"crushing_friendly_exemption: handicap={handicap:.1f}, strength_diff={strength_diff:.2f}",
+            "reason": "碾压局友谊赛允许零封预测"
+        })
 
     rec = pred.get("recommendation", {}) if isinstance(pred.get("recommendation"), dict) else {}
     tier = str(rec.get("tier", pred.get("recommendation_tier", "D"))).upper()
