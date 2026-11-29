@@ -3699,7 +3699,7 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
                     _tg = int(_parts[0]) + int(_parts[1])
                     if _tg > _temp_p50:
                         _temp_p50 = _tg
-                except:
+                except (ValueError, IndexError, TypeError):
                     pass
             if _temp_p50 > total_goals:
                 total_goals = _temp_p50
@@ -4978,7 +4978,7 @@ def build_evidence_packet(match_obj: Dict[str, Any], index: int) -> Dict[str, An
                 a = float(match_obj.get("sp_away") or 0)
                 if h > 0 and d > 0 and a > 0:
                     overround = (1/h + 1/d + 1/a) - 1.0
-            except:
+            except (TypeError, ValueError, ZeroDivisionError):
                 pass
 
         # 3. 注入竞彩超额抽水事实（纯市场事实，不含任何泊松/数理比分锚，避免污染 AI 读盘）
