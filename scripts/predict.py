@@ -1116,11 +1116,11 @@ def _total_goal_anchor_facts(match_obj: Dict[str, Any]) -> Dict[str, Any]:
     if a4 > 5.3:
         observations.append({"anchor": "four_goals_exclusion_line", "value": a4, "meaning_for_ai": "4球赔率>5.3（排除线）：实证真实4+大球率仅约13%，本场大球路径阻力大，AI应以0-3球小球带为主审，除非有联赛风格/资金流强反证，不要主推4+大比分。"})
     elif curve_slope is not None and curve_slope <= BIG_GOAL_SLOPE_THRESHOLD:
-        observations.append({"anchor": "big_goal_curve_collapse", "value": {"a4": a4, "a5": a5, "a5_over_a4": round(curve_slope, 2)}, "meaning_for_ai": "大球曲线塌缩确认：5球赔率随4球一起被压（a5/a4<=1.70，175场实证此带真实大球率约42%，远高于32%基础率），这是整条大球簇上移的真信号，而非单点诱盘。应解除1-1/2-1小球锚定，主客对称释放大球带3-1/1-3/2-2/2-3/3-2/4-1/1-4，并结合联赛相对分位定档。"})
+        observations.append({"anchor": "big_goal_curve_collapse", "value": {"a4": a4, "a5": a5, "a5_over_a4": round(curve_slope, 2)}, "meaning_for_ai": f"大球曲线塌缩确认：5球赔率随4球一起被压（a5/a4<={BIG_GOAL_SLOPE_THRESHOLD}），这是整条大球簇上移的真信号，而非单点诱盘。应解除1-1/2-1小球锚定，主客对称释放大球带3-1/1-3/2-2/2-3/3-2/4-1/1-4，并结合联赛相对分位定档。"})
     elif (0 < a4 <= 5.3) and _tail_resonance:
-        observations.append({"anchor": "big_goal_tail_resonance", "value": {"a4": a4, "a5": a5, "a6": a6, "a7": a7, "a5_over_a4": round(curve_slope, 2) if curve_slope else None}, "meaning_for_ai": "超大球尾部共振：a4偏低且6球/7+尾部同步被压（a6<=11 或 a7<=14），说明市场对整条超大球带防范极深，是碾压型大球的真信号（实证巴西6-2/大阪6-1此类被旧单点诱盘逻辑误杀）。应释放大球带3-1/1-3/2-2/2-3/3-2/4-1/1-4并向上审计4-2/5+尾部。"})
+        observations.append({"anchor": "big_goal_tail_resonance", "value": {"a4": a4, "a5": a5, "a6": a6, "a7": a7, "a5_over_a4": round(curve_slope, 2) if curve_slope else None}, "meaning_for_ai": f"超大球尾部共振：a4偏低且6球/7+尾部同步被压（a6<={BIG_GOAL_TAIL_A6_MAX:g} 或 a7<={BIG_GOAL_TAIL_A7_MAX:g}），说明市场对整条超大球带防范极深，是碾压型大球的真信号（实证巴西6-2/大阪6-1此类被旧单点诱盘逻辑误杀）。应释放大球带3-1/1-3/2-2/2-3/3-2/4-1/1-4并向上审计4-2/5+尾部。"})
     elif 0 < a4 <= 5.3:
-        observations.append({"anchor": "four_goals_single_point_low_caution", "value": {"a4": a4, "a5": a5}, "meaning_for_ai": "4球赔率偏低（<=5.3）但5球未同步压缩（a5/a4>1.70）且无超大球尾部共振：疑似单点诱盘，市场只压了4球这一点。不可仅凭a4低就判大球，应优先审计2-3球平衡带，只有出现联赛偏大球或资金推强队等额外共振时才谨慎释放大球。"})
+        observations.append({"anchor": "four_goals_single_point_low_caution", "value": {"a4": a4, "a5": a5}, "meaning_for_ai": f"4球赔率偏低（<=5.3）但5球未同步压缩（a5/a4>{BIG_GOAL_SLOPE_THRESHOLD}）且无超大球尾部共振：疑似单点诱盘，市场只压了4球这一点。不可仅凭a4低就判大球，应优先审计2-3球平衡带，只有出现联赛偏大球或资金推强队等额外共振时才谨慎释放大球。"})
 
     if 0 < a5 <= 8.0:
         observations.append({"anchor": "five_goals_extreme_compressed", "value": a5, "meaning_for_ai": "5球赔率极低，必须审计3-2/4-1/4-2/胜其他路径。"})
@@ -2827,7 +2827,7 @@ def _apply_bet_recommendation_gate(pred: Dict[str, Any], match_obj: Dict[str, An
 
 
 def _apply_lopsided_consolation_goal_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
-    “””Fix1优化版 (智能安慰球压缩): 强弱悬殊、高信心胜场，智能评估是否压掉负方安慰球。
+    """Fix1优化版 (智能安慰球压缩): 强弱悬殊、高信心胜场，智能评估是否压掉负方安慰球。
 
     v2.2改进：
       - 基础触发条件：final_direction为home/away胜，胜方信心≥65(从70降低)
@@ -2838,7 +2838,7 @@ def _apply_lopsided_consolation_goal_gate(pred: Dict[str, Any]) -> Dict[str, Any
         3. 若盘口≥2球且实力差≥0.6，必压缩(碾压局)
         4. 记录详细决策路径便于后续优化
     动作：负方1→0，保持方向不变，同步goal_band/btts/top3[0]，记录溯源
-    “””
+    """
     if not isinstance(pred, dict) or pred.get("is_abstain"):
         return pred
     final_dir = str(pred.get("final_direction", ""))
@@ -2911,6 +2911,7 @@ def _apply_lopsided_consolation_goal_gate(pred: Dict[str, Any]) -> Dict[str, Any
     if not isinstance(warnings, list):
         warnings = [str(warnings)] if warnings else []
         pred["validation_warnings"] = warnings
+    warnings.append(f"lopsided_consolation_goal_compressed:{old_score}->{new_score}")
     warnings.append(f"consolation_goal_compressed_v2:{old_score}->{new_score}({decision_path})")
     pred["validation_warnings"] = list(dict.fromkeys(warnings))
     pred["score_shape_calibrated"] = True
@@ -6210,7 +6211,7 @@ def _apply_friendly_reading_prior_gate(
     )
 
     if clean_sheet_trap:
-        audit["rules_applied"].append("prematch_v2_friendly_clean_sheet_trap_guard_v21")
+        audit["rules_applied"].append("prematch_v2_friendly_clean_sheet_trap_guard")
         audit.setdefault("risk_hints", []).append({
             "max_tier": "C",
             "reason": "friendly_clean_sheet_fragility_without_lineup_confirmation",

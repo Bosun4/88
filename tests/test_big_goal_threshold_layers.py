@@ -1,19 +1,9 @@
 # -*- coding: utf-8 -*-
-"""
-大球判据三层一致性回归 (读盘范式 v2.1 / 阈值 1.45->1.70 + 尾部共振)
-
-背景: c023b59 把观察层阈值从 1.45 改成 1.70 并提取常量, 但执行层(_handicap_anchor_facts)
-和提示层(_cross_anchor_questions)漏改, 仍硬编码 1.45 — 而旧的 57 项回归无一覆盖大球注入
-逻辑, 导致"假绿"通过. 本文件专门堵住这个盲区, 锁死三层口径一致:
-
-  观察层 _total_goal_anchor_facts  -> anchor 标签
-  执行层 _handicap_anchor_facts    -> big_goal_injection.triggered + must_audit_scores
-  提示层 _cross_anchor_questions   -> 大球曲线塌缩/尾部共振 提问文案
-
-核心覆盖: slope ∈ (1.45, 1.70] 这个本次校准的"全部价值区间"必须三层都触发大球.
-"""
+"""观察、执行和提示三层应按相同的斜率与尾部阈值判定大球。"""
 import os
 import sys
+
+import pytest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if ROOT not in sys.path:
@@ -41,9 +31,9 @@ def _match(a4, a5, a6=18.0, a7=29.0, give_ball="-1.0"):
 # ---------- 常量自检 ----------
 
 def test_thresholds_are_the_calibrated_values():
-    assert BIG_GOAL_SLOPE_THRESHOLD == 1.70
-    assert BIG_GOAL_TAIL_A6_MAX == 11.0
-    assert BIG_GOAL_TAIL_A7_MAX == 14.0
+    assert BIG_GOAL_SLOPE_THRESHOLD == 1.55
+    assert BIG_GOAL_TAIL_A6_MAX == 13.0
+    assert BIG_GOAL_TAIL_A7_MAX == 16.0
 
 
 # ---------- 观察层 ----------
@@ -53,20 +43,20 @@ def _anchors(m):
     return {o["anchor"] for o in facts.get("observations_for_ai", [])}
 
 
-def test_observation_collapse_at_slope_1_60():
-    # slope = 6.0/4.0 = 1.50, 在 (1.45, 1.70] 区间 — 旧阈值会漏, 新阈值必中
+def test_observation_collapse_at_slope_1_50():
+    # slope = 6.0/4.0 = 1.50, 在 (1.45, 1.55] 区间 — 旧阈值会漏, 新阈值必中
     assert "big_goal_curve_collapse" in _anchors(_match(4.0, 6.0))
 
 
 def test_observation_single_point_when_slope_above_threshold():
-    # slope = 9.0/4.0 = 2.25 > 1.70 且无尾部共振 -> 单点诱盘
+    # slope = 9.0/4.0 = 2.25 > 1.55 且无尾部共振 -> 单点诱盘
     a = _anchors(_match(4.0, 9.0, a6=20.0, a7=35.0))
     assert "four_goals_single_point_low_caution" in a
     assert "big_goal_curve_collapse" not in a
 
 
 def test_observation_tail_resonance_exempts():
-    # slope 高(2.25)但 a7=12 <=14 触发尾部共振豁免
+    # slope 高(2.25)但 a7=12 <=16 触发尾部共振豁免
     a = _anchors(_match(4.0, 9.0, a6=20.0, a7=12.0))
     assert "big_goal_tail_resonance" in a
 
@@ -80,8 +70,7 @@ def _injection(m):
 
 
 def test_exec_injection_triggers_in_calibration_band():
-    """slope=1.50 ∈ (1.45,1.70]: 旧执行层(1.45)会漏注入, 新执行层必须触发.
-    这是堵"假绿"的关键断言 — 175 场校准的全部收益都在这个区间."""
+    """斜率 1.50 时，执行层应包含所有大球候选比分。"""
     inj, must = _injection(_match(4.0, 6.0))
     assert inj is not None and inj.get("triggered") is True
     for sc in BIG_GOAL_PRIMARY:
@@ -95,7 +84,7 @@ def test_exec_injection_not_triggered_above_threshold():
 
 def test_exec_injection_via_tail_resonance():
     """执行层之前完全没有尾部共振逻辑 — 巴西6-2/大阪6-1 类碾压大球会被漏掉.
-    slope 高但 a7<=14 必须靠尾部共振触发注入."""
+    slope 高但 a7<=16 必须靠尾部共振触发注入."""
     inj, must = _injection(_match(4.0, 9.0, a6=20.0, a7=12.0))
     assert inj is not None and inj.get("triggered") is True
     for sc in BIG_GOAL_PRIMARY:
@@ -117,8 +106,8 @@ def _questions(m):
 def test_prompt_collapse_question_in_band():
     q = _questions(_match(4.0, 6.0))
     assert "大球曲线塌缩确认" in q
-    # 文案口径必须是 1.70, 不能再出现写死的 <=1.45 判据口径
-    assert "1.7" in q
+    # 文案口径必须是 1.55, 不能再出现写死的 <=1.45 判据口径
+    assert f"<={BIG_GOAL_SLOPE_THRESHOLD}" in q
 
 
 def test_prompt_tail_resonance_question():
@@ -142,3 +131,18 @@ def test_all_three_layers_consistent_in_band():
     inj, _ = _injection(m)
     assert inj is not None and inj.get("triggered") is True   # 执行层
     assert "大球曲线塌缩确认" in _questions(m)                 # 提示层
+
+
+@pytest.mark.parametrize(("a5", "a6", "a7", "anchor", "prompt"), [
+    (6.20, 18, 29, "big_goal_curve_collapse", "大球曲线塌缩确认"),
+    (6.21, 18, 29, "four_goals_single_point_low_caution", "单点诱盘"),
+    (9.00, 13, 29, "big_goal_tail_resonance", "尾部共振"),
+    (9.00, 18, 16, "big_goal_tail_resonance", "尾部共振"),
+    (9.00, 13.01, 16.01, "four_goals_single_point_low_caution", "单点诱盘"),
+])
+def test_threshold_boundaries_across_layers(a5, a6, a7, anchor, prompt):
+    match = _match(4.0, a5, a6, a7)
+    assert anchor in _anchors(match)
+    injection, _ = _injection(match)
+    assert bool(injection and injection["triggered"]) == (anchor != "four_goals_single_point_low_caution")
+    assert prompt in _questions(match)
