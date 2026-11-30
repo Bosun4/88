@@ -9,6 +9,9 @@ AI_RUN_MODE must be panel. Two isolated roles and one referee, no retries.
 Legacy prompt/score helpers below remain for historical regression coverage;
 they are not reachable through the production runner. Mock is engineering
 validation only, never evidence of model quality or real prematch performance.
+
+v26 SCORE_SELECTOR_V2集成: 解决"全是2-1"问题
+新增智能比分选择引擎，基于场景识别（碾压/大球/防守/均势）动态选择比分
 """
 
 from __future__ import annotations
@@ -28,6 +31,18 @@ import ssl
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
+
+# v26新增：导入比分选择引擎v2
+try:
+    from .score_selector_v2 import select_final_score_v2, MatchContext
+    SCORE_SELECTOR_V2_ENABLED = True
+except ImportError:
+    try:
+        from score_selector_v2 import select_final_score_v2, MatchContext
+        SCORE_SELECTOR_V2_ENABLED = True
+    except ImportError:
+        SCORE_SELECTOR_V2_ENABLED = False
+        print("  [WARNING] score_selector_v2 未找到，将使用旧的比分选择逻辑")
 
 try:
     from confidence_calibration import get_calibrator, tier_guard as _conf_tier_guard
@@ -58,21 +73,13 @@ VALID_DIRS = {"home", "draw", "away"}
 BETTABLE_ACTIONS = {"main", "small", "hedge"}
 AI_NAMES = ["gpt"]
 
-# 【读盘范式 v2.2 大球判据阈值优化 / 动态自适应 20261130】
-# 改进思路:
-# 1. 基础阈值从1.70降至1.55 - 提升中等强度大球场景的召回率
-# 2. 引入联赛风格调节因子 - 高BTTS联赛(德甲/挪超)阈值-0.15,低进球联赛(意甲)+0.10
-# 3. 尾部豁免条件优化:a6<=13(从11)或a7<=16(从14),更宽容碾压局
-# 4. 新增:当主客实力差>=0.5且预测主胜净2+球时,阈值额外-0.10(强队碾压buff)
-BIG_GOAL_SLOPE_THRESHOLD = 1.55  # 基准值优化
-BIG_GOAL_TAIL_A6_MAX = 13.0  # 放宽尾部豁免
-BIG_GOAL_TAIL_A7_MAX = 16.0  # 放宽尾部豁免
-
-# 联赛风格调节因子（应用于derive_ou_head）
-LEAGUE_BIG_GOAL_MODIFIERS = {
-    "德甲": -0.15, "挪超": -0.12, "荷甲": -0.10, "比甲": -0.10,
-    "意甲": 0.10, "法甲": 0.08, "葡超": 0.05,
-}
+# 【读盘范式 v2.1 大球判据阈值 / 175场回归校准 20260601】
+# 单一真相来源：判大球的曲线塌缩斜率阈值与超大球尾部豁免阈值。
+# 实证：阈值1.45是全表最差召回(28.6%)；放宽到1.70后召回75%/F1 53.8%。
+# 尾部豁免(a6<=11 或 a7<=14)专治巴西6-2/大阪6-1此类被单点诱盘逻辑误杀的碾压大球。
+BIG_GOAL_SLOPE_THRESHOLD = 1.70
+BIG_GOAL_TAIL_A6_MAX = 11.0
+BIG_GOAL_TAIL_A7_MAX = 14.0
 PHASE1_NAMES = ["gpt"]
 
 try:
@@ -121,44 +128,44 @@ STANDARD_TOTAL_GOAL_ODDS = {
 
 LEAGUE_STYLE_RESEARCH_HINTS = {
     "世界杯": {
-        "style_hint": "中立场淘汰赛足球,不能照搬俱乐部联赛节奏;当前小组赛已结束,默认按90分钟淘汰赛语境审计:容错率低、慢热、防守优先、领先方控场、平局拖入加时/点球权重上升。",
+        "style_hint": "中立场淘汰赛足球，不能照搬俱乐部联赛节奏；当前小组赛已结束，默认按90分钟淘汰赛语境审计：容错率低、慢热、防守优先、领先方控场、平局拖入加时/点球权重上升。",
         "score_shapes_to_audit": ["0-0", "1-1", "1-0", "0-1", "2-1", "1-2", "2-0", "0-2", "2-2"],
-        "risk_note": "淘汰赛必须先审计90分钟平局/加时/点球土壤、强队慢热与领先后降速、弱队低位反击/定位球爆冷路径;不得再套用小组赛第三轮/出线形势/净胜球/已出线轮换算法。热门方向若要推穿盘或净胜≥2,必须有比分簇、总进球曲线、盘口与首发/伤停共同支撑。",
+        "risk_note": "淘汰赛必须先审计90分钟平局/加时/点球土壤、强队慢热与领先后降速、弱队低位反击/定位球爆冷路径；不得再套用小组赛第三轮/出线形势/净胜球/已出线轮换算法。热门方向若要推穿盘或净胜≥2，必须有比分簇、总进球曲线、盘口与首发/伤停共同支撑。",
     },
     "德甲": {
-        "style_hint": "高节奏、转换快、BTTS 与 3球以上尾部常见;但仍需结合盘口与阵容验证。",
+        "style_hint": "高节奏、转换快、BTTS 与 3球以上尾部常见；但仍需结合盘口与阵容验证。",
         "score_shapes_to_audit": ["2-1", "3-1", "3-2", "2-2", "1-2"],
-        "risk_note": "不能机械大球;若总进球赔率不支持4+,需压回2-3球。",
+        "risk_note": "不能机械大球；若总进球赔率不支持4+，需压回2-3球。",
     },
     "意甲": {
-        "style_hint": "结构更谨慎,强队也经常在3球内解决;尤文类球队需重点审计1-0/2-0/1-1/0-0/2-1。",
+        "style_hint": "结构更谨慎，强队也经常在3球内解决；尤文类球队需重点审计1-0/2-0/1-1/0-0/2-1。",
         "score_shapes_to_audit": ["1-0", "2-0", "1-1", "0-0", "2-1", "3-0"],
-        "risk_note": "若0-0/1-1赔率被压低,不能无脑给2-1。",
+        "risk_note": "若0-0/1-1赔率被压低，不能无脑给2-1。",
     },
     "英超": {
-        "style_hint": "节奏高但分层明显;强强对决可能互相限制,保级/杯赛可能变成低比分肉搏。",
+        "style_hint": "节奏高但分层明显；强强对决可能互相限制，保级/杯赛可能变成低比分肉搏。",
         "score_shapes_to_audit": ["1-1", "2-1", "1-2", "2-2", "1-0", "0-0"],
-        "risk_note": "必须结合比赛性质:强强、保级、赛程密度、轮换、欧战前后。",
+        "risk_note": "必须结合比赛性质：强强、保级、赛程密度、轮换、欧战前后。",
     },
     "英冠": {
-        "style_hint": "身体对抗强、波动大,低比分与混战比分都要审计;不能只看低赔方向。",
+        "style_hint": "身体对抗强、波动大，低比分与混战比分都要审计；不能只看低赔方向。",
         "score_shapes_to_audit": ["1-1", "1-0", "0-1", "2-1", "1-2", "0-0"],
-        "risk_note": "若让球浅且1-1/0-0赔率低,平局必须被严肃审计。",
+        "risk_note": "若让球浅且1-1/0-0赔率低，平局必须被严肃审计。",
     },
     "法甲": {
-        "style_hint": "整体偏谨慎,但强弱差和个别强队会拉高尾部;需结合球队风格。",
+        "style_hint": "整体偏谨慎，但强弱差和个别强队会拉高尾部；需结合球队风格。",
         "score_shapes_to_audit": ["1-0", "1-1", "2-0", "2-1", "0-0", "3-0"],
-        "risk_note": "不能只按联赛标签判断,必须交叉总进球与正确比分赔率簇。",
+        "risk_note": "不能只按联赛标签判断，必须交叉总进球与正确比分赔率簇。",
     },
     "西甲": {
-        "style_hint": "控球与节奏分化明显,低比分和2-1/1-1较常见;强队主场可扩展到2-0/3-0。",
+        "style_hint": "控球与节奏分化明显，低比分和2-1/1-1较常见；强队主场可扩展到2-0/3-0。",
         "score_shapes_to_audit": ["1-0", "2-0", "2-1", "1-1", "0-0", "3-0"],
-        "risk_note": "若4球赔率偏高,优先审计0-3球比分带。",
+        "risk_note": "若4球赔率偏高，优先审计0-3球比分带。",
     },
     "荷甲": {
-        "style_hint": "开放程度较高,高比分尾部需要纳入,但仍需受总进球赔率约束。",
+        "style_hint": "开放程度较高，高比分尾部需要纳入，但仍需受总进球赔率约束。",
         "score_shapes_to_audit": ["2-1", "3-1", "3-2", "2-2", "4-1"],
-        "risk_note": "如果4球/5球没有被压低,不应强推大比分。",
+        "risk_note": "如果4球/5球没有被压低，不应强推大比分。",
     },
 }
 
@@ -392,11 +399,11 @@ def _safe_json_line(obj: Any) -> str:
 # 比分 / 方向
 # ============================================================
 
-_SCORE_RE = re.compile(r"(\d{1,2})\s*[-::]\s*(\d{1,2})")
+_SCORE_RE = re.compile(r"(\d{1,2})\s*[-:：]\s*(\d{1,2})")
 
 
 def _normalize_score_text(s: Any) -> str:
-    return str(s).strip().replace(" ", "").replace(":", "-").replace(":", "-").replace("–", "-").replace("—", "-")
+    return str(s).strip().replace(" ", "").replace("：", "-").replace(":", "-").replace("–", "-").replace("—", "-")
 
 
 def _parse_score(s: Any) -> Tuple[Optional[int], Optional[int]]:
@@ -665,13 +672,14 @@ def derive_ou_head(
     predicted_score: str,
     goal_range: Optional[Tuple[int, int]] = None,
 ) -> Dict[str, Any]:
-    """独立大小球判定（v2.2优化版）。返回 {over_under_2_5, ou_market_prob_over, ou_score_conflict, ou_source}。
+    """独立大小球判定。返回 {over_under_2_5, ou_market_prob_over, ou_score_conflict, ou_source}。
 
-    优化改进:
-      1. 市场临界区窗口从[0.48,0.52]缩窄至[0.49,0.51],更信任市场信号
-      2. 引入联赛风格调节:高BTTS联赛临界区阈值-0.02,低进球联赛+0.02
-      3. 新增强队碾压buff:当实力差>=0.5且预测净胜>=2时,大球阈值-0.03
-      4. 优化冲突处理:记录详细分歧原因用于后续风险评估
+    判定规则:
+      1. 市场曲线可用: P(总进球>=3) 明显偏离 0.5 (±0.05 外) → 直接按市场;
+         临界区 (0.45~0.55) 用 AI goal_range 中点做 tiebreak, 无 goal_range 则按比分总球。
+      2. 市场曲线不可用: 回退旧逻辑 (比分总球 >=3 为大) —— 向后兼容。
+      3. 弃权比分: OU 输出 None。
+    冲突标记: 独立判定与比分隐含 OU 不一致时 ou_score_conflict=True (仅标签, 不改比分)。
     """
     h, a = _parse_score(predicted_score)
     if h is None or a is None:
@@ -695,31 +703,12 @@ def derive_ou_head(
             "ou_display": f"{score_ou}球(依比分口径)",
         }
 
-    # 应用联赛风格调节
-    league = str(match_obj.get("league", "")).upper()
-    league_modifier = 0.0
-    for league_key, modifier in LEAGUE_BIG_GOAL_MODIFIERS.items():
-        if league_key.upper() in league:
-            league_modifier = modifier
-            break
-
-    # 应用强队碾压buff
-    strength_diff = abs(_f(match_obj.get("strength_diff"), 0))
-    net_goals = abs(h - a)
-    blowout_buff = -0.03 if (strength_diff >= 0.5 and net_goals >= 2) else 0.0
-
-    # 动态阈值
-    base_upper = 0.51
-    base_lower = 0.49
-    adjusted_upper = base_upper + league_modifier + blowout_buff
-    adjusted_lower = base_lower + league_modifier + blowout_buff
-
     p_over = round(sum(p for g, p in curve.items() if g >= 3), 4)
-
-    if p_over > adjusted_upper:
+    # 阈值0.5支点(38场回放最优); 仅窄带[0.48,0.52]真五五开时才用AI倾向tiebreak
+    if p_over > 0.52:
         ou = "大"
         source = "market"
-    elif p_over < adjusted_lower:
+    elif p_over < 0.48:
         ou = "小"
         source = "market"
     else:
@@ -733,7 +722,9 @@ def derive_ou_head(
             source = "score_tiebreak"
     conflict = ou != score_ou
     if conflict:
-        display = f"市场倾向{ou}球(p={p_over:.2f},与比分{predicted_score}分歧,以AI比分为主)"
+        # 2026-07-02: 冲突时给前端可读协调文案, 避免"比分2-0却判大"裸矛盾误导。
+        # 军规: 只解释分歧, 不改比分/方向。
+        display = f"市场倾向{ou}球(与比分{predicted_score}存在分歧, 以AI比分为主)"
     else:
         display = f"{ou}球"
     return {
@@ -914,7 +905,7 @@ def detect_non_minnow_upset_corridor(match_obj: Dict[str, Any]) -> Dict[str, Any
 
 
 # ============================================================
-# Evidence Compiler:只产事实,不做足球判断
+# Evidence Compiler：只产事实，不做足球判断
 # ============================================================
 
 def _score_market_facts(match_obj: Dict[str, Any]) -> Dict[str, Any]:
@@ -1005,16 +996,16 @@ def _parse_handicap_value(raw: Any) -> Optional[float]:
 
 def _handicap_score_shape_templates(line_abs: float) -> Dict[str, Any]:
     if line_abs <= 0.25:
-        return {"line_bucket": "level_or_quarter", "must_audit_scores": ["0-0", "1-1", "1-0", "0-1", "2-1", "1-2"], "logic": "平手/平半盘常见一球内分胜负或平局,不能机械推2-1。"}
+        return {"line_bucket": "level_or_quarter", "must_audit_scores": ["0-0", "1-1", "1-0", "0-1", "2-1", "1-2"], "logic": "平手/平半盘常见一球内分胜负或平局，不能机械推2-1。"}
     if line_abs <= 0.75:
-        return {"line_bucket": "half_ball", "must_audit_scores": ["1-0", "2-1", "1-1", "0-0", "3-2", "2-0"], "logic": "半球附近通常对应一球边际,2-1/1-0/1-1都必须比较。"}
+        return {"line_bucket": "half_ball", "must_audit_scores": ["1-0", "2-1", "1-1", "0-0", "3-2", "2-0"], "logic": "半球附近通常对应一球边际，2-1/1-0/1-1都必须比较。"}
     if line_abs <= 1.25:
-        return {"line_bucket": "one_ball", "must_audit_scores": ["1-0", "2-0", "2-1", "3-1", "1-1"], "logic": "一球盘常见赢一球或赢两球,需比较1-0/2-0/2-1。"}
+        return {"line_bucket": "one_ball", "must_audit_scores": ["1-0", "2-0", "2-1", "3-1", "1-1"], "logic": "一球盘常见赢一球或赢两球，需比较1-0/2-0/2-1。"}
     if line_abs <= 1.75:
-        return {"line_bucket": "ball_and_half", "must_audit_scores": ["2-0", "3-0", "3-1", "2-1", "4-1"], "logic": "球半附近需要审计强队两球胜与三球胜,不得只给2-1。"}
+        return {"line_bucket": "ball_and_half", "must_audit_scores": ["2-0", "3-0", "3-1", "2-1", "4-1"], "logic": "球半附近需要审计强队两球胜与三球胜，不得只给2-1。"}
     if line_abs <= 2.25:
         return {"line_bucket": "two_ball", "must_audit_scores": ["2-0", "3-0", "3-1", "4-1", "4-2"], "logic": "两球盘应审计2-0/3-0/3-1/4-2等强弱差比分。"}
-    return {"line_bucket": "deep_handicap", "must_audit_scores": ["3-0", "4-0", "4-1", "5-0", "5-1", "胜其他"], "logic": "深盘需要审计穿盘、胜其他和尾部比分,但仍受总进球赔率约束。"}
+    return {"line_bucket": "deep_handicap", "must_audit_scores": ["3-0", "4-0", "4-1", "5-0", "5-1", "胜其他"], "logic": "深盘需要审计穿盘、胜其他和尾部比分，但仍受总进球赔率约束。"}
 
 
 def _league_style_anchor_facts(match_obj: Dict[str, Any]) -> Dict[str, Any]:
@@ -1026,14 +1017,14 @@ def _league_style_anchor_facts(match_obj: Dict[str, Any]) -> Dict[str, Any]:
     competition_notes = []
     text = league + " " + str(match_obj.get("match_num", "")) + " " + str(match_obj.get("information", ""))[:300]
     if any(k in text for k in ["保级", "降级", "争冠", "争四", "欧战资格", "升级附加", "附加赛"]):
-        competition_notes.append("存在战意/排名压力关键词,AI必须联网或结合上下文审计比赛性质。")
+        competition_notes.append("存在战意/排名压力关键词，AI必须联网或结合上下文审计比赛性质。")
     if any(k in text for k in ["杯", "淘汰", "决赛", "半决赛", "欧冠", "欧联", "国王杯", "足总杯"]):
-        competition_notes.append("杯赛/淘汰赛关键词出现,AI必须审计首回合/次回合/保守策略/轮换风险。")
+        competition_notes.append("杯赛/淘汰赛关键词出现，AI必须审计首回合/次回合/保守策略/轮换风险。")
     return {
         "league": league,
         "matched_style_hints": hits,
         "competition_notes": competition_notes,
-        "ai_instruction": "这些是风格研究提示,不是本地预测结论;AI必须结合赔率、阵容、赛程、球队风格验证。",
+        "ai_instruction": "这些是风格研究提示，不是本地预测结论；AI必须结合赔率、阵容、赛程、球队风格验证。",
     }
 
 
@@ -1057,29 +1048,29 @@ def _score_anchor_facts(match_obj: Dict[str, Any]) -> Dict[str, Any]:
     s12 = odds_by_score.get("1-2", 0.0)
 
     if 0 < s00 <= 11.0:
-        observations.append({"anchor": "low_0_0_odds", "value": s00, "meaning_for_ai": "0-0赔率低于或接近11,必须严肃审计闷局/低比分;不能默认1-1或2-1。"})
+        observations.append({"anchor": "low_0_0_odds", "value": s00, "meaning_for_ai": "0-0赔率低于或接近11，必须严肃审计闷局/低比分；不能默认1-1或2-1。"})
     if 0 < s11 <= 7.5:
-        observations.append({"anchor": "low_1_1_odds", "value": s11, "meaning_for_ai": "1-1赔率较低,双方进球但低总进球路径需要重点比较。"})
+        observations.append({"anchor": "low_1_1_odds", "value": s11, "meaning_for_ai": "1-1赔率较低，双方进球但低总进球路径需要重点比较。"})
     if 0 < s10 <= 9.5 or 0 < s01 <= 9.5:
-        observations.append({"anchor": "low_one_nil_path", "value": {"1-0": s10, "0-1": s01}, "meaning_for_ai": "1-0/0-1路径较低时,盘口可能指向一球边际而非开放大比分。"})
+        observations.append({"anchor": "low_one_nil_path", "value": {"1-0": s10, "0-1": s01}, "meaning_for_ai": "1-0/0-1路径较低时，盘口可能指向一球边际而非开放大比分。"})
     if 0 < s21 <= 8.5 or 0 < s12 <= 8.5:
-        observations.append({"anchor": "low_2_1_path", "value": {"2-1": s21, "1-2": s12}, "meaning_for_ai": "2-1/1-2路径低时,可以作为主流候选,但必须和0-0/1-1/1-0、总进球模态交叉。"})
+        observations.append({"anchor": "low_2_1_path", "value": {"2-1": s21, "1-2": s12}, "meaning_for_ai": "2-1/1-2路径低时，可以作为主流候选，但必须和0-0/1-1/1-0、总进球模态交叉。"})
 
     draw_rows = [r for r in rows if r["direction"] == "draw"][:4]
     low_draw_rank = [r for r in draw_rows if r.get("rank", 99) <= 8]
     if low_draw_rank:
-        observations.append({"anchor": "draw_scores_in_low_rank", "value": low_draw_rank, "meaning_for_ai": "平局比分进入低赔簇,AI必须显式写出为什么选/不选平。"})
+        observations.append({"anchor": "draw_scores_in_low_rank", "value": low_draw_rank, "meaning_for_ai": "平局比分进入低赔簇，AI必须显式写出为什么选/不选平。"})
 
     high_tail = [r for r in rows if r.get("total_goals") is not None and r["total_goals"] >= 4 and r["odds"] <= 30][:8]
     if high_tail:
-        observations.append({"anchor": "high_score_tail_compressed", "value": high_tail, "meaning_for_ai": "4球以上正确比分赔率存在压缩,AI必须检查3-2/4-1/4-2/胜其他尾部是否真实有支撑。"})
+        observations.append({"anchor": "high_score_tail_compressed", "value": high_tail, "meaning_for_ai": "4球以上正确比分赔率存在压缩，AI必须检查3-2/4-1/4-2/胜其他尾部是否真实有支撑。"})
 
     return {
         "available": bool(rows),
         "lowest_scores_overall": rows[:12],
         "specific_odds": {"0-0": s00, "1-1": s11, "1-0": s10, "0-1": s01, "2-1": s21, "1-2": s12},
         "observations_for_ai": observations,
-        "ai_instruction": "这些只是正确比分赔率锚点事实;AI必须和总进球、让球、联赛风格、新闻阵容交叉后再裁决。",
+        "ai_instruction": "这些只是正确比分赔率锚点事实；AI必须和总进球、让球、联赛风格、新闻阵容交叉后再裁决。",
     }
 
 
@@ -1106,29 +1097,29 @@ def _total_goal_anchor_facts(match_obj: Dict[str, Any]) -> Dict[str, Any]:
     a6 = odds_by_goal.get(6, 0.0)
     a7 = odds_by_goal.get(7, 0.0)
 
-    # 【读盘范式 v2.1 / 实证 175 场回归校准 20260601】判大球看整条曲线塌缩,不看 a4 单点。
-    # a4>5.3 → 排除线（真实大球率仅 12.8%,按小球处理）;a4<=5.3 不再单点定大球。
+    # 【读盘范式 v2.1 / 实证 175 场回归校准 20260601】判大球看整条曲线塌缩，不看 a4 单点。
+    # a4>5.3 → 排除线（真实大球率仅 12.8%，按小球处理）；a4<=5.3 不再单点定大球。
     # 真信号 = 曲线斜率 a5/a4 + 超大球尾部共振（a6/a7 同步压低）。
-    # 阈值校准: 1.45→1.70（175场: 召回28.6%→75%, F1 36.8%→53.8%;1.45是全表最差召回）。
+    # 阈值校准: 1.45→1.70（175场: 召回28.6%→75%, F1 36.8%→53.8%；1.45是全表最差召回）。
     # 尾部共振豁免: a6<=11 或 a7<=14 时即使 slope 略高也释放（专治巴西6-2 a7=12 被单点诱盘误杀）。
     curve_slope = (a5 / a4) if (a4 and a5 and a4 > 0) else None
     _tail_resonance = (a6 > 0 and a6 <= BIG_GOAL_TAIL_A6_MAX) or (a7 > 0 and a7 <= BIG_GOAL_TAIL_A7_MAX)
     if a4 > 5.3:
-        observations.append({"anchor": "four_goals_exclusion_line", "value": a4, "meaning_for_ai": "4球赔率>5.3（排除线）:实证真实4+大球率仅约13%,本场大球路径阻力大,AI应以0-3球小球带为主审,除非有联赛风格/资金流强反证,不要主推4+大比分。"})
+        observations.append({"anchor": "four_goals_exclusion_line", "value": a4, "meaning_for_ai": "4球赔率>5.3（排除线）：实证真实4+大球率仅约13%，本场大球路径阻力大，AI应以0-3球小球带为主审，除非有联赛风格/资金流强反证，不要主推4+大比分。"})
     elif curve_slope is not None and curve_slope <= BIG_GOAL_SLOPE_THRESHOLD:
-        observations.append({"anchor": "big_goal_curve_collapse", "value": {"a4": a4, "a5": a5, "a5_over_a4": round(curve_slope, 2)}, "meaning_for_ai": f"大球曲线塌缩确认:5球赔率随4球一起被压（a5/a4<={BIG_GOAL_SLOPE_THRESHOLD}）,这是整条大球簇上移的真信号,而非单点诱盘。应解除1-1/2-1小球锚定,主客对称释放大球带3-1/1-3/2-2/2-3/3-2/4-1/1-4,并结合联赛相对分位定档。"})
+        observations.append({"anchor": "big_goal_curve_collapse", "value": {"a4": a4, "a5": a5, "a5_over_a4": round(curve_slope, 2)}, "meaning_for_ai": "大球曲线塌缩确认：5球赔率随4球一起被压（a5/a4<=1.70，175场实证此带真实大球率约42%，远高于32%基础率），这是整条大球簇上移的真信号，而非单点诱盘。应解除1-1/2-1小球锚定，主客对称释放大球带3-1/1-3/2-2/2-3/3-2/4-1/1-4，并结合联赛相对分位定档。"})
     elif (0 < a4 <= 5.3) and _tail_resonance:
-        observations.append({"anchor": "big_goal_tail_resonance", "value": {"a4": a4, "a5": a5, "a6": a6, "a7": a7, "a5_over_a4": round(curve_slope, 2) if curve_slope else None}, "meaning_for_ai": f"超大球尾部共振:a4偏低且6球/7+尾部同步被压（a6<={BIG_GOAL_TAIL_A6_MAX:g} 或 a7<={BIG_GOAL_TAIL_A7_MAX:g}）,说明市场对整条超大球带防范极深,是碾压型大球的真信号（实证巴西6-2/大阪6-1此类被旧单点诱盘逻辑误杀）。应释放大球带3-1/1-3/2-2/2-3/3-2/4-1/1-4并向上审计4-2/5+尾部。"})
+        observations.append({"anchor": "big_goal_tail_resonance", "value": {"a4": a4, "a5": a5, "a6": a6, "a7": a7, "a5_over_a4": round(curve_slope, 2) if curve_slope else None}, "meaning_for_ai": "超大球尾部共振：a4偏低且6球/7+尾部同步被压（a6<=11 或 a7<=14），说明市场对整条超大球带防范极深，是碾压型大球的真信号（实证巴西6-2/大阪6-1此类被旧单点诱盘逻辑误杀）。应释放大球带3-1/1-3/2-2/2-3/3-2/4-1/1-4并向上审计4-2/5+尾部。"})
     elif 0 < a4 <= 5.3:
-        observations.append({"anchor": "four_goals_single_point_low_caution", "value": {"a4": a4, "a5": a5}, "meaning_for_ai": f"4球赔率偏低（<=5.3）但5球未同步压缩（a5/a4>{BIG_GOAL_SLOPE_THRESHOLD}）且无超大球尾部共振:疑似单点诱盘,市场只压了4球这一点。不可仅凭a4低就判大球,应优先审计2-3球平衡带,只有出现联赛偏大球或资金推强队等额外共振时才谨慎释放大球。"})
+        observations.append({"anchor": "four_goals_single_point_low_caution", "value": {"a4": a4, "a5": a5}, "meaning_for_ai": "4球赔率偏低（<=5.3）但5球未同步压缩（a5/a4>1.70）且无超大球尾部共振：疑似单点诱盘，市场只压了4球这一点。不可仅凭a4低就判大球，应优先审计2-3球平衡带，只有出现联赛偏大球或资金推强队等额外共振时才谨慎释放大球。"})
 
     if 0 < a5 <= 8.0:
-        observations.append({"anchor": "five_goals_extreme_compressed", "value": a5, "meaning_for_ai": "5球赔率极低,必须审计3-2/4-1/4-2/胜其他路径。"})
+        observations.append({"anchor": "five_goals_extreme_compressed", "value": a5, "meaning_for_ai": "5球赔率极低，必须审计3-2/4-1/4-2/胜其他路径。"})
     elif 0 < a5 <= 10.0:
-        observations.append({"anchor": "five_goals_mild_compressed", "value": a5, "meaning_for_ai": "5球赔率偏低,高比分尾部不能忽略,但仍需看4球/6+是否共振。"})
+        observations.append({"anchor": "five_goals_mild_compressed", "value": a5, "meaning_for_ai": "5球赔率偏低，高比分尾部不能忽略，但仍需看4球/6+是否共振。"})
 
     if 0 < a6 <= 16.0 or 0 < a7 <= 30.0:
-        observations.append({"anchor": "six_or_seven_plus_tail_compressed", "value": {"6": a6, "7+": a7}, "meaning_for_ai": "6球或7+赔率压缩,必须检查胜其他/负其他,不得只停留在2-1。"})
+        observations.append({"anchor": "six_or_seven_plus_tail_compressed", "value": {"6": a6, "7+": a7}, "meaning_for_ai": "6球或7+赔率压缩，必须检查胜其他/负其他，不得只停留在2-1。"})
 
     small_cluster = []
     for g in [0, 1, 2]:
@@ -1140,9 +1131,9 @@ def _total_goal_anchor_facts(match_obj: Dict[str, Any]) -> Dict[str, Any]:
             high_cluster.append({"goals": g, "odds": odds_by_goal[g], "rank": next((r["rank"] for r in rows if r["goals"] == g), None)})
 
     if rows and rows[0]["goals"] in (0, 1, 2):
-        observations.append({"anchor": "total_goals_mode_low", "value": rows[0], "meaning_for_ai": "总进球最低赔在0-2球,低比分候选必须前置审计。"})
+        observations.append({"anchor": "total_goals_mode_low", "value": rows[0], "meaning_for_ai": "总进球最低赔在0-2球，低比分候选必须前置审计。"})
     if rows and rows[0]["goals"] in (4, 5, 6, 7):
-        observations.append({"anchor": "total_goals_mode_high", "value": rows[0], "meaning_for_ai": "总进球最低赔在4+,高比分候选必须前置审计。"})
+        observations.append({"anchor": "total_goals_mode_high", "value": rows[0], "meaning_for_ai": "总进球最低赔在4+，高比分候选必须前置审计。"})
 
     return {
         "available": bool(rows),
@@ -1152,7 +1143,7 @@ def _total_goal_anchor_facts(match_obj: Dict[str, Any]) -> Dict[str, Any]:
         "small_cluster": small_cluster,
         "high_cluster": high_cluster,
         "observations_for_ai": observations,
-        "ai_instruction": "总进球赔率只作为形态锚点;AI必须与正确比分赔率、让球盘、联赛风格、阵容新闻交叉。",
+        "ai_instruction": "总进球赔率只作为形态锚点；AI必须与正确比分赔率、让球盘、联赛风格、阵容新闻交叉。",
     }
 
 
@@ -1160,13 +1151,13 @@ def _handicap_anchor_facts(match_obj: Dict[str, Any]) -> Dict[str, Any]:
     raw = match_obj.get("give_ball", match_obj.get("handicap", match_obj.get("rq", "")))
     val = _parse_handicap_value(raw)
     if val is None:
-        return {"raw": raw, "parsed_line": None, "favorite_side_by_line_sign": "unclear", "score_shape_template": {}, "ai_instruction": "盘口无法解析,AI需自行从原始字段判断。"}
+        return {"raw": raw, "parsed_line": None, "favorite_side_by_line_sign": "unclear", "score_shape_template": {}, "ai_instruction": "盘口无法解析，AI需自行从原始字段判断。"}
     fav = "home" if val > 0 else "away" if val < 0 else "unclear"
     tpl = _handicap_score_shape_templates(abs(val))
-    # 【大球曲线塌缩注入·读盘范式v2.1 / 175场回归校准 20260602】触发条件与观察层 _total_goal_anchor_facts 严格同源:
+    # 【大球曲线塌缩注入·读盘范式v2.1 / 175场回归校准 20260602】触发条件与观察层 _total_goal_anchor_facts 严格同源：
     #   ① 曲线塌缩: a5/a4 斜率 <= BIG_GOAL_SLOPE_THRESHOLD(1.70)  （5球跟4球一起被压=整簇上移真信号）
-    #   ② 尾部共振豁免: a6<=11 或 a7<=14（市场对整条超大球带防范极深=碾压型大球真信号,专治巴西6-2/大阪6-1被单点诱盘误杀）
-    # a4>5.3 是排除线不注入;不看 a4 单点。常量单一真相来源,杜绝执行层与观察层阈值撕裂。
+    #   ② 尾部共振豁免: a6<=11 或 a7<=14（市场对整条超大球带防范极深=碾压型大球真信号，专治巴西6-2/大阪6-1被单点诱盘误杀）
+    # a4>5.3 是排除线不注入；不看 a4 单点。常量单一真相来源，杜绝执行层与观察层阈值撕裂。
     a4 = _f(match_obj.get("a4"), 0.0)
     a5 = _f(match_obj.get("a5"), 0.0)
     a6 = _f(match_obj.get("a6"), 0.0)
@@ -1190,9 +1181,9 @@ def _handicap_anchor_facts(match_obj: Dict[str, Any]) -> Dict[str, Any]:
             "a7": a7,
             "trigger": _trigger,
             "injected_cluster": BIG_GOAL_PRIMARY,
-            "reason": "大球%s=整簇上移真信号(非单点诱盘),强制将对称大球带并入must_audit_scores;AI必须主客对称审计,不得机械压回2-1/1-1。" % _trigger,
+            "reason": "大球%s=整簇上移真信号(非单点诱盘)，强制将对称大球带并入must_audit_scores；AI必须主客对称审计，不得机械压回2-1/1-1。" % _trigger,
         }
-    return {"raw": raw, "parsed_line": val, "favorite_side_by_line_sign": fav, "score_shape_template": tpl, "ai_instruction": "让球盘只提供比分形态审计模板,不代表本地预测方向。AI必须结合1X2、正确比分、总进球和外部盘口验证。"}
+    return {"raw": raw, "parsed_line": val, "favorite_side_by_line_sign": fav, "score_shape_template": tpl, "ai_instruction": "让球盘只提供比分形态审计模板，不代表本地预测方向。AI必须结合1X2、正确比分、总进球和外部盘口验证。"}
 
 
 def _cross_anchor_questions(match_obj: Dict[str, Any]) -> List[str]:
@@ -1210,37 +1201,37 @@ def _cross_anchor_questions(match_obj: Dict[str, Any]) -> List[str]:
     _tail_reson = (a6 and a6 <= BIG_GOAL_TAIL_A6_MAX) or (a7 and a7 <= BIG_GOAL_TAIL_A7_MAX)
     mode_g = total_f.get("mode_goals")
     if 0 < s00 <= 11:
-        qs.append("0-0赔率≤11:为什么不是0-0?如果选其他比分,必须解释突破闷局的证据。注意:0-0属LOW档(0-1球),1-1属MID档(2-3球),两者不同档,禁止拿0-0与1-1直接比赔率;必须先定LOW/MID再档内选。")
+        qs.append("0-0赔率≤11：为什么不是0-0？如果选其他比分，必须解释突破闷局的证据。注意：0-0属LOW档(0-1球)，1-1属MID档(2-3球)，两者不同档，禁止拿0-0与1-1直接比赔率；必须先定LOW/MID再档内选。")
     if 0 < s11 <= 7.5:
-        qs.append("1-1赔率偏低:为什么不是1-1?1-1是MID档众数比分,选它不需额外理由;若要偏离到1-2/2-1等须写出可证伪的背离理由,否则回落1-1。")
+        qs.append("1-1赔率偏低：为什么不是1-1？1-1是MID档众数比分，选它不需额外理由；若要偏离到1-2/2-1等须写出可证伪的背离理由，否则回落1-1。")
     if a4 > 5.3:
-        qs.append("4球赔率>5.3（排除线）:实证真实大球率仅约13%,若选择3-1/2-2/3-2等4+比分,必须解释为何能突破4球高赔阻力;否则压回0-3球带。")
+        qs.append("4球赔率>5.3（排除线）：实证真实大球率仅约13%，若选择3-1/2-2/3-2等4+比分，必须解释为何能突破4球高赔阻力；否则压回0-3球带。")
     elif (a4 and a4 <= 5.3) and (_slope is not None and _slope <= BIG_GOAL_SLOPE_THRESHOLD):
-        qs.append(f"⚠大球曲线塌缩确认（a4={a4}, a5={a5}, a5/a4={round(_slope,2)}<={BIG_GOAL_SLOPE_THRESHOLD}）:5球跟着4球一起被压,是整簇上移的真信号。定档HIGH(4+),主客对称审计大球带:3-1/1-3/2-2/3-2/2-3/4-1/1-4。【HIGH档弃精确】HIGH档无任何比分超过16%概率(175场实证),不要勉强押准某个4+精确比分,主推“大球方向+主/客大胜方向”即可。")
+        qs.append(f"⚠大球曲线塌缩确认（a4={a4}, a5={a5}, a5/a4={round(_slope,2)}<={BIG_GOAL_SLOPE_THRESHOLD}）：5球跟着4球一起被压，是整簇上移的真信号。定档HIGH(4+)，主客对称审计大球带：3-1/1-3/2-2/3-2/2-3/4-1/1-4。【HIGH档弃精确】HIGH档无任何比分超过16%概率(175场实证)，不要勉强押准某个4+精确比分，主推“大球方向+主/客大胜方向”即可。")
     elif (a4 and a4 <= 5.3) and _tail_reson:
-        qs.append(f"⚠超大球尾部共振（a4={a4}, a6={a6}, a7={a7}:a6<={BIG_GOAL_TAIL_A6_MAX}或a7<={BIG_GOAL_TAIL_A7_MAX}）:市场对整条超大球带防范极深,是碾压型大球真信号（实证巴西6-2/大阪6-1被旧单点诱盘误杀）。定档HIGH(4+),主客对称审计大球带并向上审计4-2/5+尾部;【HIGH档弃精确】不押精确比分,主推大球/大胜方向。")
+        qs.append(f"⚠超大球尾部共振（a4={a4}, a6={a6}, a7={a7}：a6<={BIG_GOAL_TAIL_A6_MAX}或a7<={BIG_GOAL_TAIL_A7_MAX}）：市场对整条超大球带防范极深，是碾压型大球真信号（实证巴西6-2/大阪6-1被旧单点诱盘误杀）。定档HIGH(4+)，主客对称审计大球带并向上审计4-2/5+尾部；【HIGH档弃精确】不押精确比分，主推大球/大胜方向。")
     elif a4 and a4 <= 5.3:
-        qs.append(f"4球赔率偏低(a4={a4})但5球未同步压(a5={a5}, a5/a4>{BIG_GOAL_SLOPE_THRESHOLD})且无超大球尾部共振:疑似单点诱盘,不可仅凭a4低就释放大球。优先审计MID(2-3球)平衡带,除非联赛风格偏大球或资金强推一方。")
+        qs.append(f"4球赔率偏低(a4={a4})但5球未同步压(a5={a5}, a5/a4>{BIG_GOAL_SLOPE_THRESHOLD})且无超大球尾部共振：疑似单点诱盘，不可仅凭a4低就释放大球。优先审计MID(2-3球)平衡带，除非联赛风格偏大球或资金强推一方。")
     if mode_g in (0, 1, 2):
-        qs.append("总进球主模态在0-2球:不能机械输出2-1,必须审计0-0/1-0/0-1/1-1/2-0/0-2。")
+        qs.append("总进球主模态在0-2球：不能机械输出2-1，必须审计0-0/1-0/0-1/1-1/2-0/0-2。")
     if mode_g in (4, 5, 6, 7):
-        qs.append("总进球主模态在4+:不能机械输出1-0/1-1,必须主客对称审计3-1/1-3/2-2/3-2/2-3/4-1/1-4/4-2/胜其他。")
+        qs.append("总进球主模态在4+：不能机械输出1-0/1-1，必须主客对称审计3-1/1-3/2-2/3-2/2-3/4-1/1-4/4-2/胜其他。")
     # ============================================================
     # 世界杯/国际赛比分形状强约束（intl_score_bias_audit_20260610 落地）
-    # 数据支撑:X-0 零封预测 73% 失败;同方向比分低估:高估=5:1;判平默认1-1只中3/9。
-    # 06-10 实证:奥地利无意走对路径(3-1命中),挪威踩零封幻觉(0-3→实际1-4)。
-    # 此三条只挂 world_cup/intl_friendly,不污染俱乐部联赛读盘。
+    # 数据支撑：X-0 零封预测 73% 失败；同方向比分低估:高估=5:1；判平默认1-1只中3/9。
+    # 06-10 实证：奥地利无意走对路径(3-1命中)，挪威踩零封幻觉(0-3→实际1-4)。
+    # 此三条只挂 world_cup/intl_friendly，不污染俱乐部联赛读盘。
     # ============================================================
     _lg = str(match_obj.get("league", ""))
     _is_intl = any(t in _lg for t in ["世界杯", "world cup", "worldcup", "fifa world", "国际赛", "国际友谊", "友谊赛", "热身赛", "friendly"])
     if _is_intl:
-        qs.append("【零封税·条件化】国际赛/世界杯不能机械默认 X-0,也不能机械给负方安慰球。若弱方有独立破门证据（反击/xG/定位球/对手防线轮换/BTTS盘口共振）,优先保留 X-1;若强弱悬殊、弱方破门证据不足且零封比分簇(2-0/3-0/4-0)低赔集中,必须允许并优先审计 N-0,不得因旧零封税强行上修 N-1。")
-        qs.append("【进球带上修·条件化】国际赛/世界杯方向判定不变,但进球带上修只在总进球曲线整簇塌缩或强队火力证据充分时使用;深盘造强但胜赔不实压、1-1锚点未抬死、弱队可能极限收缩时,必须把0-0/1-1列入最终候选并说明为什么没有入选。")
-        qs.append("【判平二段裁决】若最终判平局,禁止默认 1-1,必须在 0-0/1-1/2-2 三者间用进球曲线分位(a0/a2/a4)显式选形状并写出理由。数据支撑:9 场判平全押 1-1 仅中 3。")
-        qs.append("【世界杯淘汰赛硬审计】小组赛已结束;当前世界杯默认按淘汰赛90分钟审计。必须显式回答:①90分钟平局/加时/点球风险是否被盘口低估;②强队是否存在慢热、领先后降速或保守控局;③弱队是否具备低位铁桶、反击、定位球、门将超常发挥的爆冷路径;④主力首发/伤停/停赛是否支持热门穿盘;⑤正确比分簇是否真正支持净胜≥2,而不是只支持窄胜。")
-        qs.append("【淘汰赛比分簇优先级】淘汰赛不是机械小球,但容错率低。必须优先比较 0-0/1-1/1-0/0-1/2-1/1-2/2-0/0-2;若要释放 3-1/1-3/2-2/3-2/2-3/4-1/1-4,必须有总进球曲线整簇塌缩、BTTS/xG/战术开放或盘口强保护的硬证据。")
-        qs.append("【热门穿盘约束】淘汰赛强弱悬殊也不能默认大胜。若最终选择热门净胜≥2,必须说明为什么 1-0/2-0/2-1/1-1/0-0/拖入加时路径被排除;缺少外部首发伤停与低水市场确认时,推荐等级不得高于 B。")
-        # [补丁A 2026-06-22] 单边碾压上修先验(市场版,不依赖pred):深盘+某方零封簇低赔=单边碾压结构,
+        qs.append("【零封税·条件化】国际赛/世界杯不能机械默认 X-0，也不能机械给负方安慰球。若弱方有独立破门证据（反击/xG/定位球/对手防线轮换/BTTS盘口共振），优先保留 X-1；若强弱悬殊、弱方破门证据不足且零封比分簇(2-0/3-0/4-0)低赔集中，必须允许并优先审计 N-0，不得因旧零封税强行上修 N-1。")
+        qs.append("【进球带上修·条件化】国际赛/世界杯方向判定不变，但进球带上修只在总进球曲线整簇塌缩或强队火力证据充分时使用；深盘造强但胜赔不实压、1-1锚点未抬死、弱队可能极限收缩时，必须把0-0/1-1列入最终候选并说明为什么没有入选。")
+        qs.append("【判平二段裁决】若最终判平局，禁止默认 1-1，必须在 0-0/1-1/2-2 三者间用进球曲线分位(a0/a2/a4)显式选形状并写出理由。数据支撑：9 场判平全押 1-1 仅中 3。")
+        qs.append("【世界杯淘汰赛硬审计】小组赛已结束；当前世界杯默认按淘汰赛90分钟审计。必须显式回答：①90分钟平局/加时/点球风险是否被盘口低估；②强队是否存在慢热、领先后降速或保守控局；③弱队是否具备低位铁桶、反击、定位球、门将超常发挥的爆冷路径；④主力首发/伤停/停赛是否支持热门穿盘；⑤正确比分簇是否真正支持净胜≥2，而不是只支持窄胜。")
+        qs.append("【淘汰赛比分簇优先级】淘汰赛不是机械小球，但容错率低。必须优先比较 0-0/1-1/1-0/0-1/2-1/1-2/2-0/0-2；若要释放 3-1/1-3/2-2/3-2/2-3/4-1/1-4，必须有总进球曲线整簇塌缩、BTTS/xG/战术开放或盘口强保护的硬证据。")
+        qs.append("【热门穿盘约束】淘汰赛强弱悬殊也不能默认大胜。若最终选择热门净胜≥2，必须说明为什么 1-0/2-0/2-1/1-1/0-0/拖入加时路径被排除；缺少外部首发伤停与低水市场确认时，推荐等级不得高于 B。")
+        # [补丁A 2026-06-22] 单边碾压上修先验(市场版,不依赖pred)：深盘+某方零封簇低赔=单边碾压结构,
         # 第一轮21球缺口集中在此类8场。与曲线塌缩判据互补(碾压场总进球分布天然分散,a4常>5.3不触发)。
         try:
             _ub_line = _parse_handicap_value(match_obj.get("give_ball", match_obj.get("handicap", match_obj.get("rq", ""))))
@@ -1250,15 +1241,15 @@ def _cross_anchor_questions(match_obj: Dict[str, Any]) -> List[str]:
                 _fav, _cs_low = ("home", _h_cs) if _h_cs <= _a_cs else ("away", _a_cs)
                 if _cs_low <= 6.0:
                     _up = "3-0/3-1/4-1" if _fav == "home" else "0-3/1-3/1-4"
-                    qs.append(f"【单边碾压进球上修·谨慎】本场深盘(让球{abs(_ub_line):.2f})且{'主' if _fav=='home' else '客'}方零封簇低赔({_cs_low:.2f})=单边优势结构。淘汰赛阶段只能把进球带从2-0/2-1上修审计到{_up}作为候选,不得机械强制大胜;若最终主推高比分,必须同时排除1-0/2-0/1-1/加时路径,并说明总进球曲线或盘口为何支持突破保守土壤。")
+                    qs.append(f"【单边碾压进球上修·谨慎】本场深盘(让球{abs(_ub_line):.2f})且{'主' if _fav=='home' else '客'}方零封簇低赔({_cs_low:.2f})=单边优势结构。淘汰赛阶段只能把进球带从2-0/2-1上修审计到{_up}作为候选，不得机械强制大胜；若最终主推高比分，必须同时排除1-0/2-0/1-1/加时路径，并说明总进球曲线或盘口为何支持突破保守土壤。")
         except Exception:
             pass
     tpl = hand_f.get("score_shape_template", {})
     must = tpl.get("must_audit_scores", [])
     if must:
-        qs.append(f"让球盘形态模板要求重点比较:{','.join(must)}。AI必须说明最终比分如何从这些候选中胜出。")
+        qs.append(f"让球盘形态模板要求重点比较：{','.join(must)}。AI必须说明最终比分如何从这些候选中胜出。")
     if not qs:
-        qs.append("必须同时比较:正确比分低赔簇、总进球最低赔、让球盘形态、联赛/球队风格,禁止默认1-1或2-1。")
+        qs.append("必须同时比较：正确比分低赔簇、总进球最低赔、让球盘形态、联赛/球队风格，禁止默认1-1或2-1。")
     return qs
 
 
@@ -1288,9 +1279,9 @@ def build_evidence_packet(match_obj: Dict[str, Any], index: int) -> Dict[str, An
             "kickoff_at": m.get("kickoff_at"),
             "captured_at": m.get("captured_at"),
         },
-        "lottery_market_1x2": {"home": m.get("sp_home", m.get("win")), "draw": m.get("sp_draw", m.get("same")), "away": m.get("sp_away", m.get("lose")), "note": "中国体彩竞彩抓包赔率,不是欧洲均赔。"},
+        "lottery_market_1x2": {"home": m.get("sp_home", m.get("win")), "draw": m.get("sp_draw", m.get("same")), "away": m.get("sp_away", m.get("lose")), "note": "中国体彩竞彩抓包赔率，不是欧洲均赔。"},
         "handicap": {"raw": m.get("give_ball", m.get("handicap", m.get("rq", "")))},
-        "movement": {"change": m.get("change", {}), "change_is_direction_code": bool(m.get("change_is_direction_code", False)), "coding_note": "change_is_direction_code=true 时,-1=降水/下降,0=不变,1=升水/上升。", "odds_movement": m.get("odds_movement", {})},
+        "movement": {"change": m.get("change", {}), "change_is_direction_code": bool(m.get("change_is_direction_code", False)), "coding_note": "change_is_direction_code=true 时，-1=降水/下降，0=不变，1=升水/上升。", "odds_movement": m.get("odds_movement", {})},
         "public_vote": m.get("vote", {}),
         "total_goals_odds": total_goals_odds,
         "correct_score_odds": correct_score_odds,
@@ -1302,7 +1293,7 @@ def build_evidence_packet(match_obj: Dict[str, Any], index: int) -> Dict[str, An
             "handicap_anchor_facts": handicap_anchor,
             "league_style_anchor_facts": league_anchor,
             "mandatory_cross_anchor_questions": cross_questions,
-            "important_note": "以上锚点只作为 AI 审计任务与市场事实,不是本地预测。AI 必须自己判断这些锚点是否成立,并在 anchor_audit 中逐项回答。",
+            "important_note": "以上锚点只作为 AI 审计任务与市场事实，不是本地预测。AI 必须自己判断这些锚点是否成立，并在 anchor_audit 中逐项回答。",
         },
         "context_raw_fields": {
             "information": m.get("information", ""), "points": m.get("points", ""), "baseface": m.get("baseface", ""),
@@ -1360,16 +1351,16 @@ def build_evidence_packet(match_obj: Dict[str, Any], index: int) -> Dict[str, An
 # ============================================================
 
 GROK_WEBMAX_EXTERNAL_INTELLIGENCE_ADDENDUM = (
-    "你的联网重点:你是 Grok Web-Max 外部事实总参谋,不是比分裁判。必须最大化搜索并结构化输出可验证赛前事实:"
+    "你的联网重点：你是 Grok Web-Max 外部事实总参谋，不是比分裁判。必须最大化搜索并结构化输出可验证赛前事实："
     "伤停/停赛/复出、预计或官方首发、比赛阶段/晋级规则/90分钟与加时点球语义、赛程密度/旅行疲劳、天气/场地/中立场、"
-    "官方公告/主流媒体/跟队记者/数据站,以及 Bet365/William Hill/威廉希尔/Pinnacle/竞彩/百家均值等当前赔率、亚盘、大小球、正确比分快照。"
-    "必须排查脏数据:无 URL、过期新闻、预测站搬运、社媒传闻、盘口快照伪装时间序列、Bet365/威廉/Pinnacle/竞彩方向冲突、赔率升水降水与大小球变化不一致。"
-    "每条会影响方向、比分或推荐等级的 claim 必须进入 external_fact_table,并包含 category、claim、source_type、source_title、source_url、published_at、freshness、confidence、impact_direction、why_it_matters。"
+    "官方公告/主流媒体/跟队记者/数据站，以及 Bet365/William Hill/威廉希尔/Pinnacle/竞彩/百家均值等当前赔率、亚盘、大小球、正确比分快照。"
+    "必须排查脏数据：无 URL、过期新闻、预测站搬运、社媒传闻、盘口快照伪装时间序列、Bet365/威廉/Pinnacle/竞彩方向冲突、赔率升水降水与大小球变化不一致。"
+    "每条会影响方向、比分或推荐等级的 claim 必须进入 external_fact_table，并包含 category、claim、source_type、source_title、source_url、published_at、freshness、confidence、impact_direction、why_it_matters。"
     "必须输出 source_conflict_audit、evidence_quality_score(0-100)、minimum_evidence_needed、external_facts_decision_impact。"
-    "source_type 优先级:official > mainstream_media > beat_reporter > data_site > prediction_site > social_rumor。"
-    "无 URL、url 为 #、过旧新闻、单一预测站、社媒传闻均不得作为升权硬证据;只能降级或标记 risk_only。"
-    "禁止编造盘口时间序列;当前赔率只能作为 market_snapshot,不能推导 T-60m/T-30m、临场回补、资金持续流入、诱盘闭环。"
-    "若 sources 缺失或质量低,必须写 missing_external_confirmation,不得把伤停/首发/战意/赛程/天气当硬证据升推荐。"
+    "source_type 优先级：official > mainstream_media > beat_reporter > data_site > prediction_site > social_rumor。"
+    "无 URL、url 为 #、过旧新闻、单一预测站、社媒传闻均不得作为升权硬证据；只能降级或标记 risk_only。"
+    "禁止编造盘口时间序列；当前赔率只能作为 market_snapshot，不能推导 T-60m/T-30m、临场回补、资金持续流入、诱盘闭环。"
+    "若 sources 缺失或质量低，必须写 missing_external_confirmation，不得把伤停/首发/战意/赛程/天气当硬证据升推荐。"
 )
 
 EXTERNAL_FACT_FIELDS = [
@@ -1396,20 +1387,20 @@ EXTERNAL_FACT_CONTEXT_TERMS = [
 
 def _web_research_instruction(role: str) -> str:
     if not AI_NATIVE_WEB:
-        return "AI_NATIVE_WEB=false:如果无法联网,web_research.used=false,failure_reason 写 no_web_capability_or_disabled。"
+        return "AI_NATIVE_WEB=false：如果无法联网，web_research.used=false，failure_reason 写 no_web_capability_or_disabled。"
     common = (
-        "必须执行 Web-Augmented Match Research。若你的 API/模型具备联网能力,必须搜索并输出 sources;"
-        "若无法联网,web_research.used=false 且 failure_reason 写 no_web_tool_available,禁止编造来源。"
-        "所有影响方向/比分/推荐等级的联网信息必须进入 web_research.sources。来源必须有 title/url/published_at/claim;"
+        "必须执行 Web-Augmented Match Research。若你的 API/模型具备联网能力，必须搜索并输出 sources；"
+        "若无法联网，web_research.used=false 且 failure_reason 写 no_web_tool_available，禁止编造来源。"
+        "所有影响方向/比分/推荐等级的联网信息必须进入 web_research.sources。来源必须有 title/url/published_at/claim；"
         "没有来源的所谓最新消息不能作为硬证据。"
     )
     if role == "gpt":
-        return common + "你的联网重点:外部欧赔/亚盘/交易所、赔率时间点。注意:evidence 里的 dual_market_divergence_calibration 已经用 Shin 法算出国内竞彩 vs 国际清算盘的 skew 偏斜度与 z_gap,这是已成事实,你必须直接解读该结果（不要重复联网去算一遍分歧）,联网仅用于验证/补充该偏斜是否有基本面支撑。"
+        return common + "你的联网重点：外部欧赔/亚盘/交易所、赔率时间点。注意：evidence 里的 dual_market_divergence_calibration 已经用 Shin 法算出国内竞彩 vs 国际清算盘的 skew 偏斜度与 z_gap，这是已成事实，你必须直接解读该结果（不要重复联网去算一遍分歧），联网仅用于验证/补充该偏斜是否有基本面支撑。"
     if role == "grok":
         return common + GROK_WEBMAX_EXTERNAL_INTELLIGENCE_ADDENDUM
     if role == "gemini":
-        return common + "你的联网重点:Bet365/William Hill/威廉希尔/Pinnacle/竞彩/百家均值赔率差异、升水降水、亚盘、大小球、正确比分簇、球队节奏/xG/xGA、伤停首发、天气场地、淘汰赛90分钟平局/加时点球风险、战术与爆冷土壤。"
-    return common + "你的联网重点:审计三家来源质量、冲突来源、新鲜度,以及哪些外部信息真正改变判断。"
+        return common + "你的联网重点：Bet365/William Hill/威廉希尔/Pinnacle/竞彩/百家均值赔率差异、升水降水、亚盘、大小球、正确比分簇、球队节奏/xG/xGA、伤停首发、天气场地、淘汰赛90分钟平局/加时点球风险、战术与爆冷土壤。"
+    return common + "你的联网重点：审计三家来源质量、冲突来源、新鲜度，以及哪些外部信息真正改变判断。"
 
 
 def _short_prediction_for_prompt(r: Dict[str, Any]) -> Dict[str, Any]:
@@ -2325,7 +2316,7 @@ def _apply_external_fact_source_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
         _cap_to_c_observe(
             "external_fact_without_source",
             ["external_fact_without_source", "missing_external_confirmation"],
-            "missing_external_confirmation: 外部事实论据缺少有效来源,禁止升权。",
+            "missing_external_confirmation: 外部事实论据缺少有效来源，禁止升权。",
         )
 
     # P1 硬闸 3: evidence_quality 低于 50 从单纯 warning 升级为硬降级。
@@ -2335,7 +2326,7 @@ def _apply_external_fact_source_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
             _cap_to_c_observe(
                 "external_evidence_quality_below_50",
                 ["external_evidence_quality_below_50"],
-                "external_evidence_quality_below_50: 证据质量<50,禁止依赖外部事实升权。",
+                "external_evidence_quality_below_50: 证据质量<50，禁止依赖外部事实升权。",
             )
 
     # P1 硬闸 2: source_conflict_audit 未解决冲突 -> 硬降级。
@@ -2343,7 +2334,7 @@ def _apply_external_fact_source_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
         _cap_to_c_observe(
             "unresolved_source_conflict",
             ["unresolved_source_conflict"],
-            "unresolved_source_conflict: 来源冲突未解决,禁止升权。",
+            "unresolved_source_conflict: 来源冲突未解决，禁止升权。",
         )
 
     # P1 硬闸 1: external_fact 全部 stale/过旧 -> 硬降级。
@@ -2351,7 +2342,7 @@ def _apply_external_fact_source_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
         _cap_to_c_observe(
             "external_facts_all_stale",
             ["external_facts_all_stale"],
-            "external_facts_all_stale: 外部事实均过时,禁止依赖陈旧情报升权。",
+            "external_facts_all_stale: 外部事实均过时，禁止依赖陈旧情报升权。",
         )
 
     pred["validation_warnings"] = list(dict.fromkeys(warnings))
@@ -2376,7 +2367,7 @@ _STALE_TOKENS = ("stale", "expired", "old", "outdated")
 
 def _all_external_facts_stale(pred: Dict[str, Any]) -> bool:
     """P1: external_fact_table 非空且所有条目 freshness 都是 stale/过旧 => 返回 True。
-    谨慎便: 只要有任一条 fresh 或 freshness 未知(unknown/空)就不判 stale,避免误杀。"""
+    谨慎便: 只要有任一条 fresh 或 freshness 未知(unknown/空)就不判 stale，避免误杀。"""
     facts = pred.get("external_fact_table")
     if not isinstance(facts, list) or not facts:
         return False
@@ -2386,7 +2377,7 @@ def _all_external_facts_stale(pred: Dict[str, Any]) -> bool:
             continue
         fr = str(fact.get("freshness", "")).strip().lower()
         if not fr or fr == "unknown":
-            return False  # 未知新鲜度不当 stale,不误杀
+            return False  # 未知新鲜度不当 stale，不误杀
         if any(tok in fr for tok in _FRESH_TOKENS):
             return False  # 有新鲜来源 -> 不是全 stale
         if any(tok in fr for tok in _STALE_TOKENS):
@@ -2522,20 +2513,20 @@ def _apply_contrarian_market_claim_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
 
 
 # === 下注推荐模块 bet_recommendation (2026-06-27) ===
-# 本地确定性纯函数:基于真实盘口赔率算各玩法期望值,产出 激进/稳健 两套下注组合。
-# 严格遵守本地闸门原则:只新增 pred["bet_recommendation"] 字段,
+# 本地确定性纯函数：基于真实盘口赔率算各玩法期望值，产出 激进/稳健 两套下注组合。
+# 严格遵守本地闸门原则：只新增 pred["bet_recommendation"] 字段，
 # 绝不修改 AI 终审的 final_direction / predicted_score / recommendation.tier / bet_action。
-# 不调用 AI、不联网、无随机;同输入同输出,可单测可回归。
+# 不调用 AI、不联网、无随机；同输入同输出，可单测可回归。
 
 BET_RECO_BUDGET = 200          # 每场总预算(元)
 BET_RECO_MIN_STAKE = 20        # 单注下限(元)
 BET_RECO_STAKE_STEP = 5        # 金额取整步长(元)
 BET_RECO_NO_BET_ACTIONS = {"no_bet", "observe"}
-BET_RECO_DISCLAIMER = "算法推荐,非盈利保证;金额仅为基于期望值的分配建议,是否下注请自行决定。"
+BET_RECO_DISCLAIMER = "算法推荐，非盈利保证；金额仅为基于期望值的分配建议，是否下注请自行决定。"
 
 
 def _bet_score_zh(score: str) -> str:
-    """正确比分中文标签,区分 0-0/1-1/2-2 平局三态。"""
+    """正确比分中文标签，区分 0-0/1-1/2-2 平局三态。"""
     return str(score)
 
 
@@ -2602,7 +2593,7 @@ def _bet_p_model_for_score(pred: Dict[str, Any], score: str) -> float:
 
 def _bet_goal_band_main(pred: Dict[str, Any]) -> Optional[int]:
     gb = str(pred.get("goal_band", "")).strip()
-    # goal_band 形如 "0-1/2/3/4+" 或单值;取 predicted_score 总进球更稳
+    # goal_band 形如 "0-1/2/3/4+" 或单值；取 predicted_score 总进球更稳
     ps = str(pred.get("predicted_score", ""))
     tot = _score_total(ps)
     if tot is not None:
@@ -2634,7 +2625,7 @@ def _build_bet_candidates(pred: Dict[str, Any], odds_map: Dict[str, Dict[str, fl
             "reason": reason,
         })
 
-    # 1) 正确比分:top3 + predicted_score + score_elimination_audit keep
+    # 1) 正确比分：top3 + predicted_score + score_elimination_audit keep
     cs_odds = odds_map.get("correct_score", {})
     seen_scores = set()
     if cs_odds:
@@ -2655,7 +2646,7 @@ def _build_bet_candidates(pred: Dict[str, Any], odds_map: Dict[str, Dict[str, fl
             p = _bet_p_model_for_score(pred, sc)
             tag = "主选比分" if sc == predicted_score else "候选比分"
             add("correct_score", sc, cs_odds[sc], p, f"比分 {_bet_score_zh(sc)}",
-                f"{tag},赔率{cs_odds[sc]:.2f},模型命中估计{p*100:.0f}%")
+                f"{tag}，赔率{cs_odds[sc]:.2f}，模型命中估计{p*100:.0f}%")
 
     # 2) 胜平负
     onex2 = odds_map.get("one_x_two", {})
@@ -2663,7 +2654,7 @@ def _build_bet_candidates(pred: Dict[str, Any], odds_map: Dict[str, Dict[str, fl
         p = _clip(_f(dprobs.get(final_dir), 0.0) / 100.0, 0.0, 0.95)
         zh = {"home": "主胜", "draw": "平局", "away": "客胜"}.get(final_dir, final_dir)
         add("one_x_two", final_dir, onex2[final_dir], p, zh,
-            f"终审方向{zh},胜平负赔率{onex2[final_dir]:.2f},方向概率{p*100:.0f}%")
+            f"终审方向{zh}，胜平负赔率{onex2[final_dir]:.2f}，方向概率{p*100:.0f}%")
 
     # Other markets require explicit model probabilities, never fixed constants.
     market_probs = pred.get("market_probs", {})
@@ -2681,7 +2672,7 @@ def _bet_round_stake(x: float) -> int:
 
 
 def _allocate_budget(legs: List[Dict[str, Any]], budget: int, min_stake: int, weight_key: str) -> List[Dict[str, Any]]:
-    """预算分配:按 weight_key 加权→单注下限钳制→取整到步长→余额补给最高权重腿。
+    """预算分配：按 weight_key 加权→单注下限钳制→取整到步长→余额补给最高权重腿。
     会就地砍掉无法满足 min_stake 的最弱腿。返回带 stake/potential_payout 的腿列表。"""
     if not legs:
         return []
@@ -2692,7 +2683,7 @@ def _allocate_budget(legs: List[Dict[str, Any]], budget: int, min_stake: int, we
 
     # 最多容纳腿数
     max_legs = budget // min_stake
-    # 按权重降序,超出容量先砍最弱
+    # 按权重降序，超出容量先砍最弱
     work.sort(key=w_of, reverse=True)
     if len(work) > max_legs:
         work = work[:max_legs]
@@ -2703,14 +2694,14 @@ def _allocate_budget(legs: List[Dict[str, Any]], budget: int, min_stake: int, we
             break
         # 初始分配
         raw = [budget * w_of(l) / total_w for l in work]
-        # 若最小分配 < min_stake,砍掉权重最弱腿后重算
+        # 若最小分配 < min_stake，砍掉权重最弱腿后重算
         min_idx = min(range(len(work)), key=lambda i: raw[i])
         if raw[min_idx] < min_stake and len(work) > 1:
             del work[min_idx]
             continue
         # 取整到步长
         stakes = [max(_bet_round_stake(r), min_stake) for r in raw]
-        # 确保不超预算:从最低权重腿往下削
+        # 确保不超预算：从最低权重腿往下削
         total = sum(stakes)
         order_low = sorted(range(len(work)), key=lambda i: w_of(work[i]))
         gi = 0
@@ -2722,7 +2713,7 @@ def _allocate_budget(legs: List[Dict[str, Any]], budget: int, min_stake: int, we
             else:
                 gi += 1
         if total > budget and len(work) > 1:
-            # 仍超:砍最弱腿重算
+            # 仍超：砍最弱腿重算
             del work[order_low[0]]
             continue
         # 余额补给最高权重腿（取整步长）
@@ -2743,8 +2734,8 @@ def _bet_combo_expected_return(legs: List[Dict[str, Any]]) -> float:
 
 
 def _apply_bet_recommendation_gate(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> Dict[str, Any]:
-    """主入口:组装 steady/aggressive 两套组合,写入 pred["bet_recommendation"]。
-    只新增字段,不改任何终审判断。"""
+    """主入口：组装 steady/aggressive 两套组合，写入 pred["bet_recommendation"]。
+    只新增字段，不改任何终审判断。"""
     reco = pred.get("recommendation") if isinstance(pred.get("recommendation"), dict) else {}
     bet_action = str(reco.get("bet_action", "")).lower()
 
@@ -2759,10 +2750,10 @@ def _apply_bet_recommendation_gate(pred: Dict[str, Any], match_obj: Dict[str, An
         "version": "bet_reco_v1",
     }
 
-    # 终审不建议下注:两套都置空
+    # 终审不建议下注：两套都置空
     if bet_action in BET_RECO_NO_BET_ACTIONS or not bool(reco.get("is_recommended", True)):
         base["no_bet"] = True
-        base["no_bet_reason"] = f"终审推荐为 {bet_action or '不推荐'},本场不建议下注"
+        base["no_bet_reason"] = f"终审推荐为 {bet_action or '不推荐'}，本场不建议下注"
         base["steady"] = {"total_stake": 0, "expected_return": 0.0, "reason": base["no_bet_reason"], "legs": []}
         base["aggressive"] = {"total_stake": 0, "expected_return": 0.0, "reason": base["no_bet_reason"], "legs": []}
         pred["bet_recommendation"] = base
@@ -2772,7 +2763,7 @@ def _apply_bet_recommendation_gate(pred: Dict[str, Any], match_obj: Dict[str, An
     if not odds_map:
         base["available"] = False
         base["no_bet"] = True
-        base["no_bet_reason"] = "无可用盘口赔率字段,无法生成下注推荐"
+        base["no_bet_reason"] = "无可用盘口赔率字段，无法生成下注推荐"
         base["steady"] = {"total_stake": 0, "expected_return": 0.0, "reason": base["no_bet_reason"], "legs": []}
         base["aggressive"] = {"total_stake": 0, "expected_return": 0.0, "reason": base["no_bet_reason"], "legs": []}
         pred["bet_recommendation"] = base
@@ -2780,13 +2771,13 @@ def _apply_bet_recommendation_gate(pred: Dict[str, Any], match_obj: Dict[str, An
 
     all_legs = _build_bet_candidates(pred, odds_map)
 
-    # 稳健:p_model≥0.35 且 ev_ratio≥-0.05,排除高赔长尾 odds>8
+    # 稳健：p_model≥0.35 且 ev_ratio≥-0.05，排除高赔长尾 odds>8
     steady_pool = [l for l in all_legs if _f(l.get("p_model")) >= 0.35 and _f(l.get("ev_ratio")) >= -0.05 and _f(l.get("odds")) <= 8.0]
     steady_pool.sort(key=lambda l: _f(l.get("p_model")), reverse=True)
     steady_pool = steady_pool[:3]
     steady_legs = _allocate_budget(steady_pool, BET_RECO_BUDGET, BET_RECO_MIN_STAKE, "p_model")
 
-    # 激进:ev_ratio>0,允许高赔长尾
+    # 激进：ev_ratio>0，允许高赔长尾
     agg_pool = [l for l in all_legs if _f(l.get("ev_ratio")) > 0]
     agg_pool.sort(key=lambda l: _f(l.get("ev_ratio")), reverse=True)
     agg_pool = agg_pool[:4]
@@ -2796,7 +2787,7 @@ def _apply_bet_recommendation_gate(pred: Dict[str, Any], match_obj: Dict[str, An
         base["steady"] = {
             "total_stake": int(sum(_i(l.get("stake")) for l in steady_legs)),
             "expected_return": _bet_combo_expected_return(steady_legs),
-            "reason": "稳健组合:命中率优先,选模型概率较高且非高赔长尾的标的,控制波动。",
+            "reason": "稳健组合：命中率优先，选模型概率较高且非高赔长尾的标的，控制波动。",
             "legs": steady_legs,
         }
     else:
@@ -2806,13 +2797,13 @@ def _apply_bet_recommendation_gate(pred: Dict[str, Any], match_obj: Dict[str, An
         base["aggressive"] = {
             "total_stake": int(sum(_i(l.get("stake")) for l in agg_legs)),
             "expected_return": _bet_combo_expected_return(agg_legs),
-            "reason": "激进组合:期望值优先,纳入正期望的高赔标的(含大比分长尾),追求收益最大化,命中率较低。",
+            "reason": "激进组合：期望值优先，纳入正期望的高赔标的(含大比分长尾)，追求收益最大化，命中率较低。",
             "legs": agg_legs,
         }
     else:
-        base["aggressive"] = {"total_stake": 0, "expected_return": 0.0, "reason": "无正期望值标的,激进组合空仓。", "legs": []}
+        base["aggressive"] = {"total_stake": 0, "expected_return": 0.0, "reason": "无正期望值标的，激进组合空仓。", "legs": []}
 
-    # 若激进空但稳健有,默认视图回退稳健
+    # 若激进空但稳健有，默认视图回退稳健
     if not agg_legs and steady_legs:
         base["default_view"] = "steady"
 
@@ -2821,23 +2812,21 @@ def _apply_bet_recommendation_gate(pred: Dict[str, Any], match_obj: Dict[str, An
 
 
 # === 审计修复 2026-06-21 (根据世界杯小组赛真实赛果对账) ===
-# 背景:现网 6/20 完赛 4 场,方向 3/4 准但比分 0/4,错误全部是
-# "给强弱悬殊场的负方多给了一个安慰球"(4-1→实3-0, 2-1→实2-0),
+# 背景：现网 6/20 完赛 4 场，方向 3/4 准但比分 0/4，错误全部是
+# “给强弱悬殊场的负方多给了一个安慰球”(4-1→实3-0, 2-1→实2-0)，
 # 以及唯一方向翻车落在低信心平局档(土耳其 conf=41 戦1-1→实0-1)。
 
 
 def _apply_lopsided_consolation_goal_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
-    """Fix1优化版 (智能安慰球压缩): 强弱悬殊、高信心胜场,智能评估是否压掉负方安慰球。
+    """Fix1 (确定性后处理): 强弱悬殊、高信心胜场，压掉负方的单个安慰球。
 
-    v2.2改进:
-      - 基础触发条件:final_direction为home/away胜,胜方信心≥65(从70降低)
-      - 核心形态:负方进球==1且胜方进球≥3
-      - 新增智能评估:
-        1. 若联赛为意甲/法甲等低BTTS联赛,阈值降至60
-        2. 若存在大球曲线塌缩信号(a5/a4<=1.55),不压缩(保留BTTS)
-        3. 若盘口≥2球且实力差≥0.6,必压缩(碾压局)
-        4. 记录详细决策路径便于后续优化
-    动作:负方1→0,保持方向不变,同步goal_band/btts/top3[0],记录溯源
+    仅在同时满足时生效(保守，避免 n=4 过拟合)：
+      - final_direction 为 home/away 胜
+      - 胜方信心 ≥ 70 (强热)
+      - 负方进球 == 1 且胜方进球 ≥ 3 (净胜 ≥2 的“安慰球”形态)
+    动作：负方 1→0 (4-1→4-0, 3-1→3-0)，保持 final_direction 不变，
+    同步 goal_band/btts/top3[0]，并在 validation_warnings 记录溯源。
+    不修改推荐等级(只改比分形态，不动闸门)。
     """
     if not isinstance(pred, dict) or pred.get("is_abstain"):
         return pred
@@ -2851,50 +2840,14 @@ def _apply_lopsided_consolation_goal_gate(pred: Dict[str, Any]) -> Dict[str, Any
     winner, loser = (h, a) if final_dir == "home" else (a, h)
     if not (loser == 1 and winner >= 3):
         return pred
-
-    # 获取match_obj用于智能评估
-    match_obj = pred.get("match_obj", {})
-    league = str(match_obj.get("league", "")).upper()
-
-    # 动态信心阈值:低BTTS联赛降低要求
-    low_btts_leagues = ["意甲", "SERIE A", "法甲", "LIGUE 1", "葡超", "LIGA"]
-    conf_threshold = 60.0 if any(lg in league for lg in low_btts_leagues) else 65.0
-
     _, conf = _max_direction_probability(pred)
-    if conf < conf_threshold:
+    if conf < 70.0:
         return pred
-
-    # 检查大球曲线塌缩信号 - 若存在则保留BTTS
-    a4 = _f(match_obj.get("a4"), 0.0)
-    a5 = _f(match_obj.get("a5"), 0.0)
-    has_curve_collapse = False
-    if a4 > 0 and a5 > 0:
-        slope = a5 / a4
-        if slope <= BIG_GOAL_SLOPE_THRESHOLD:
-            has_curve_collapse = True
-            # 大球信号明确时不压缩安慰球
-            return pred
-
-    # 检查碾压局特征:盘口≥2且实力差≥0.6时必压缩
-    handicap = _parse_handicap_value(match_obj.get("give_ball", ""))
-    strength_diff = abs(_f(match_obj.get("strength_diff"), 0))
-    force_compress = (handicap is not None and abs(handicap) >= 2.0 and strength_diff >= 0.6)
-
-    # 决策:碾压局强制压缩,否则按信心阈值判断
-    if not force_compress and conf < 70.0:
-        # 中等信心(65-70)且非碾压局时不压缩
-        return pred
-
     new_h, new_a = (h, a - 1) if final_dir == "home" else (h - 1, a)
     new_score = f"{new_h}-{new_a}"
     if _score_direction(new_score) != final_dir:
-        return pred  # 安全网:绝不能改变方向
-
+        return pred  # 安全网：绝不能改变方向
     old_score = score
-    decision_path = f"conf={conf:.0f}≥{conf_threshold:.0f}"
-    if force_compress:
-        decision_path += f",碾压局(盘={handicap:.1f},实力差={strength_diff:.2f})"
-
     pred["predicted_score"] = new_score
     try:
         pred["goal_band"] = _score_goal_band(new_score)
@@ -2906,13 +2859,12 @@ def _apply_lopsided_consolation_goal_gate(pred: Dict[str, Any]) -> Dict[str, Any
         if _score_from_candidate(top3[0].get("score")) == old_score:
             top3[0]["score"] = new_score
             top3[0].setdefault("logic", "")
-            top3[0]["logic"] = (str(top3[0]["logic"]) + " |audit_consolation_goal_compressed_v2").strip()
+            top3[0]["logic"] = (str(top3[0]["logic"]) + " |audit_consolation_goal_compressed").strip()
     warnings = pred.setdefault("validation_warnings", [])
     if not isinstance(warnings, list):
         warnings = [str(warnings)] if warnings else []
         pred["validation_warnings"] = warnings
     warnings.append(f"lopsided_consolation_goal_compressed:{old_score}->{new_score}")
-    warnings.append(f"consolation_goal_compressed_v2:{old_score}->{new_score}({decision_path})")
     pred["validation_warnings"] = list(dict.fromkeys(warnings))
     pred["score_shape_calibrated"] = True
     return pred
@@ -2922,11 +2874,11 @@ def _apply_lopsided_consolation_goal_gate(pred: Dict[str, Any]) -> Dict[str, Any
 
 
 def _apply_low_confidence_draw_guard(pred: Dict[str, Any]) -> Dict[str, Any]:
-    """Fix3 (复用硬闸): 低信心平局预测降为 observe,不计入实单。
+    """Fix3 (复用硬闸): 低信心平局预测降为 observe，不计入实单。
 
-    触发:final_direction==draw 且平局信心 < 45。
-    依据:本次唯一方向翻车(土耳其 conf=41 戦1-1→实0-1)落在此档。
-    与现有 _apply_direction_candidate_consistency_gate 同风格,调用 _cap_to_observe。
+    触发：final_direction==draw 且平局信心 < 45。
+    依据：本次唯一方向翻车(土耳其 conf=41 戦1-1→实0-1)落在此档。
+    与现有 _apply_direction_candidate_consistency_gate 同风格，调用 _cap_to_observe。
     """
     if not isinstance(pred, dict) or pred.get("is_abstain"):
         return pred
@@ -3057,7 +3009,7 @@ def parse_repairs(obj: Any) -> List[Dict[str, Any]]:
 
 
 # ============================================================
-# Mock API:只验证工程闭环,不代表真实命中率
+# Mock API：只验证工程闭环，不代表真实命中率
 # ============================================================
 
 def _extract_json_lines_from_prompt(prompt: str) -> List[Dict[str, Any]]:
@@ -3147,14 +3099,14 @@ def _mock_ai_response(ai_name: str, phase: str, prompt: str, expected_matches: L
                 "four_plus_case": "mock: 已审计4+尾部",
                 "handicap_score_shape_case": "mock: 已审计让球盘比分形态",
                 "league_style_case": "mock: 已审计联赛风格",
-                "final_score_vs_anchor_summary": "mock: 仅用于工程测试,不代表真实命中率",
+                "final_score_vs_anchor_summary": "mock: 仅用于工程测试，不代表真实命中率",
             },
             "market_interpretation": {"one_x_two": "mock", "handicap": "mock", "correct_score": "mock", "total_goals": "mock", "half_full_time": "mock", "external_market": "mock"},
             "money_flow": {"public_money_direction": "unclear", "sharp_money_direction": "unclear", "sharp_confidence": 0, "reverse_line_movement": False, "steam_move": "unclear", "evidence": "mock no real web"},
             "contextual_logic": {"league_style": "mock", "team_style": "mock", "tempo": "medium", "score_shape": "mock", "btts_likelihood": _score_btts(score), "rotation_risk": "unclear"},
             "rejected_cases": {"home": "mock", "draw": "mock", "away": "mock"},
             "web_research": {"used": False, "failure_reason": "AI_MOCK_MODE_no_real_web", "search_queries": [], "sources": [], "freshness_grade": "missing", "key_findings": [], "source_conflicts": []},
-            "recommendation": {"tier": rec_tier, "is_recommended": rec_tier in {"S", "A", "B"}, "top4_priority": idx, "bet_confidence": int(max(probs.values())), "direction_stability": "medium", "score_stability": "medium", "risk_level": "medium", "risk_tags": ["mock_mode"], "why_recommended": "mock 用于工程测试,不代表真实命中率"},
+            "recommendation": {"tier": rec_tier, "is_recommended": rec_tier in {"S", "A", "B"}, "top4_priority": idx, "bet_confidence": int(max(probs.values())), "direction_stability": "medium", "score_stability": "medium", "risk_level": "medium", "risk_tags": ["mock_mode"], "why_recommended": "mock 用于工程测试，不代表真实命中率"},
             "data_quality": {"missing": ["real_web", "real_ai_reasoning"], "raw_packet_quality": "mock"},
             "reason": f"mock {ai_name}/{phase} response for engineering test",
             "final_web_audit": {"web_used_by_final": False, "decisive_web_evidence": [], "ignored_web_evidence": [], "web_confidence": 0},
@@ -3687,8 +3639,8 @@ def _legacy_model_analysis(ai_r: Dict[str, Any], model_name: str) -> str:
     mst = st.get(model_name, {}) if isinstance(st.get(model_name), dict) else {}
     detail = str(mst.get("status", "")).strip()
     if detail and detail not in ("ok",):
-        return f"该模型本轮未返回可展示分析(失败状态: {detail};已自动重试)。最终结果以AI终审为准。"
-    return "该模型本轮未返回可展示分析;最终结果以AI终审为准。"
+        return f"该模型本轮未返回可展示分析(失败状态: {detail}；已自动重试)。最终结果以AI终审为准。"
+    return "该模型本轮未返回可展示分析；最终结果以AI终审为准。"
 
 
 def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dict[str, Any]:
@@ -3787,10 +3739,10 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
     anchor_audit = ai_r.get("anchor_audit", {}) if isinstance(ai_r.get("anchor_audit"), dict) else {}
 
     evidences = [
-        "AI-NATIVE:本地不做足球预测判断;方向、比分、Top4等级均来自 AI 输出。",
-        "ANCHOR-AUDIT:本地只提供0-0/1-1/总进球/让球盘/联赛风格事实锚点,AI必须在anchor_audit中解释。",
-        "SOURCE-AUDIT:本轮以实际采集证据为准,模型自述联网不代表已检索。",
-        "LOCAL PROTOCOL ONLY:本地只修字段闭环,如 goal_band/btts 与比分一致,不改变足球观点。",
+        "AI-NATIVE：本地不做足球预测判断；方向、比分、Top4等级均来自 AI 输出。",
+        "ANCHOR-AUDIT：本地只提供0-0/1-1/总进球/让球盘/联赛风格事实锚点，AI必须在anchor_audit中解释。",
+        "SOURCE-AUDIT：本轮以实际采集证据为准，模型自述联网不代表已检索。",
+        "LOCAL PROTOCOL ONLY：本地只修字段闭环，如 goal_band/btts 与比分一致，不改变足球观点。",
         f"final_model={ai_r.get('source_model')} phase={ai_r.get('source_phase')} score={score} direction={direction}",
         "anchor_audit:" + _json_compact(anchor_audit, 1500),
         "market_interpretation:" + _json_compact(market_interpretation, 1200),
@@ -3818,9 +3770,9 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
         "draw_pct": pct.get("draw", 0.0),
         "away_win_pct": pct.get("away", 0.0),
         "confidence": int(_clip(_f(rec.get("bet_confidence", max(pct.values()) if pct else 0), 0), 0, 100)),
-        "confidence_meaning": "AI recommendation.bet_confidence,非历史校准命中率;本地不改概率。",
+        "confidence_meaning": "AI recommendation.bet_confidence，非历史校准命中率；本地不改概率。",
         "calibrated_confidence": _calibrated_conf,
-        "calibrated_confidence_meaning": "P0-2经验校准值(按信心band历史命中率+贝叶斯收缩);tier据此只降不升。",
+        "calibrated_confidence_meaning": "P0-2经验校准值(按信心band历史命中率+贝叶斯收缩)；tier据此只降不升。",
         "calibration_tier_reason": _calib_tier_reason,
         "risk_level": rec.get("risk_level", "medium"),
         "goal_band": ai_r.get("goal_band", _score_goal_band(score)),
@@ -3931,7 +3883,7 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
         "final_referee_score": score,
         "final_referee_analysis": ai_r.get("reason", "")[:3000],
         "claude_score": "弃用",
-        "claude_analysis": "Claude 已淘汰:当前版本由 Gemini 终审裁判。",
+        "claude_analysis": "Claude 已淘汰：当前版本由 Gemini 终审裁判。",
         "final_ai_score": score,
         "final_ai_analysis": ai_r.get("reason", "")[:3000],
         "ai_abstained": [],
@@ -3975,6 +3927,70 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
         "engine_architecture": ENGINE_ARCHITECTURE,
     }
 
+    # v26新增：应用比分选择引擎v2 (解决"全是2-1"问题)
+    if SCORE_SELECTOR_V2_ENABLED:
+        try:
+            pred = _apply_score_selector_v2(pred, match_obj, ai_r)
+        except Exception as e:
+            warnings = pred.get("validation_warnings", [])
+            if not isinstance(warnings, list):
+                warnings = []
+            warnings.append(f"score_selector_v2_error:{str(e)[:100]}")
+            pred["validation_warnings"] = warnings
+
+    return pred
+
+
+def _apply_score_selector_v2(pred: Dict[str, Any], match_obj: Dict[str, Any], ai_r: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    v26新增：应用智能比分选择引擎v2
+
+    核心改进：
+    - 基于场景识别（碾压/大球/防守/均势）动态选择比分
+    - 不再"最低赔率=最低比分"的保守逻辑
+    - 解决"全是2-1"的根本问题
+    """
+    # 获取AI的方向和top3候选
+    direction = pred.get("final_direction", "draw")
+    ai_top3 = pred.get("top3", [])
+
+    # 记录原始比分
+    old_score = pred.get("predicted_score", "")
+
+    # 使用新引擎选择比分
+    new_score, context_info = select_final_score_v2(match_obj, direction, ai_top3)
+
+    # 更新比分
+    pred["predicted_score"] = new_score
+    pred["score_selector_v2_used"] = True
+    pred["score_selection_context"] = context_info
+
+    # 添加审计信息
+    warnings = pred.get("validation_warnings", [])
+    if not isinstance(warnings, list):
+        warnings = []
+    warnings.append(
+        f"score_selector_v2:old={old_score}→new={new_score}|type={context_info['match_type']}|"
+        f"attack={context_info['attack_score']}|goals={context_info['expected_goals']}"
+    )
+    pred["validation_warnings"] = warnings
+
+    # 更新相关字段
+    try:
+        pred["goal_band"] = _score_goal_band(new_score)
+        pred["btts"] = _score_btts(new_score)
+    except:
+        pass
+
+    # 更新top3首位为新比分
+    if isinstance(pred.get("top3"), list) and pred["top3"]:
+        top3 = pred["top3"]
+        if isinstance(top3[0], dict):
+            top3[0]["score"] = new_score
+            top3[0]["logic"] = f"score_selector_v2_{context_info['match_type']}"
+
+    return pred
+
 
 def _analysis_from_phase1(ai_r: Dict[str, Any]) -> Dict[str, Any]:
     phase1 = ai_r.get("phase1_model_outputs", {}) if isinstance(ai_r.get("phase1_model_outputs"), dict) else {}
@@ -4016,7 +4032,7 @@ def _merge_abstain_analysis(pred: Dict[str, Any], ai_r: Dict[str, Any], reason: 
         "bet_confidence": 0,
         "risk_level": "high",
         "risk_tags": list(dict.fromkeys(str(x) for x in tags if str(x).strip())),
-        "why_recommended": "终审缺失,禁止输出比分;仅保留初审分析供审计。",
+        "why_recommended": "终审缺失，禁止输出比分；仅保留初审分析供审计。",
     }
     pred["recommendation_tier"] = "D"
     pred["recommend_gate_reasons"] = list(dict.fromkeys([reason] + list(pred.get("recommend_gate_reasons", []))))
@@ -4046,17 +4062,17 @@ def _merge_abstain_analysis(pred: Dict[str, Any], ai_r: Dict[str, Any], reason: 
     # labelled as analyst/initial-review output, not final referee predictions.
     final_reason = str(ai_r.get("reason", reason))[:3000]
     pred["final_referee_score"] = "弃权"
-    pred["final_referee_analysis"] = final_reason or "终审缺失:禁止输出最终比分。"
+    pred["final_referee_analysis"] = final_reason or "终审缺失：禁止输出最终比分。"
     pred["final_ai_score"] = "弃权"
-    pred["final_ai_analysis"] = final_reason or "GPT终审缺失;仅展示初审。"
+    pred["final_ai_analysis"] = final_reason or "GPT终审缺失；仅展示初审。"
     for name in ["gpt"]:
         row = phase1.get(name) if isinstance(phase1.get(name), dict) else {}
         score = _score_from_candidate(row.get("predicted_score", "")) if row else ""
         pred[f"{name}_score"] = score if _parse_score(score)[0] is not None else "初审无有效比分"
         pred[f"{name}_analysis"] = _legacy_model_analysis(ai_r, name)
     pred["bayesian_evidences"] = [
-        "终审缺失:本地按AI-native安全规则弃权,不恢复任何本地/phase1比分。",
-        "以下分析来自可解析的 phase1 初审,仅用于赛前审计展示,不构成最终预测。",
+        "终审缺失：本地按AI-native安全规则弃权，不恢复任何本地/phase1比分。",
+        "以下分析来自可解析的 phase1 初审，仅用于赛前审计展示，不构成最终预测。",
         "final_referee_missing_no_phase1_fallback",
     ]
     if display_row:
@@ -4071,7 +4087,7 @@ def _merge_abstain_analysis(pred: Dict[str, Any], ai_r: Dict[str, Any], reason: 
     return pred
 
 
-def _abstain_prediction(reason: str = "AI全失败,AI-native模式不使用本地足球兜底") -> Dict[str, Any]:
+def _abstain_prediction(reason: str = "AI全失败，AI-native模式不使用本地足球兜底") -> Dict[str, Any]:
     return {
         "predicted_score": "弃权",
         "predicted_label": "弃权",
@@ -4083,7 +4099,7 @@ def _abstain_prediction(reason: str = "AI全失败,AI-native模式不使用本�
         "draw_pct": 0.0,
         "away_win_pct": 0.0,
         "confidence": 0,
-        "confidence_meaning": "AI-native 模式:AI失败即弃权,不使用本地预测兜底",
+        "confidence_meaning": "AI-native 模式：AI失败即弃权，不使用本地预测兜底",
         "risk_level": "高",
         "goal_range": (0, 0),
         "recommendation": {"tier": "D", "is_recommended": False, "top4_priority": 999, "bet_confidence": 0, "risk_level": "high", "risk_tags": [reason], "why_recommended": "弃权"},
@@ -4195,7 +4211,7 @@ def run_predictions(raw: Dict[str, Any], use_ai: bool = True):
             _LAST_AI_RUN_METADATA.update(run_status="failed", error_type=type(e).__name__)
             ai_final = {}
     elif not use_ai:
-        print("  [AI-NATIVE] use_ai=False → 全部弃权,不启用本地足球兜底")
+        print("  [AI-NATIVE] use_ai=False → 全部弃权，不启用本地足球兜底")
 
     res = []
     for i, m in enumerate(ms, 1):
@@ -4241,10 +4257,10 @@ def run_predictions(raw: Dict[str, Any], use_ai: bool = True):
 # ============================================================
 # vMAX 20.3.0 FULL-SHARP-CLUSTER 增强层
 # ============================================================
-# 说明:下面是完整内嵌版,不依赖外部 patch 文件。
-# 保留 20.2.1-FULL-ANCHOR 的 API 调用链/分批/解析/前端兼容,只增强 Evidence 与 Prompt。
+# 说明：下面是完整内嵌版，不依赖外部 patch 文件。
+# 保留 20.2.1-FULL-ANCHOR 的 API 调用链/分批/解析/前端兼容，只增强 Evidence 与 Prompt。
 
-# 保存 20.2.1 基础函数,避免增强模块覆盖原来的比分/JSON/工具行为。
+# 保存 20.2.1 基础函数，避免增强模块覆盖原来的比分/JSON/工具行为。
 _BASE_BUILD_EVIDENCE_PACKET_V2021 = build_evidence_packet
 _BASE_ADAPT_AI_TO_FRONTEND_V2021 = adapt_ai_to_frontend
 _BASE_NORMALIZE_AI_PREDICTIONS_V2021 = normalize_ai_predictions
@@ -4278,7 +4294,7 @@ HFTF_MAP = {
     "fs": "负/主", "fp": "负/平", "ff": "负/负",
 }
 
-_SCORE_RE = re.compile(r"(\d{1,2})\s*[-::]\s*(\d{1,2})")
+_SCORE_RE = re.compile(r"(\d{1,2})\s*[-:：]\s*(\d{1,2})")
 
 # ------------------------------------------------------------
 # 基础工具
@@ -4324,7 +4340,7 @@ def _json_compact(obj: Any, max_len: int = 12000) -> str:
 
 
 def _normalize_score_text(s: Any) -> str:
-    return str(s).strip().replace(" ", "").replace(":", "-").replace(":", "-").replace("–", "-").replace("—", "-")
+    return str(s).strip().replace(" ", "").replace("：", "-").replace(":", "-").replace("–", "-").replace("—", "-")
 
 
 def _parse_score(s: Any) -> Tuple[Optional[int], Optional[int]]:
@@ -4434,7 +4450,7 @@ def _rank_rows_by_odds(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def _movement_label(code: Any) -> str:
-    """竞彩抓包常见 change 方向码:-1=赔率下降/压低,0=无变化,1=赔率上升/抬高。"""
+    """竞彩抓包常见 change 方向码：-1=赔率下降/压低，0=无变化，1=赔率上升/抬高。"""
     c = _i(code, 99)
     if c == -1:
         return "odds_down_market_support_up"
@@ -4445,7 +4461,7 @@ def _movement_label(code: Any) -> str:
     return "unknown"
 
 # ------------------------------------------------------------
-# 抓包标准化:只补齐顶层,不做预测
+# 抓包标准化：只补齐顶层，不做预测
 # ------------------------------------------------------------
 
 def normalize_match_v203(raw_m: Dict[str, Any]) -> Dict[str, Any]:
@@ -4462,14 +4478,14 @@ def normalize_match_v203(raw_m: Dict[str, Any]) -> Dict[str, Any]:
     m["sp_draw"] = m.get("sp_draw", m.get("same"))
     m["sp_away"] = m.get("sp_away", m.get("lose"))
 
-    # 原代码常把 [] 当 dict 处理,这里统一包一层 safe dict。
+    # 原代码常把 [] 当 dict 处理，这里统一包一层 safe dict。
     for k in ["change", "hhad_change", "ttg_change", "crs_change", "hafu_change", "vote"]:
         if not isinstance(m.get(k), dict):
             m[k] = {}
     return m
 
 # ------------------------------------------------------------
-# 市场事实编译:1X2 / HHAD / TTG / HFTF / CRS
+# 市场事实编译：1X2 / HHAD / TTG / HFTF / CRS
 # ------------------------------------------------------------
 
 def compile_1x2_facts(m: Dict[str, Any]) -> Dict[str, Any]:
@@ -4503,7 +4519,7 @@ def compile_hhad_facts(m: Dict[str, Any]) -> Dict[str, Any]:
     rows = _rank_rows_by_odds([{"code": k, "odds": v} for k, v in odds.items()])
     fair = _devig_3way(odds)
 
-    # 竞彩让球语义。rq=-1 表示主让1;rq=+1 表示主受让1。
+    # 竞彩让球语义。rq=-1 表示主让1；rq=+1 表示主受让1。
     if rq < 0:
         n = abs(int(rq)) if float(rq).is_integer() else abs(rq)
         semantic = {
@@ -4529,7 +4545,7 @@ def compile_hhad_facts(m: Dict[str, Any]) -> Dict[str, Any]:
         "ranked": rows,
         "lowest_hhad_code": rows[0]["code"] if rows else "unknown",
         "semantic_map": semantic,
-        "interpretation_rule": "事实映射,不代表本地推荐。Gemini 必须结合 1X2/CRS/TTG 审计让球是否支持穿盘、赢一球或不胜。",
+        "interpretation_rule": "事实映射，不代表本地推荐。Gemini 必须结合 1X2/CRS/TTG 审计让球是否支持穿盘、赢一球或不胜。",
     }
 
 
@@ -4596,7 +4612,7 @@ def compile_crs_rows(m: Dict[str, Any]) -> List[Dict[str, Any]]:
     return rows
 
 # ------------------------------------------------------------
-# 比分簇诊断:核心升级
+# 比分簇诊断：核心升级
 # ------------------------------------------------------------
 
 SCORE_CLUSTERS = {
@@ -4610,13 +4626,13 @@ SCORE_CLUSTERS = {
 
 # ============================================================
 # 比分簇枚举【唯一权威数据源 / Single Source of Truth】
-# 任何 prompt 文字、审计表、一致性闸都必须引用以下常量,
+# 任何 prompt 文字、审计表、一致性闸都必须引用以下常量，
 # 严禁在别处手写残缺/不对称的比分列表。
-# 大球带必须主客对称:3-1<->1-3, 4-1<->1-4, 3-2<->2-3, 4-2<->2-4, 4-0<->0-4。
+# 大球带必须主客对称：3-1<->1-3, 4-1<->1-4, 3-2<->2-3, 4-2<->2-4, 4-0<->0-4。
 # ============================================================
 BIG_GOAL_CLUSTER = ["3-1", "1-3", "2-2", "3-2", "2-3", "4-1", "1-4", "4-2", "2-4", "4-0", "0-4"]
 BIG_GOAL_CLUSTER_STR = "/".join(BIG_GOAL_CLUSTER)
-# 中性"对攻大球"主推候选（最常见的 4+ 进球比分,主客对称,不含 5+ 长尾）
+# 中性"对攻大球"主推候选（最常见的 4+ 进球比分，主客对称，不含 5+ 长尾）
 BIG_GOAL_PRIMARY = ["3-1", "1-3", "2-2", "3-2", "2-3", "4-1", "1-4", "4-2", "2-4"]
 BIG_GOAL_PRIMARY_STR = "/".join(BIG_GOAL_PRIMARY)
 
@@ -4690,11 +4706,11 @@ def compile_score_cluster_diagnostics(m: Dict[str, Any]) -> Dict[str, Any]:
         "cluster_ranking": clusters,
         "adjacent_score_audit_table": adjacent,
         "movement_summary": [r for r in rows if r.get("change_label") not in ("unknown", "unchanged")],
-        "required_gemini_rule": "Gemini 输出 predicted_score 前必须先读取 adjacent_score_audit_table;若 rival_odds 更低或接近但不选,必须解释。解释不足时 recommendation.tier 最高 B。",
+        "required_gemini_rule": "Gemini 输出 predicted_score 前必须先读取 adjacent_score_audit_table；若 rival_odds 更低或接近但不选，必须解释。解释不足时 recommendation.tier 最高 B。",
     }
 
 # ------------------------------------------------------------
-# Public / Sharp facts:只产事实,不直接裁决
+# Public / Sharp facts：只产事实，不直接裁决
 # ------------------------------------------------------------
 
 def compile_public_vote_facts(m: Dict[str, Any]) -> Dict[str, Any]:
@@ -4712,7 +4728,6 @@ def compile_public_vote_facts(m: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def compile_sharp_money_facts(m: Dict[str, Any]) -> Dict[str, Any]:
-    """v21.0增强版:资金流信号智能分析,加入赔率移动权重和联赛调节"""
     one = compile_1x2_facts(m)
     hhad = compile_hhad_facts(m)
     vote = compile_public_vote_facts(m)
@@ -4726,56 +4741,37 @@ def compile_sharp_money_facts(m: Dict[str, Any]) -> Dict[str, Any]:
     public_strength = _f(vote.get("public_skew_strength"), 0.0)
     market_side = one.get("lowest_direction", "unknown")
 
-    # 检查赔率移动数据
+    # 只有 1X2 change 缺失时，不准声称真实 RLM。只能标记 public-vs-market contradiction。
     had_change = _as_dict(m.get("change"))
-    has_odds_movement = bool(had_change)
-    if not has_odds_movement:
+    if not had_change:
         warnings.append("had_change_missing_cannot_confirm_true_rlm")
 
-    # 获取联赛和盘口信息用于权重调节
-    league = str(m.get("league", "")).upper()
-    handicap = _parse_handicap_value(m.get("give_ball", ""))
-
-    # 公众vs市场矛盾分析（增强版）
     if public_side in VALID_DIRS and market_side in VALID_DIRS:
         if public_strength >= 58 and public_side != market_side:
-            # 动态权重:强矛盾+大盘口=强信号
-            strength = "strong" if (public_strength >= 70 and handicap and abs(handicap) >= 1.5) else \
-                      "medium" if public_strength >= 65 else "weak"
             candidates.append({
                 "side": market_side,
                 "reason": "public_vote_dominant_but_1x2_lowest_market_on_other_side",
-                "strength": strength,
+                "strength": "medium" if public_strength >= 65 else "weak",
                 "public_side": public_side,
                 "market_side": market_side,
-                "weight": 2.5 if strength == "strong" else 1.5 if strength == "medium" else 1.0,
             })
 
-    # CRS降赔分析（增强权重计算）
+    # CRS 降赔项：-1 是压低，说明该比分市场支持上升。
     crs_down = [r for r in crs_diag.get("movement_summary", []) if r.get("change_label") == "odds_down_market_support_up"]
-    for idx, r in enumerate(crs_down[:8]):
-        # 排名越靠前、赔率越低的信号越强
-        rank = r.get("rank", 99)
-        odds = _f(r.get("odds"), 999)
-        base_strength = "strong" if rank <= 3 and odds <= 8.0 else \
-                       "medium" if rank <= 8 else "weak"
-        weight = 3.0 if base_strength == "strong" else 1.5 if base_strength == "medium" else 0.8
-
+    for r in crs_down[:8]:
         candidates.append({
             "side": r.get("direction"),
             "reason": f"crs_score_odds_down:{r.get('score')}",
-            "strength": base_strength,
+            "strength": "medium" if r.get("rank", 99) <= 8 else "weak",
             "score": r.get("score"),
-            "odds": odds,
-            "rank": rank,
-            "weight": weight,
+            "odds": r.get("odds"),
         })
 
-    # TTG降赔分析
+    # TTG 降赔：只说明总进球形态支持增强。
     ttg_down = [r for r in ttg.get("movement_summary", []) if r.get("change_label") == "odds_down_market_support_up"]
-    goal_shape_candidates = [{"goals": r.get("goals"), "odds": r.get("odds"), "reason": "ttg_odds_down", "weight": 1.2} for r in ttg_down[:5]]
+    goal_shape_candidates = [{"goals": r.get("goals"), "odds": r.get("odds"), "reason": "ttg_odds_down"} for r in ttg_down[:5]]
 
-    # HHAD穿盘分析
+    # HHAD 最低项可作为穿盘/不穿盘事实，但不是方向裁决。
     hhad_low = hhad.get("lowest_hhad_code", "unknown")
     if hhad_low != "unknown":
         candidates.append({
@@ -4783,17 +4779,10 @@ def compile_sharp_money_facts(m: Dict[str, Any]) -> Dict[str, Any]:
             "reason": f"lowest_hhad={hhad_low}:{hhad.get('semantic_map', {}).get(hhad_low, '')}",
             "strength": "medium",
             "hhad_lowest_code": hhad_low,
-            "weight": 2.0,  # 亚盘结构信号权重较高
         })
 
-    # 计算加权信心度
-    total_weight = sum(_f(c.get("weight"), 1.0) for c in candidates)
-    strong_weight = sum(_f(c.get("weight"), 1.0) for c in candidates if c.get("strength") in ("strong", "medium"))
-
-    confidence = "strong" if strong_weight >= 6.0 else \
-                "medium" if strong_weight >= 3.0 else "weak"
-
-    sharp_confidence_score = int(min(100, strong_weight * 15))  # 转换为0-100分数
+    strong_count = sum(1 for c in candidates if c.get("strength") == "medium")
+    confidence = "strong" if strong_count >= 3 else "medium" if strong_count >= 1 else "weak"
 
     return {
         "public_side": public_side,
@@ -4802,20 +4791,17 @@ def compile_sharp_money_facts(m: Dict[str, Any]) -> Dict[str, Any]:
         "reverse_line_movement": {
             "detected": False if not had_change else None,
             "status": "unavailable_without_had_change" if not had_change else "requires_open_current_odds",
-            "note": "当前抓包大多只有 change 方向码或空数组;没有开盘/即时赔率序列时不能硬判真实 RLM。",
+            "note": "当前抓包大多只有 change 方向码或空数组；没有开盘/即时赔率序列时不能硬判真实 RLM。",
         },
         "sharp_side_candidates": candidates[:12],
         "goal_shape_candidates": goal_shape_candidates,
         "confidence": confidence,
-        "sharp_confidence_score": sharp_confidence_score,
-        "total_signal_weight": round(total_weight, 2),
         "warnings": warnings,
-        "hard_rule_for_ai": "AI 可以使用 sharp_side_candidates 作为资金/市场异动事实,但不得把 warnings 缺失的数据当成已确认聪明钱。",
-        "enhancement_note": "v21.0: 加入信号权重计算、动态强度判定、加权信心度评分",
+        "hard_rule_for_ai": "AI 可以使用 sharp_side_candidates 作为资金/市场异动事实，但不得把 warnings 缺失的数据当成已确认聪明钱。",
     }
 
 # ------------------------------------------------------------
-# 情报源审计:抓包文字不是实时 web source
+# 情报源审计：抓包文字不是实时 web source
 # ------------------------------------------------------------
 
 def compile_packet_context_facts(m: Dict[str, Any]) -> Dict[str, Any]:
@@ -4863,11 +4849,11 @@ def compile_packet_context_facts(m: Dict[str, Any]) -> Dict[str, Any]:
             "guest_first_team": information.get("guest_first_team", ""),
         },
         "third_party_packet_picks": third_party_picks,
-        "source_reliability_note": "这些是抓包内置情报/推荐,不等于实时外部 Web sources。若 AI_NATIVE_WEB=false 或 no_web_tool_available,不能把它们包装成联网来源。",
+        "source_reliability_note": "这些是抓包内置情报/推荐，不等于实时外部 Web sources。若 AI_NATIVE_WEB=false 或 no_web_tool_available，不能把它们包装成联网来源。",
     }
 
 # ------------------------------------------------------------
-# 联赛波动 profile:风险先验,不做方向裁决
+# 联赛波动 profile：风险先验，不做方向裁决
 # ------------------------------------------------------------
 
 def compile_league_volatility_profile(m: Dict[str, Any]) -> Dict[str, Any]:
@@ -4880,7 +4866,7 @@ def compile_league_volatility_profile(m: Dict[str, Any]) -> Dict[str, Any]:
         "goal_volatility": "high" if high_goal else "low" if low_goal else "medium",
         "draw_baseline": "high" if drawish else "medium",
         "tail_risk": "high" if high_goal else "medium",
-        "note": "联赛 profile 只作为 Gemini 风险审计提醒;不能直接覆盖 AI 比分。",
+        "note": "联赛 profile 只作为 Gemini 风险审计提醒；不能直接覆盖 AI 比分。",
     }
 
 # ------------------------------------------------------------
@@ -4905,61 +4891,61 @@ def build_enhanced_market_modules(match_obj: Dict[str, Any], index: int) -> Dict
 
 
 # ------------------------------------------------------------
-# Prompt addendum:把 20.2.1 的自由发挥改成审计表
+# Prompt addendum：把 20.2.1 的自由发挥改成审计表
 # ------------------------------------------------------------
 
 PHASE1_ROLE_SPLIT_ADDENDUM = """
 【v20.6 AI 主导分工】
-你不是比分生成器,而是风险控制型赛前分析师;目标不是每场硬推,而是避免把低质量比赛包装成高信心推荐。
-GPT:正方市场结构师,重点输出 market_audit / score_cluster_audit / goal_market_audit / candidate_scores / 可买条件;若证据不足必须说 observe/no_bet。
-Grok:反方审判员,重点寻找 favorite_trap / draw_trap / away_win_overreach / rotation_or_motivation_risk / source_hallucination;不要顺着热门结论。
-Gemini:终审裁判,必须综合正方、反方、raw evidence 和来源质量;final_direction 只能是 home/draw/away,证据不足时用 recommendation.is_recommended=false 与 bet_action=observe/no_bet 表达不下注,不得把 no_bet/abstain 写成胜平负方向。
-三方都必须列出 why_this_can_fail;不能把"名气强、低赔、常见比分模板"当成独立充分证据。
-若 GPT/Grok 仍输出最终比分,Gemini 可以参考但必须重新审计,不得机械照抄。
-【世界杯淘汰赛专项军规】小组赛已结束;世界杯/国际大赛默认进入淘汰赛90分钟语境。必须把"90分钟平局/加时点球风险、强队慢热与领先后控场、弱队低位反击/定位球爆冷、首发伤停停赛、盘口是否真实支持穿盘"视为与1X2同级的主轴变量;不得再套用小组赛第三轮、出线形势、净胜球、已出线轮换算法。
+你不是比分生成器，而是风险控制型赛前分析师；目标不是每场硬推，而是避免把低质量比赛包装成高信心推荐。
+GPT：正方市场结构师，重点输出 market_audit / score_cluster_audit / goal_market_audit / candidate_scores / 可买条件；若证据不足必须说 observe/no_bet。
+Grok：反方审判员，重点寻找 favorite_trap / draw_trap / away_win_overreach / rotation_or_motivation_risk / source_hallucination；不要顺着热门结论。
+Gemini：终审裁判，必须综合正方、反方、raw evidence 和来源质量；final_direction 只能是 home/draw/away，证据不足时用 recommendation.is_recommended=false 与 bet_action=observe/no_bet 表达不下注，不得把 no_bet/abstain 写成胜平负方向。
+三方都必须列出 why_this_can_fail；不能把“名气强、低赔、常见比分模板”当成独立充分证据。
+若 GPT/Grok 仍输出最终比分，Gemini 可以参考但必须重新审计，不得机械照抄。
+【世界杯淘汰赛专项军规】小组赛已结束；世界杯/国际大赛默认进入淘汰赛90分钟语境。必须把“90分钟平局/加时点球风险、强队慢热与领先后控场、弱队低位反击/定位球爆冷、首发伤停停赛、盘口是否真实支持穿盘”视为与1X2同级的主轴变量；不得再套用小组赛第三轮、出线形势、净胜球、已出线轮换算法。
 """.strip()
 
 GEMINI_FINAL_AUDIT_ADDENDUM = """
-【vMAX Gemini 终审最高裁判协议:逆向审计、反诱盘、背离终结者】
-你是 88 系统的最高终审裁判。你拥有最高推翻权与最终裁定权,无需盲从 GPT 或 Grok 的错误保守结论!
-0. 【低区分度强制弃权——最高优先级,凌驾以下所有条款】:本协议的所有"打破保守/强推比分/反打/提级"动作,只有在盘口对某一结果具备真实区分度时才允许执行。判据:读取三方隐含概率(去抽水后),令 favorite_prob = max(home,draw,away 隐含概率)。
-   - 若 favorite_prob < 0.45（三方势均、市场无定价优势）:这是一场事前不可预测的比赛。真实赛果对账证明此档 AI 方向命中仅 ~29%（低于随机）,平局占比高且分散。你【必须】将 recommendation.is_recommended=false、bet_action=observe 或 no_bet,confidence【硬上限 40】,并在 final_referee_analysis 写明"低区分度盘口,无定价优势,主动弃权"。此时 final_direction 仍按你最优判断填写(系统要求非空),但严禁包装成可买推荐、严禁给中高信心。
-   - 严禁用"名气强/常见比分/大球对攻"等理由绕过本条把低区分度场硬抬成 main/A/S 级。
-   - 数据依据(259场真实赛果):低区分度命中29%、中等42%、较明确53%、深盘大热60%——信心必须随 favorite_prob 单调,不得在 <0.45 档给高信心。
-1. 【中性看待平局,不得系统性反平局】:平局是与主胜/客胜完全对等的合法结论,不是需要被"打破"的保守包袱。真实赛果对账显示系统平局召回率仅 25%、主胜被高估(判52% vs 真实40%),根因是历史 prompt 单向鼓励推大球、打压判平。纠正:仅当前置模块判定【大球对攻（总进球 4+）活跃】且有独立证据(xG/对攻战意/双方均需取胜)支撑时,才可将大球带 3-1/1-3/2-2/3-2/2-3/4-1/1-4/4-2 提级;无此类证据时不得为"显得专业"而强推大球、不得把本该判平/小球的场硬抬成大比分。【对称强制】凡考虑主队大胜比分（3-1/4-1/3-2）,必须同时审计客队对称镜像（1-3/1-4/2-3）与平局镜像（1-1/2-2）,不得只押单边、也不得默认排除平局。
-2. 【终结聪明钱背离】:仔细阅读 Grok 报告的聪明钱资金变动。若散户看主/机构看客（或相反）,产生明显的聪明钱背离,无论常规强弱实力对比多大,你必须直接选择【反打下盘】或将热门强队硬降级为 D（坚决放弃不推）。
-3. 必须读取 local_quantitative_intelligence（战意/经验/聪明钱蒸汽）与 jingcai_market_facts（竞彩超额抽水率）作为客观事实;系统不提供任何静态数理/泊松比分基准,比分与方向完全由你像人一样读盘推理得出。
-4. 强制执行"市场背离探测 (Divergence Detection)"——锚点是真实市场事实（大众投票热度、临场变盘方向、聪明钱资金流、国际盘偏斜）,不是任何数理模型:
-   - 如果大众极热某方向、但临场赔率反向大降水或不降反升,必须警惕"正诱造热/大热必死"陷阱,主动下调推荐等级;
-   - 如果某方向临场庄家急剧降水保护,寻找被隐藏的资金入场。
-5. 必须输出 predicted_score 前完成相邻比分审计（候选必须主客对称,禁止漏列镜像比分）:
+【vMAX Gemini 终审最高裁判协议：逆向审计、反诱盘、背离终结者】
+你是 88 系统的最高终审裁判。你拥有最高推翻权与最终裁定权，无需盲从 GPT 或 Grok 的错误保守结论！
+0. 【低区分度强制弃权——最高优先级，凌驾以下所有条款】：本协议的所有“打破保守/强推比分/反打/提级”动作，只有在盘口对某一结果具备真实区分度时才允许执行。判据：读取三方隐含概率(去抽水后)，令 favorite_prob = max(home,draw,away 隐含概率)。
+   - 若 favorite_prob < 0.45（三方势均、市场无定价优势）：这是一场事前不可预测的比赛。真实赛果对账证明此档 AI 方向命中仅 ~29%（低于随机），平局占比高且分散。你【必须】将 recommendation.is_recommended=false、bet_action=observe 或 no_bet，confidence【硬上限 40】，并在 final_referee_analysis 写明“低区分度盘口，无定价优势，主动弃权”。此时 final_direction 仍按你最优判断填写(系统要求非空)，但严禁包装成可买推荐、严禁给中高信心。
+   - 严禁用“名气强/常见比分/大球对攻”等理由绕过本条把低区分度场硬抬成 main/A/S 级。
+   - 数据依据(259场真实赛果)：低区分度命中29%、中等42%、较明确53%、深盘大热60%——信心必须随 favorite_prob 单调，不得在 <0.45 档给高信心。
+1. 【中性看待平局，不得系统性反平局】：平局是与主胜/客胜完全对等的合法结论，不是需要被“打破”的保守包袱。真实赛果对账显示系统平局召回率仅 25%、主胜被高估(判52% vs 真实40%)，根因是历史 prompt 单向鼓励推大球、打压判平。纠正：仅当前置模块判定【大球对攻（总进球 4+）活跃】且有独立证据(xG/对攻战意/双方均需取胜)支撑时，才可将大球带 3-1/1-3/2-2/3-2/2-3/4-1/1-4/4-2 提级；无此类证据时不得为“显得专业”而强推大球、不得把本该判平/小球的场硬抬成大比分。【对称强制】凡考虑主队大胜比分（3-1/4-1/3-2），必须同时审计客队对称镜像（1-3/1-4/2-3）与平局镜像（1-1/2-2），不得只押单边、也不得默认排除平局。
+2. 【终结聪明钱背离】：仔细阅读 Grok 报告的聪明钱资金变动。若散户看主/机构看客（或相反），产生明显的聪明钱背离，无论常规强弱实力对比多大，你必须直接选择【反打下盘】或将热门强队硬降级为 D（坚决放弃不推）。
+3. 必须读取 local_quantitative_intelligence（战意/经验/聪明钱蒸汽）与 jingcai_market_facts（竞彩超额抽水率）作为客观事实；系统不提供任何静态数理/泊松比分基准，比分与方向完全由你像人一样读盘推理得出。
+4. 强制执行“市场背离探测 (Divergence Detection)”——锚点是真实市场事实（大众投票热度、临场变盘方向、聪明钱资金流、国际盘偏斜），不是任何数理模型：
+   - 如果大众极热某方向、但临场赔率反向大降水或不降反升，必须警惕“正诱造热/大热必死”陷阱，主动下调推荐等级；
+   - 如果某方向临场庄家急剧降水保护，寻找被隐藏的资金入场。
+5. 必须输出 predicted_score 前完成相邻比分审计（候选必须主客对称，禁止漏列镜像比分）：
    - 2-1 比较 1-1/1-0/2-0/1-2/2-2/3-1/4-1
    - 1-2 比较 1-1/0-1/0-2/2-1/2-2/1-3/1-4
    - 2-2 比较 2-1/1-2/3-1/1-3/3-2/2-3/3-3
-   - 凡涉及任一大球带比分,必须整组对称审计:3-1/1-3/2-2/3-2/2-3/4-1/1-4/4-2/2-4/4-0/0-4
-6. 你必须输出 bet_action:main/small/hedge/observe/no_bet。若证据冲突导致你无法覆盖失败路径,主动选择 no_bet,不要硬给高等级。
-7. 【双轨国际盘背离审计——有限度降级,禁止一票否决】:若 dual_market_divergence_calibration.available=true,你必须在判决中显式引用 skew_metrics_pct 与 insider_z_gap,不得忽略:
-   - 某方向 skew_pct > +5% 且 z_gap 显著正值:国内体彩将该方向赔率强行低开避险（诱盘/大热风险）,需下调该方向 tier 与 bet_confidence。【降级上限】但双轨背离是单一风险信号,不得单凭此项将推荐直接归零:背离幅度 5%~10% 最多降一档/扣信心10分,>10% 最多降两档/扣信心20分;若盘口本体(1X2去水、比分簇、让球形态)对方向有强区分度支撑,不得仅因正 skew 就把本该可推的高区分度场压成 observe。
-   - 某方向 skew_pct < -5% 且 z_gap 显著:国际清算盘已破防、国内滞后给出超额宽裕度（价值洼地）,可适度上调该方向优先级。
-   - 若 final_direction 恰好落在被强行低开(正 skew)的方向上,必须在 final_referee_analysis 解释为何仍坚持,否则视为追热失职。
-   该国际盘 Shin 偏斜度为已成事实,与 sharp_money 信号互相印证时可提级,互相冲突时以偏斜度为准并说明理由。【场景提醒】世界杯/国家队赛事国内外盘差异天然偏大,正 skew 几乎场场出现,不得把"偏斜存在"等同于"必须弃权",只有偏斜强度大且与盘口本体冲突时才降重档。
+   - 凡涉及任一大球带比分，必须整组对称审计：3-1/1-3/2-2/3-2/2-3/4-1/1-4/4-2/2-4/4-0/0-4
+6. 你必须输出 bet_action：main/small/hedge/observe/no_bet。若证据冲突导致你无法覆盖失败路径，主动选择 no_bet，不要硬给高等级。
+7. 【双轨国际盘背离审计——有限度降级，禁止一票否决】：若 dual_market_divergence_calibration.available=true，你必须在判决中显式引用 skew_metrics_pct 与 insider_z_gap，不得忽略：
+   - 某方向 skew_pct > +5% 且 z_gap 显著正值：国内体彩将该方向赔率强行低开避险（诱盘/大热风险），需下调该方向 tier 与 bet_confidence。【降级上限】但双轨背离是单一风险信号，不得单凭此项将推荐直接归零：背离幅度 5%~10% 最多降一档/扣信心10分，>10% 最多降两档/扣信心20分；若盘口本体(1X2去水、比分簇、让球形态)对方向有强区分度支撑，不得仅因正 skew 就把本该可推的高区分度场压成 observe。
+   - 某方向 skew_pct < -5% 且 z_gap 显著：国际清算盘已破防、国内滞后给出超额宽裕度（价值洼地），可适度上调该方向优先级。
+   - 若 final_direction 恰好落在被强行低开(正 skew)的方向上，必须在 final_referee_analysis 解释为何仍坚持，否则视为追热失职。
+   该国际盘 Shin 偏斜度为已成事实，与 sharp_money 信号互相印证时可提级，互相冲突时以偏斜度为准并说明理由。【场景提醒】世界杯/国家队赛事国内外盘差异天然偏大，正 skew 几乎场场出现，不得把“偏斜存在”等同于“必须弃权”，只有偏斜强度大且与盘口本体冲突时才降重档。
 """.strip()
 
 RECOMMENDATION_COMPONENT_SCHEMA = {
     "recommendation_components": {
-        "direction_edge": "0-100,方向市场优势,不等于比分命中率",
-        "score_cluster_strength": "0-100,正确比分簇支持强度",
-        "goal_band_strength": "0-100,总进球带支持强度",
-        "btts_alignment": "0-100,BTTS 与比分/总球/联赛形态的一致度",
-        "sharp_alignment": "0-100,sharp_money_facts_v203 与最终方向的一致度;缺数据不能高分",
-        "web_source_quality": "0-100,无真实联网来源时为0或很低",
-        "market_conflict_penalty": "0到-40,冲突越大越负",
+        "direction_edge": "0-100，方向市场优势，不等于比分命中率",
+        "score_cluster_strength": "0-100，正确比分簇支持强度",
+        "goal_band_strength": "0-100，总进球带支持强度",
+        "btts_alignment": "0-100，BTTS 与比分/总球/联赛形态的一致度",
+        "sharp_alignment": "0-100，sharp_money_facts_v203 与最终方向的一致度；缺数据不能高分",
+        "web_source_quality": "0-100，无真实联网来源时为0或很低",
+        "market_conflict_penalty": "0到-40，冲突越大越负",
         "final_grade_reason": "中文说明为什么给 S/A/B/C/D",
     }
 }
 
 # ------------------------------------------------------------
-# 可选:本地只做推荐降级,不改比分/方向
+# 可选：本地只做推荐降级，不改比分/方向
 # ------------------------------------------------------------
 
 def protocol_downgrade_recommendation_only(pred: Dict[str, Any]) -> Dict[str, Any]:
@@ -4997,7 +4983,7 @@ def protocol_downgrade_recommendation_only(pred: Dict[str, Any]) -> Dict[str, An
     return pred
 
 
-# 恢复基础工具函数,增强模块内部会使用这些已恢复的全局函数。
+# 恢复基础工具函数，增强模块内部会使用这些已恢复的全局函数。
 _f = _BASE_F
 _i = _BASE_I
 _exists = _BASE_EXISTS
@@ -5011,22 +4997,22 @@ _score_goal_band = _BASE_SCORE_GOAL_BAND
 
 ENGINE_VERSION = "vMAX 25-GPT-RESEARCH"
 ENGINE_ARCHITECTURE = (
-    "逐场 GPT 盘口与历史 / GPT 近况与风险独立初审 → GPT 终审;最多三次调用,禁止重试;"
-    "保留HHAD让球语义、CRS比分簇、总进球及变化证据和相邻比分审计;"
-    "外部事实以实际输入来源为准,证据缺口与推荐闸门独立展示;"
-    "本地不改足球方向/比分,只做Evidence编译、协议校验、推荐风险展示。"
+    "逐场 GPT 盘口与历史 / GPT 近况与风险独立初审 → GPT 终审；最多三次调用，禁止重试；"
+    "保留HHAD让球语义、CRS比分簇、总进球及变化证据和相邻比分审计；"
+    "外部事实以实际输入来源为准，证据缺口与推荐闸门独立展示；"
+    "本地不改足球方向/比分，只做Evidence编译、协议校验、推荐风险展示。"
 )
 
 
 def build_evidence_packet(match_obj: Dict[str, Any], index: int) -> Dict[str, Any]:
     """
     v20.6.0 升级版 Evidence Compiler — 融入本地量化影子事实与竞彩风控背离监测。
-    【核心改动】:
-    1. 整合本地 5 个闲置量化模块（战意、经验、泊松、蒸汽聪明钱）,在编译事实阶段提前测算。
+    【核心改动】：
+    1. 整合本地 5 个闲置量化模块（战意、经验、泊松、蒸汽聪明钱），在编译事实阶段提前测算。
     2. 计算中国竞彩特有的 Overround（超额抽水）与区域风控倾斜。
-    3. 将静态数理估值与本地经验结果作为 AI 事实参考,但从 prompt 协议上释放"AI 必须屈从数理"的过度施压,
-       改而要求 AI 主动探测"数理估值（静态）与真实市场（变盘/诱盘/热度 skew）"之间的背离（Divergence）,
-       以此戳破庄家做盘陷阱,实现真正的逆向博弈思维。
+    3. 将静态数理估值与本地经验结果作为 AI 事实参考，但从 prompt 协议上释放“AI 必须屈从数理”的过度施压，
+       改而要求 AI 主动探测“数理估值（静态）与真实市场（变盘/诱盘/热度 skew）”之间的背离（Divergence），
+       以此戳破庄家做盘陷阱，实现真正的逆向博弈思维。
     """
     if AI_RUN_MODE == "panel":
         try:
@@ -5061,7 +5047,7 @@ def build_evidence_packet(match_obj: Dict[str, Any], index: int) -> Dict[str, An
         # 满格 strength=10 伪 steam 信号并注入 AI 终审, 污染读盘且违反"不造假"军规。
         # 方向码事实已由 compile_sharp_money_facts(_movement_label) 这条诚实链单一承担。
 
-        # 2. 计算中国竞彩超额抽水 (Overround) —— 纯市场事实,非数理锚
+        # 2. 计算中国竞彩超额抽水 (Overround) —— 纯市场事实，非数理锚
         overround = 0.0
         has_1x2 = all(match_obj.get(k) not in (None, "", 0, "0") for k in ["sp_home", "sp_draw", "sp_away"])
         if has_1x2:
@@ -5074,18 +5060,18 @@ def build_evidence_packet(match_obj: Dict[str, Any], index: int) -> Dict[str, An
             except (TypeError, ValueError, ZeroDivisionError):
                 pass
 
-        # 3. 注入竞彩超额抽水事实（纯市场事实,不含任何泊松/数理比分锚,避免污染 AI 读盘）
+        # 3. 注入竞彩超额抽水事实（纯市场事实，不含任何泊松/数理比分锚，避免污染 AI 读盘）
         evidence["jingcai_market_facts"] = {
             "jingcai_overround_pct": round(overround * 100, 2),
             "note": (
-                "这是中国体彩竞彩 1X2 的超额抽水率（Overround）,由三向赔率隐含概率之和减 1 得到,属客观市场事实。"
+                "这是中国体彩竞彩 1X2 的超额抽水率（Overround），由三向赔率隐含概率之和减 1 得到，属客观市场事实。"
                 "竞彩抽水通常 11% 左右且有极强区域风控倾向（为规避大众热门会过度降水）。"
-                "AI 应将抽水率作为庄家做盘强度的背景参考,结合大众投票/临场变盘/资金流自行读盘探测诱盘陷阱,"
-                "系统不提供任何静态数理比分基准,比分与方向判断完全由 AI 像人一样读盘推理得出。"
+                "AI 应将抽水率作为庄家做盘强度的背景参考，结合大众投票/临场变盘/资金流自行读盘探测诱盘陷阱，"
+                "系统不提供任何静态数理比分基准，比分与方向判断完全由 AI 像人一样读盘推理得出。"
             )
         }
         
-        # 5. 整合本地量化智能作为原始事实,交给 AI 决策
+        # 5. 整合本地量化智能作为原始事实，交给 AI 决策
         evidence["local_quantitative_intelligence"] = {
             "motivation_scenarios": motivation_facts,
             "world_cup_reading_intel": world_cup_reading,
@@ -5099,9 +5085,9 @@ def build_evidence_packet(match_obj: Dict[str, Any], index: int) -> Dict[str, An
         evidence.update(build_enhanced_market_modules(match_obj, index))
         
         # ============================================================
-        # 升级:双轨市场背离校准（Dual-Market Divergence Calibration）
+        # 升级：双轨市场背离校准（Dual-Market Divergence Calibration）
         # ============================================================
-        # 提取全球基准低抽水欧赔 (如 Pinnacle/Bet365 收盘欧赔,数据源已支持抓取)
+        # 提取全球基准低抽水欧赔 (如 Pinnacle/Bet365 收盘欧赔，数据源已支持抓取)
         global_odds = {
             "home": match_obj.get("global_home", match_obj.get("b365_h", match_obj.get("pinnacle_h"))),
             "draw": match_obj.get("global_draw", match_obj.get("b365_d", match_obj.get("pinnacle_d"))),
@@ -5142,23 +5128,23 @@ def build_evidence_packet(match_obj: Dict[str, Any], index: int) -> Dict[str, An
                 },
                 "insider_z_gap": round(local_z - global_z, 5),
                 "interpretation": (
-                    "skew_pct > 5.0% 且 z_gap 显著正值:代表国内体彩强行低开该方向赔率避险（诱盘/大热风险,赔率无博弈性价比）;"
-                    "skew_pct < -5.0% 且 z_gap 显著:代表国内体彩对该方向赔率给出了超额宽裕度（国际清算已破防,国内滞后,属于核心价值洼地）。"
+                    "skew_pct > 5.0% 且 z_gap 显著正值：代表国内体彩强行低开该方向赔率避险（诱盘/大热风险，赔率无博弈性价比）；"
+                    "skew_pct < -5.0% 且 z_gap 显著：代表国内体彩对该方向赔率给出了超额宽裕度（国际清算已破防，国内滞后，属于核心价值洼地）。"
                 )
             }
         else:
             evidence["dual_market_divergence_calibration"] = {
                 "available": False,
-                "note": "缺少国际欧赔基准或体彩赔率,无法计算防守偏斜度。自动退回单轨博弈。"
+                "note": "缺少国际欧赔基准或体彩赔率，无法计算防守偏斜度。自动退回单轨博弈。"
             }
 
         evidence["evidence_compiler_version"] = "v20.7.0_poisson_purged_pure_board_reading"
         evidence.setdefault("protocol_notes", []).extend([
-            "v20.6: local_quantitative_intelligence 与 jingcai_market_facts（纯抽水事实）已经预先注入;系统不提供静态数理/泊松比分基准。",
-            "v20.6: dual_market_divergence_calibration 已注入高精度 Shin 偏斜度与 z-value,AI 必须检测风控背离。",
+            "v20.6: local_quantitative_intelligence 与 jingcai_market_facts（纯抽水事实）已经预先注入；系统不提供静态数理/泊松比分基准。",
+            "v20.6: dual_market_divergence_calibration 已注入高精度 Shin 偏斜度与 z-value，AI 必须检测风控背离。",
             "v20.6: 竞彩高抽水及风控背离探测（Divergence Detection）已启用。AI 必须积极识破静态数理与变盘背离之间的庄家陷阱。",
-            "v20.6: sharp_money_facts_v203 是事实编译,不是本地判断Sharp真伪。",
-            "v20.6: score_cluster_diagnostics_v203 只描述赔率簇 and 相邻比分关系,不替AI选比分。",
+            "v20.6: sharp_money_facts_v203 是事实编译，不是本地判断Sharp真伪。",
+            "v20.6: score_cluster_diagnostics_v203 只描述赔率簇 and 相邻比分关系，不替AI选比分。",
             "v20.6: Gemini 必须基于相邻比分审计给出最终 predicted_score 并回答 mandatory_cross_anchor_questions。"
         ])
     except Exception as e:
@@ -5169,20 +5155,20 @@ def build_evidence_packet(match_obj: Dict[str, Any], index: int) -> Dict[str, An
             q for q in anchors.get("mandatory_cross_anchor_questions", [])
             if "世界杯" not in str(q)
         ]
-        evidence["protocol_notes"] = ["联赛单轮分析:本地只提供证据与风险限制;不预置比赛结果。"]
+        evidence["protocol_notes"] = ["联赛单轮分析：本地只提供证据与风险限制；不预置比赛结果。"]
         evidence.pop("local_quantitative_intelligence", None)
-        evidence.setdefault("jingcai_market_facts", {})["note"] = "三向赔率倒数之和减1;不能仅凭抽水断言操盘或资金流。"
+        evidence.setdefault("jingcai_market_facts", {})["note"] = "三向赔率倒数之和减1；不能仅凭抽水断言操盘或资金流。"
         calibration = evidence.get("dual_market_divergence_calibration", {})
         if calibration.get("available"):
-            calibration["interpretation"] = "跨市场去水概率差,仅表示报价差异,不证明聪明钱或获利空间。"
+            calibration["interpretation"] = "跨市场去水概率差，仅表示报价差异，不证明聪明钱或获利空间。"
             calibration["source"] = match_obj.get("global_odds_provenance", match_obj.get("global_odds_meta", {}))
     return evidence
 
 
 def _canonical_output_schema_text() -> str:
     return r"""
-必须输出严格 JSON object,顶层格式:{"predictions":[...]}。不要输出 markdown,不要输出 JSON 外文本。
-每个 prediction 必须包含:
+必须输出严格 JSON object，顶层格式：{"predictions":[...]}。不要输出 markdown，不要输出 JSON 外文本。
+每个 prediction 必须包含：
 {
   "match": 1,
   "final_direction": "home/draw/away",
@@ -5254,7 +5240,7 @@ def _canonical_output_schema_text() -> str:
   "gemini_independent_research": {"searched":true, "key_sources":[], "missing_sources":[], "cross_checked_against_grok":"中文说明"},
   "bookmaker_cross_audit": {"bet365":"中文说明", "william_hill":"中文说明", "pinnacle_or_low_margin":"中文说明", "jingcai":"中文说明", "average_market":"中文说明", "water_movement":"升水/降水/无可靠时间序列说明", "asian_handicap":"中文说明", "ou_total_goals":"中文说明", "correct_score_cluster":"中文说明", "bookmaker_intent":"中文庄家意图/诱盘/保护判断"},
   "tempo_xg_tactical_audit": {"tempo":"low/medium/high/unclear", "xg_signal":"中文说明", "xga_signal":"中文说明", "pressing_transition":"中文说明", "formation_matchup":"中文说明", "key_player_impact":"中文说明"},
-  "worldcup_upset_audit": {"context":"knockout/friendly/other", "stage_evidence":"中文说明:为何判定该阶段", "ninety_minute_vs_advance_semantics":"中文说明", "japan_type_counter":"yes/no/unclear+中文说明", "morocco_type_low_block":"yes/no/unclear+中文说明", "croatia_type_resilience":"yes/no/unclear+中文说明", "favorite_slow_start_risk":"中文说明", "low_block_counter_path":"中文说明", "extra_time_penalty_risk":"low/medium/high+原因", "upset_path":"中文说明"},
+  "worldcup_upset_audit": {"context":"knockout/friendly/other", "stage_evidence":"中文说明：为何判定该阶段", "ninety_minute_vs_advance_semantics":"中文说明", "japan_type_counter":"yes/no/unclear+中文说明", "morocco_type_low_block":"yes/no/unclear+中文说明", "croatia_type_resilience":"yes/no/unclear+中文说明", "favorite_slow_start_risk":"中文说明", "low_block_counter_path":"中文说明", "extra_time_penalty_risk":"low/medium/high+原因", "upset_path":"中文说明"},
   "score_elimination_audit": {"0-0":"keep/reject+原因", "1-1":"keep/reject+原因", "2-2":"keep/reject+原因", "1-2":"keep/reject+原因", "2-1":"keep/reject+原因", "selected_score_final_reason":"中文说明"},
   "dirty_work_checklist": {"lineup":false, "injury_suspension":false, "motivation_table":false, "weather_pitch":false, "referee":false, "travel_rest":false, "odds_sources":false, "xg_tempo":false, "worldcup_context":false, "knockout_stage":false, "extra_time_penalty":false, "ninety_minute_market_semantics":false},
   "recommendation_components": {
@@ -5284,21 +5270,21 @@ def _canonical_output_schema_text() -> str:
   "data_quality": {"missing":[], "raw_packet_quality":"high/medium/low"},
   "reason":"中文综合理由"
 }
-硬约束:final_direction 只能是 home/draw/away;no_bet/observe 只能写在 recommendation.bet_action,不能写成 final_direction;系统级 abstain 只用于程序兜底,不允许 AI 主动输出。predicted_score 暗示的方向必须等于 final_direction;goal_band 与 predicted_score 总进球一致;btts 与 predicted_score 一致;top3[0].score 必须等于 predicted_score;必须完成 score_cluster_audit / sharp_money_audit / anchor_audit / recommendation_components / bookmaker_cross_audit / tempo_xg_tactical_audit / score_elimination_audit。若主胜概率低于或等于52%、客胜概率不低于23%、且 BTTS=yes,不得把 1-2、2-2、2-3 视为无关尾部;如果最终仍选主胜 2-1,必须说明为什么排除客队反打与 4+尾部,并填充 risk_score_candidates / tail_risk_flags。若强队让球达到球半/两球级别,但1X2胜赔仍在1.23-1.55、平赔/1-1锚点没有被抬死,必须按"深盘造强、胜赔不实压"审计,risk_score_candidates 至少保留 1-1 与一球小胜路径。若使用伤停/首发/战意/轮换/赛程/天气/xG/赔率源等外部事实影响推荐,必须提供 external_fact_table 与有效 source_url;无来源或来源冲突未解决时只能降级,不得升为 main。【区分身份,禁止无源一票否决】本条仅限制"依赖外部事实的升档":无有效来源时,不得因伤停/首发/战意/赛程/天气等外部论据将推荐升为 main。但盘口结构本身（1X2去水概率、正确比分簇、让球形态、总进球模态、资金流/Sharp）是可独立验证的市场事实,不依赖外部新闻来源;若盘口结构对某方向有强区分度（favorite_prob 高、比分簇集中、Sharp 印证）,允许基于盘口本体给出与区分度相称的 confidence 与推荐等级,无源不得成为压低盘口本体高信心的理由。若证据不足,请 recommendation.is_recommended=false、bet_action=observe/no_bet,不要硬推。【低区分度闸门】若三方隐含概率(去抽水)最大值<0.45（势均力敌、市场无定价优势）,必须 recommendation.is_recommended=false、bet_action=observe/no_bet、confidence≤ 40;此类场次事前不可预测(真实赛果命中仅~29%),不得给中高信心或 main 推荐。
+硬约束：final_direction 只能是 home/draw/away；no_bet/observe 只能写在 recommendation.bet_action，不能写成 final_direction；系统级 abstain 只用于程序兜底，不允许 AI 主动输出。predicted_score 暗示的方向必须等于 final_direction；goal_band 与 predicted_score 总进球一致；btts 与 predicted_score 一致；top3[0].score 必须等于 predicted_score；必须完成 score_cluster_audit / sharp_money_audit / anchor_audit / recommendation_components / bookmaker_cross_audit / tempo_xg_tactical_audit / score_elimination_audit。若主胜概率低于或等于52%、客胜概率不低于23%、且 BTTS=yes，不得把 1-2、2-2、2-3 视为无关尾部；如果最终仍选主胜 2-1，必须说明为什么排除客队反打与 4+尾部，并填充 risk_score_candidates / tail_risk_flags。若强队让球达到球半/两球级别，但1X2胜赔仍在1.23-1.55、平赔/1-1锚点没有被抬死，必须按“深盘造强、胜赔不实压”审计，risk_score_candidates 至少保留 1-1 与一球小胜路径。若使用伤停/首发/战意/轮换/赛程/天气/xG/赔率源等外部事实影响推荐，必须提供 external_fact_table 与有效 source_url；无来源或来源冲突未解决时只能降级，不得升为 main。【区分身份，禁止无源一票否决】本条仅限制“依赖外部事实的升档”：无有效来源时，不得因伤停/首发/战意/赛程/天气等外部论据将推荐升为 main。但盘口结构本身（1X2去水概率、正确比分簇、让球形态、总进球模态、资金流/Sharp）是可独立验证的市场事实，不依赖外部新闻来源；若盘口结构对某方向有强区分度（favorite_prob 高、比分簇集中、Sharp 印证），允许基于盘口本体给出与区分度相称的 confidence 与推荐等级，无源不得成为压低盘口本体高信心的理由。若证据不足，请 recommendation.is_recommended=false、bet_action=observe/no_bet，不要硬推。【低区分度闸门】若三方隐含概率(去抽水)最大值<0.45（势均力敌、市场无定价优势），必须 recommendation.is_recommended=false、bet_action=observe/no_bet、confidence≤ 40；此类场次事前不可预测(真实赛果命中仅~29%)，不得给中高信心或 main 推荐。
 """.strip()
 
 
 def _phase1_system(ai_name: str) -> str:
     role_intro = {
-        "gpt": "你是 Probabilistic Market Structure Analyst,专攻 1X2、HHAD让球、正确比分赔率簇、总进球模态、外部赔率对照。你不是最终裁判。",
-        "grok": "你是 Grok Web-Max External Intelligence Analyst,专攻联网外部事实、来源质量、冲突审计、伤停首发战意赛程天气与市场快照。你不是最终裁判。",
-        "gemini": "你是 Gemini Final Web-aware Referee,负责战术/来源质量审计、相邻比分审计、交叉证据仲裁和最终推荐。",
+        "gpt": "你是 Probabilistic Market Structure Analyst，专攻 1X2、HHAD让球、正确比分赔率簇、总进球模态、外部赔率对照。你不是最终裁判。",
+        "grok": "你是 Grok Web-Max External Intelligence Analyst，专攻联网外部事实、来源质量、冲突审计、伤停首发战意赛程天气与市场快照。你不是最终裁判。",
+        "gemini": "你是 Gemini Final Web-aware Referee，负责战术/来源质量审计、相邻比分审计、交叉证据仲裁和最终推荐。",
     }.get(ai_name, "你是足球量化 RAW-AI 分析师。")
     return (
         role_intro
-        + "只能输出严格 JSON object,顶层必须是 predictions。所有解释字段必须中文。"
-        + "禁止引用本地模型结论;允许使用 raw evidence、ai_anchor_facts_no_judgement、market_microstructure_v203、score_cluster_diagnostics_v203、sharp_money_facts_v203。"
-        + "不要机械投票;不要默认1-1/2-1/0-2;必须完成 score_cluster_audit、sharp_money_audit、anchor_audit。"
+        + "只能输出严格 JSON object，顶层必须是 predictions。所有解释字段必须中文。"
+        + "禁止引用本地模型结论；允许使用 raw evidence、ai_anchor_facts_no_judgement、market_microstructure_v203、score_cluster_diagnostics_v203、sharp_money_facts_v203。"
+        + "不要机械投票；不要默认1-1/2-1/0-2；必须完成 score_cluster_audit、sharp_money_audit、anchor_audit。"
     )
 
 
@@ -5306,27 +5292,27 @@ def build_phase1_prompt(evidence_batch: List[Dict[str, Any]], ai_name: str) -> s
     n = len(evidence_batch)
     p = []
     p.append("<task>")
-    p.append(f"本批次共有 {n} 场,match 编号必须完整覆盖:" + ",".join(str(e["match"]) for e in evidence_batch))
-    p.append("你看到的是中国体彩竞彩抓包 Evidence,不是本地预测结论。本地没有 Sharp 真伪裁决、没有比分裁决、没有推荐裁决。")
+    p.append(f"本批次共有 {n} 场，match 编号必须完整覆盖：" + ",".join(str(e["match"]) for e in evidence_batch))
+    p.append("你看到的是中国体彩竞彩抓包 Evidence，不是本地预测结论。本地没有 Sharp 真伪裁决、没有比分裁决、没有推荐裁决。")
     p.append(_web_research_instruction(ai_name))
     p.append(PHASE1_ROLE_SPLIT_ADDENDUM)
     if ai_name == "gpt":
-        p.append("【中等盘口尾部（审计修复 2026-07-07）】:盘口在0.75-1.49范围时（非深盘）,即使达不到深盘大比分尾部标准,仍可能存有3+球的中等尾部风险。本地引擎已生成 mid_tail_risk / mid_tail_scores。AI 必须在 score_elimination_audit 中说明是否认同该信号,并解释主比分是否充分覆盖了中等尾部比分。 GPT重点【结构化清道夫与冷门探测器】:不要去盲目预测谁赢。你的唯一任务是扫描全盘的 score_cluster_diagnostics_v203。如果发现 0-0/1-1 的低分模式被严重压缩,或者强队客场让球却持续升水背离,你必须在 risk_score_candidates 里直接写入爆冷红灯,不需要给具体预测。若出现球半/两球深盘但强队1X2胜赔仍不实压、平赔/1-1未抬死,要按卡塔尔1-1瑞士型结构处理:深盘只是造强,不代表穿盘,必须保留1-1与一球小胜路径。不要被常规低赔迷惑,寻找深层陷阱!")
+        p.append("【中等盘口尾部（审计修复 2026-07-07）】：盘口在0.75-1.49范围时（非深盘），即使达不到深盘大比分尾部标准，仍可能存有3+球的中等尾部风险。本地引擎已生成 mid_tail_risk / mid_tail_scores。AI 必须在 score_elimination_audit 中说明是否认同该信号，并解释主比分是否充分覆盖了中等尾部比分。 GPT重点【结构化清道夫与冷门探测器】：不要去盲目预测谁赢。你的唯一任务是扫描全盘的 score_cluster_diagnostics_v203。如果发现 0-0/1-1 的低分模式被严重压缩，或者强队客场让球却持续升水背离，你必须在 risk_score_candidates 里直接写入爆冷红灯，不需要给具体预测。若出现球半/两球深盘但强队1X2胜赔仍不实压、平赔/1-1未抬死，要按卡塔尔1-1瑞士型结构处理：深盘只是造强，不代表穿盘，必须保留1-1与一球小胜路径。不要被常规低赔迷惑，寻找深层陷阱！")
     elif ai_name == "grok":
-        p.append("Grok重点【Web-Max 外部事实与资金背离审判员】:优先核实 external_fact_table/source_conflict_audit/evidence_quality_score,覆盖伤停、首发、战意、赛程、天气、权威新闻与市场快照;同时读取 sharp_money_facts_v203、movement、vote 审计公众热度与赔率背离。不得编造盘口时间序列,不得把无来源事实用于升 main。你不是终审裁判,但必须按统一 schema 给出基于外部事实和盘口背离的暂定 final_direction/predicted_score,供 Gemini 复核。")
+        p.append("Grok重点【Web-Max 外部事实与资金背离审判员】：优先核实 external_fact_table/source_conflict_audit/evidence_quality_score，覆盖伤停、首发、战意、赛程、天气、权威新闻与市场快照；同时读取 sharp_money_facts_v203、movement、vote 审计公众热度与赔率背离。不得编造盘口时间序列，不得把无来源事实用于升 main。你不是终审裁判，但必须按统一 schema 给出基于外部事实和盘口背离的暂定 final_direction/predicted_score，供 Gemini 复核。")
     else:
-        p.append("Gemini若参与初审,也必须按最终裁判标准完成相邻比分和来源审计。")
-    p.append("强制:每场必须显式读取 score_cluster_diagnostics_v203.adjacent_score_audit_table;不能只看最低赔率。")
+        p.append("Gemini若参与初审，也必须按最终裁判标准完成相邻比分和来源审计。")
+    p.append("强制：每场必须显式读取 score_cluster_diagnostics_v203.adjacent_score_audit_table；不能只看最低赔率。")
     p.append("")
-    p.append("【联赛风格与战意动态锚定】:比分预测绝对不能一刀切!你必须首先评估【联赛进球生态】与【比赛重要程度】:")
-    p.append("1. 进攻高波或高进球异动压缩（如德甲、荷甲、美职、挪超、解放者杯等大球联赛;判大球看曲线塌缩 a5/a4<=1.70 或超大球尾部共振(a6<=11/a7<=14) 而非 a4 单点低,因为 a4 被压但 a5 没跟是单点诱盘假信号）:防守往往让位于进攻,不得机械保守。不要机械拘泥于 2-1、1-1 等常规最低赔率。若联赛偏大球+曲线整簇塌缩+资金推强队共振,必须敢于将大球带（3-1、1-3、2-2、3-2、2-3、4-1、1-4、4-2 等主客对称比分）作为主推首选,不要仅仅把它们当做风险尾部藏起来!注意 a4>5.3 是排除线（真实大球仅约13%）,按小球处理。【对称强制】考虑任一主队大胜比分时,必须同时列出客队镜像比分（3-1↔1-3、4-1↔1-4、3-2↔2-3）。")
-    p.append("【负方安慰球审计·淘汰赛版】:强弱悬殊+高信心的一边倒胜场,不要机械给负方留一个安慰球;但淘汰赛弱队若有反击/定位球/高压尾段/强队领先后松动证据,必须保留 X-1 与拖入加时路径。规则:当胜方信心>=70且判定净胜>=2时,默认优先审计 N-0 与 N-1 的证据差异;只有负方有独立破门证据(反击/xG/定位球质量/对手防线缺口/BTTS盘口共振)时才可保留负方1球。【与大球带不冲突】本条只压机械安慰球,不阻止双方对攻的对称大比分。")
-    p.append("2. 防守绞肉联赛（如西甲、意甲、法乙、阿甲等及次级联赛）:天生小球属性,2-1已是双方发挥极好的天花板。在此类联赛中,无需强行防范 2-2 或 3-1,反而要极度警惕 0-0 闷平或 1-0 窄胜。")
-    p.append("3. 特殊战意节点:杯赛附加赛/淘汰赛首回合极度保守（容错率极低,首选0-0/1-1）;无欲无求的谢幕战则防守松懈（极易出大球）。")
-    p.append("4. 世界杯淘汰赛:小组赛算法停止使用。先判断90分钟是否更像'强队稳控窄胜'、'弱队低位拖平进加时'、'双方战术开放互有进球'三类;再决定比分簇。淘汰赛默认提高 0-0/1-1/1-0/0-1/2-1/1-2 权重,降低无证据穿盘大胜想象。")
-    p.append("5. 淘汰赛大胜/大球释放条件:只有在正确比分簇、总进球曲线、BTTS/xG/战术开放和首发伤停共同支持时,才释放 3-1/1-3/2-2/3-2/2-3/4-1/1-4;否则优先压回一球差、两球零封或90分钟平局路径。")
-    p.append("请结合真实的足球世界逻辑,为当前比赛选择最符合其土壤的比分,不要被单纯的赔率数字束缚想象力!")
-    p.append("强制:若 web_research.used=false,不得把抓包 information/points 伪装成联网来源;只能作为 packet_context。")
+    p.append("【联赛风格与战意动态锚定】：比分预测绝对不能一刀切！你必须首先评估【联赛进球生态】与【比赛重要程度】：")
+    p.append("1. 进攻高波或高进球异动压缩（如德甲、荷甲、美职、挪超、解放者杯等大球联赛；判大球看曲线塌缩 a5/a4<=1.70 或超大球尾部共振(a6<=11/a7<=14) 而非 a4 单点低，因为 a4 被压但 a5 没跟是单点诱盘假信号）：防守往往让位于进攻，不得机械保守。不要机械拘泥于 2-1、1-1 等常规最低赔率。若联赛偏大球+曲线整簇塌缩+资金推强队共振，必须敢于将大球带（3-1、1-3、2-2、3-2、2-3、4-1、1-4、4-2 等主客对称比分）作为主推首选，不要仅仅把它们当做风险尾部藏起来！注意 a4>5.3 是排除线（真实大球仅约13%），按小球处理。【对称强制】考虑任一主队大胜比分时，必须同时列出客队镜像比分（3-1↔1-3、4-1↔1-4、3-2↔2-3）。")
+    p.append("【负方安慰球审计·淘汰赛版】：强弱悬殊+高信心的一边倒胜场，不要机械给负方留一个安慰球；但淘汰赛弱队若有反击/定位球/高压尾段/强队领先后松动证据，必须保留 X-1 与拖入加时路径。规则：当胜方信心>=70且判定净胜>=2时，默认优先审计 N-0 与 N-1 的证据差异；只有负方有独立破门证据(反击/xG/定位球质量/对手防线缺口/BTTS盘口共振)时才可保留负方1球。【与大球带不冲突】本条只压机械安慰球，不阻止双方对攻的对称大比分。")
+    p.append("2. 防守绞肉联赛（如西甲、意甲、法乙、阿甲等及次级联赛）：天生小球属性，2-1已是双方发挥极好的天花板。在此类联赛中，无需强行防范 2-2 或 3-1，反而要极度警惕 0-0 闷平或 1-0 窄胜。")
+    p.append("3. 特殊战意节点：杯赛附加赛/淘汰赛首回合极度保守（容错率极低，首选0-0/1-1）；无欲无求的谢幕战则防守松懈（极易出大球）。")
+    p.append("4. 世界杯淘汰赛：小组赛算法停止使用。先判断90分钟是否更像‘强队稳控窄胜’、‘弱队低位拖平进加时’、‘双方战术开放互有进球’三类；再决定比分簇。淘汰赛默认提高 0-0/1-1/1-0/0-1/2-1/1-2 权重，降低无证据穿盘大胜想象。")
+    p.append("5. 淘汰赛大胜/大球释放条件：只有在正确比分簇、总进球曲线、BTTS/xG/战术开放和首发伤停共同支持时，才释放 3-1/1-3/2-2/3-2/2-3/4-1/1-4；否则优先压回一球差、两球零封或90分钟平局路径。")
+    p.append("请结合真实的足球世界逻辑，为当前比赛选择最符合其土壤的比分，不要被单纯的赔率数字束缚想象力！")
+    p.append("强制：若 web_research.used=false，不得把抓包 information/points 伪装成联网来源；只能作为 packet_context。")
     p.append("</task>\n")
     p.append("<output_schema>")
     p.append(_canonical_output_schema_text())
@@ -5356,11 +5342,11 @@ def _short_prediction_for_prompt(r: Dict[str, Any]) -> Dict[str, Any]:
 def build_critic_prompt(evidence_batch: List[Dict[str, Any]], reviewer_name: str, phase1_results: Dict[str, Dict[int, Dict[str, Any]]]) -> str:
     p = []
     p.append("<task>")
-    p.append(f"你是 {reviewer_name.upper()} Critic。你不是重新预测主裁,只负责审查其他 AI 的漏洞。")
-    p.append("必须指出:赔率误读、HHAD语义误读、联网来源不可靠、Sharp证据不足、CRS相邻比分未审、TTG/BTTS冲突、推荐等级过高。")
-    p.append("尤其审查:是否把 no_web_tool_available 当成真实联网;是否把抓包文字当实时新闻;是否机械选2-1/1-2/0-2。")
-    p.append("输出严格 JSON object,顶层格式 {\"critic_reports\":[...]},不要 markdown。")
-    p.append("每个 critic_report 格式:{\"match\":1,\"critic_model\":\"gpt\",\"target_findings\":[{\"target_model\":\"grok\",\"issue_type\":\"market/web/sharp/score/schema/risk/cluster/hhad\",\"severity\":\"low/medium/high\",\"comment\":\"中文\"}],\"own_revision_hint\":\"中文\"}")
+    p.append(f"你是 {reviewer_name.upper()} Critic。你不是重新预测主裁，只负责审查其他 AI 的漏洞。")
+    p.append("必须指出：赔率误读、HHAD语义误读、联网来源不可靠、Sharp证据不足、CRS相邻比分未审、TTG/BTTS冲突、推荐等级过高。")
+    p.append("尤其审查：是否把 no_web_tool_available 当成真实联网；是否把抓包文字当实时新闻；是否机械选2-1/1-2/0-2。")
+    p.append("输出严格 JSON object，顶层格式 {\"critic_reports\":[...]}，不要 markdown。")
+    p.append("每个 critic_report 格式：{\"match\":1,\"critic_model\":\"gpt\",\"target_findings\":[{\"target_model\":\"grok\",\"issue_type\":\"market/web/sharp/score/schema/risk/cluster/hhad\",\"severity\":\"low/medium/high\",\"comment\":\"中文\"}],\"own_revision_hint\":\"中文\"}")
     p.append("</task>\n<evidence_batch>")
     for e in evidence_batch:
         p.append(_safe_json_line(e))
@@ -5382,35 +5368,35 @@ def build_gemini_final_prompt(evidence_batch: List[Dict[str, Any]], phase1_resul
     p = []
     p.append("<final_adjudication_protocol>")
     p.append("你是 Gemini 最终 Web-aware 裁判。你必须重新审计 raw evidence、GPT/Grok 初审、互审意见、v20.3市场簇和联网来源质量。")
-    p.append("【独立联网裁判职责】:即使 Grok 无法联网、来源为空或数据混乱,你也不能只复述 Grok。若你的 API/模型具备联网能力,必须独立执行 Web-Augmented Match Research,交叉验证球队新闻、伤停首发、战意赛程、天气场地、权威赔率/盘口快照与主流数据源;若无法联网,必须在 web_research.used=false 与 final_web_audit.web_used_by_final=false 中写明 no_web_tool_available/no_web_capability_or_disabled,且任何依赖外部事实的推荐不得升为 main。")
-    p.append("【全市场终审职责】:你是最终裁判,必须自己复核 1X2 欧赔/竞彩、HHAD/亚盘让球语义、总进球/大小球、正确比分赔率簇、相邻比分、BTTS、资金热度/Sharp、dual_market_divergence_calibration 与 score_cluster_diagnostics_v203;不得把赔率、亚盘、比分簇任务只交给 GPT/Grok。最终方向、比分、推荐等级必须由你完成全维读盘后裁定。")
-    p.append("【庄家逆向读盘职责】:必须像庄家一样审计 Bet365、William Hill/威廉希尔、Pinnacle/低抽水基准、竞彩与百家均值之间的分歧;逐项解释升水/降水、亚盘升降盘、大小球水位、总进球赔率、正确比分簇是否在保护、诱导、分散或封顶。没有真实时间序列时只能写当前快照,不得编造临场故事。")
-    p.append("【节奏/xG/战术脏活】:必须独立查并评估球队节奏、xG/xGA、射门质量、转换速度、压迫强度、阵型对位、核心球员缺阵/复出、天气场地、裁判尺度、旅行休息和赛程密度;这些只能作为读盘证据,不能无来源升 main。")
-    p.append("【世界杯爆冷脑回路】:必须主动审计日本型反击爆冷、摩洛哥型低位铁桶、克罗地亚型韧性拖平/加时土壤、强队慢热/名气过热/弱队效率反杀路径;输出 worldcup_upset_audit,不得用强弱名气直接杀冷。 【非鱼腩冷门走廊】:若客队赔率<4.5（即客队不是鱼腩,如巴西vs挪威/墨西哥vs英格兰型）,且主胜去水概率未达压倒性（<55%）,则必须审计'非鱼腩冷门走廊'——中强队客场有能力反杀、拖平或小比分失利都有实际可能性。本地引擎已生成 upset_corridor 信号,AI 必须在该信号触发时在 worldcup_upset_audit.upset_path 中明确回答是否认同、并解释为什么。")
-    p.append("【世界杯淘汰赛三分法——强制】小组赛已结束;你必须先把场景归入以下之一:A.强队稳控窄胜/零封;B.弱队低位拖平进加时/点球;C.双方战术开放互有进球。A 类需比较1-0/2-0/2-1,B 类优先防0-0/1-1/0-1/1-0,C 类才释放2-2/3-2/2-3/3-1/1-3。")
-    p.append("【淘汰赛慢热·加时·爆冷先验——强制】淘汰赛容错率低,90分钟平局与加时点球路径权重高于小组赛。热门方若主推净胜≥2,必须有联网首发/伤停、盘口、比分簇和总进球曲线共同确认;否则 confidence 与 recommendation 不得包装成强推。")
-    p.append("【世界杯淘汰赛联网硬要求】你具备联网能力时,必须主动核实:①官方/预计首发与停赛伤停;②教练发布会是否暗示保守、轮换或点球准备;③比赛地天气/草皮/裁判尺度;④低水外盘、亚盘和大小球是否支持90分钟取胜或穿盘。影响方向/比分/推荐的 claim 必须进入 external_fact_table / web_research.sources(含 url+published_at)。")
-    p.append("【比分淘汰协议】:最终选比分前必须逐一审计 0-0、1-1、2-2、1-2、2-1 以及相邻镜像比分,说明 keep/reject 原因;尤其 2-1 只有在 1-1/1-2/2-2/高分尾部被充分排除后才能主推。")
-    p.append("【前置共识权重】:如果 GPT 和 Grok 在方向或比分上达成高度一致（例如均为 1-0）,除非你有致命的反向硬证据（例如明显的伤停或极强的聪明钱背离）,否则不得仅仅因为 1-1 或 0-0 是全场最低赔率,就强行推翻前置共识走向保守平局。")
-    p.append("【联赛风格与战意动态锚定】:比分预测绝对不能一刀切!你必须首先评估【联赛进球生态】与【比赛重要程度】:")
-    p.append("1. 进攻高波联赛（如德甲、荷甲、挪超、美职、澳超等）:防守往往让位于进攻,不要机械拘泥于 2-1 或防守平局。若双方战术开放且支持 BTTS,必须敢于将 3-2、3-1 甚至 4-2 这种极端高比分直接作为主推首选,不要仅仅把它们当做风险尾部藏起来!")
-    p.append("【负方安慰球审计·淘汰赛版】:强弱悬殊+高信心的一边倒胜场,不要机械给负方留一个安慰球;但淘汰赛弱队若有反击/定位球/高压尾段/强队领先后松动证据,必须保留 X-1 与拖入加时路径。规则:当胜方信心>=70且判定净胜>=2时,默认优先审计 N-0 与 N-1 的证据差异;只有负方有独立破门证据(反击/xG/定位球质量/对手防线缺口/BTTS盘口共振)时才可保留负方1球。【与大球带不冲突】本条只压机械安慰球,不阻止双方对攻的对称大比分。")
-    p.append("2. 防守绞肉联赛（如西甲、意甲、法乙、阿甲等及次级联赛）:天生小球属性,2-1已是双方发挥极好的天花板。在此类联赛中,无需强行防范 2-2 或 3-1,反而要极度警惕 0-0 闷平或 1-0 窄胜。")
-    p.append("3. 特殊战意节点:杯赛附加赛/淘汰赛首回合极度保守（容错率极低,首选0-0/1-1）;无欲无求的谢幕战则防守松懈（极易出大球）。")
-    p.append("请结合真实的足球世界逻辑,为当前比赛选择最符合其土壤的比分,不要被单纯的赔率数字束缚想象力!")
-    p.append("证据优先级:raw market structure > score_cluster_diagnostics_v203 > HHAD让球语义 > total-goals mode > sharp_money_facts_v203 > tactical/web context > Phase1 consensus。")
-    p.append("多数意见不自动成立;若 GPT/Grok 基于同一低赔/单边市场理由一致,这属于相关证据,不是独立证据。")
+    p.append("【独立联网裁判职责】：即使 Grok 无法联网、来源为空或数据混乱，你也不能只复述 Grok。若你的 API/模型具备联网能力，必须独立执行 Web-Augmented Match Research，交叉验证球队新闻、伤停首发、战意赛程、天气场地、权威赔率/盘口快照与主流数据源；若无法联网，必须在 web_research.used=false 与 final_web_audit.web_used_by_final=false 中写明 no_web_tool_available/no_web_capability_or_disabled，且任何依赖外部事实的推荐不得升为 main。")
+    p.append("【全市场终审职责】：你是最终裁判，必须自己复核 1X2 欧赔/竞彩、HHAD/亚盘让球语义、总进球/大小球、正确比分赔率簇、相邻比分、BTTS、资金热度/Sharp、dual_market_divergence_calibration 与 score_cluster_diagnostics_v203；不得把赔率、亚盘、比分簇任务只交给 GPT/Grok。最终方向、比分、推荐等级必须由你完成全维读盘后裁定。")
+    p.append("【庄家逆向读盘职责】：必须像庄家一样审计 Bet365、William Hill/威廉希尔、Pinnacle/低抽水基准、竞彩与百家均值之间的分歧；逐项解释升水/降水、亚盘升降盘、大小球水位、总进球赔率、正确比分簇是否在保护、诱导、分散或封顶。没有真实时间序列时只能写当前快照，不得编造临场故事。")
+    p.append("【节奏/xG/战术脏活】：必须独立查并评估球队节奏、xG/xGA、射门质量、转换速度、压迫强度、阵型对位、核心球员缺阵/复出、天气场地、裁判尺度、旅行休息和赛程密度；这些只能作为读盘证据，不能无来源升 main。")
+    p.append("【世界杯爆冷脑回路】：必须主动审计日本型反击爆冷、摩洛哥型低位铁桶、克罗地亚型韧性拖平/加时土壤、强队慢热/名气过热/弱队效率反杀路径；输出 worldcup_upset_audit，不得用强弱名气直接杀冷。 【非鱼腩冷门走廊】：若客队赔率<4.5（即客队不是鱼腩，如巴西vs挪威/墨西哥vs英格兰型），且主胜去水概率未达压倒性（<55%），则必须审计'非鱼腩冷门走廊'——中强队客场有能力反杀、拖平或小比分失利都有实际可能性。本地引擎已生成 upset_corridor 信号，AI 必须在该信号触发时在 worldcup_upset_audit.upset_path 中明确回答是否认同、并解释为什么。")
+    p.append("【世界杯淘汰赛三分法——强制】小组赛已结束；你必须先把场景归入以下之一：A.强队稳控窄胜/零封；B.弱队低位拖平进加时/点球；C.双方战术开放互有进球。A 类需比较1-0/2-0/2-1，B 类优先防0-0/1-1/0-1/1-0，C 类才释放2-2/3-2/2-3/3-1/1-3。")
+    p.append("【淘汰赛慢热·加时·爆冷先验——强制】淘汰赛容错率低，90分钟平局与加时点球路径权重高于小组赛。热门方若主推净胜≥2，必须有联网首发/伤停、盘口、比分簇和总进球曲线共同确认；否则 confidence 与 recommendation 不得包装成强推。")
+    p.append("【世界杯淘汰赛联网硬要求】你具备联网能力时，必须主动核实：①官方/预计首发与停赛伤停；②教练发布会是否暗示保守、轮换或点球准备；③比赛地天气/草皮/裁判尺度；④低水外盘、亚盘和大小球是否支持90分钟取胜或穿盘。影响方向/比分/推荐的 claim 必须进入 external_fact_table / web_research.sources(含 url+published_at)。")
+    p.append("【比分淘汰协议】：最终选比分前必须逐一审计 0-0、1-1、2-2、1-2、2-1 以及相邻镜像比分，说明 keep/reject 原因；尤其 2-1 只有在 1-1/1-2/2-2/高分尾部被充分排除后才能主推。")
+    p.append("【前置共识权重】：如果 GPT 和 Grok 在方向或比分上达成高度一致（例如均为 1-0），除非你有致命的反向硬证据（例如明显的伤停或极强的聪明钱背离），否则不得仅仅因为 1-1 或 0-0 是全场最低赔率，就强行推翻前置共识走向保守平局。")
+    p.append("【联赛风格与战意动态锚定】：比分预测绝对不能一刀切！你必须首先评估【联赛进球生态】与【比赛重要程度】：")
+    p.append("1. 进攻高波联赛（如德甲、荷甲、挪超、美职、澳超等）：防守往往让位于进攻，不要机械拘泥于 2-1 或防守平局。若双方战术开放且支持 BTTS，必须敢于将 3-2、3-1 甚至 4-2 这种极端高比分直接作为主推首选，不要仅仅把它们当做风险尾部藏起来！")
+    p.append("【负方安慰球审计·淘汰赛版】：强弱悬殊+高信心的一边倒胜场，不要机械给负方留一个安慰球；但淘汰赛弱队若有反击/定位球/高压尾段/强队领先后松动证据，必须保留 X-1 与拖入加时路径。规则：当胜方信心>=70且判定净胜>=2时，默认优先审计 N-0 与 N-1 的证据差异；只有负方有独立破门证据(反击/xG/定位球质量/对手防线缺口/BTTS盘口共振)时才可保留负方1球。【与大球带不冲突】本条只压机械安慰球，不阻止双方对攻的对称大比分。")
+    p.append("2. 防守绞肉联赛（如西甲、意甲、法乙、阿甲等及次级联赛）：天生小球属性，2-1已是双方发挥极好的天花板。在此类联赛中，无需强行防范 2-2 或 3-1，反而要极度警惕 0-0 闷平或 1-0 窄胜。")
+    p.append("3. 特殊战意节点：杯赛附加赛/淘汰赛首回合极度保守（容错率极低，首选0-0/1-1）；无欲无求的谢幕战则防守松懈（极易出大球）。")
+    p.append("请结合真实的足球世界逻辑，为当前比赛选择最符合其土壤的比分，不要被单纯的赔率数字束缚想象力！")
+    p.append("证据优先级：raw market structure > score_cluster_diagnostics_v203 > HHAD让球语义 > total-goals mode > sharp_money_facts_v203 > tactical/web context > Phase1 consensus。")
+    p.append("多数意见不自动成立；若 GPT/Grok 基于同一低赔/单边市场理由一致，这属于相关证据，不是独立证据。")
     p.append(GEMINI_FINAL_AUDIT_ADDENDUM)
     p.append("")
-    p.append("S级必须同时满足:方向边际强、比分簇强、总进球带强、相邻比分解释完整、Sharp/热度不冲突、推荐组件分数透明。仅赔率低赔最多A;无真实联网且依赖阵容/战意/伤停,最高B。")
-    p.append("Grok Web-Max 证据规则:你必须审计 Grok 的 external_fact_table、source_conflict_audit、evidence_quality_score、minimum_evidence_needed。若外部事实来源为空、URL为空/#、来源冲突未解决或 evidence_quality_score<50,任何依赖伤停/首发/战意/轮换/赛程/天气的推荐不得升为 main;可以保留比分判断,但必须降级 recommendation。")
-    p.append("禁止把当前赔率快照讲成盘口时间序列;没有本地多时间点数据时,不得引用 T-60m/T-30m、临场回补、资金持续流入或诱盘闭环。")
-    p.append("强制输出 recommendation_components、gemini_independent_research、bookmaker_cross_audit、tempo_xg_tactical_audit、worldcup_upset_audit、score_elimination_audit、dirty_work_checklist,不能只给 tier 和 bet_confidence。")
-    p.append("最终推荐等级、是否进 Top4、bet_confidence 全部由你输出;本地只排序,不会改你的足球判断。")
+    p.append("S级必须同时满足：方向边际强、比分簇强、总进球带强、相邻比分解释完整、Sharp/热度不冲突、推荐组件分数透明。仅赔率低赔最多A；无真实联网且依赖阵容/战意/伤停，最高B。")
+    p.append("Grok Web-Max 证据规则：你必须审计 Grok 的 external_fact_table、source_conflict_audit、evidence_quality_score、minimum_evidence_needed。若外部事实来源为空、URL为空/#、来源冲突未解决或 evidence_quality_score<50，任何依赖伤停/首发/战意/轮换/赛程/天气的推荐不得升为 main；可以保留比分判断，但必须降级 recommendation。")
+    p.append("禁止把当前赔率快照讲成盘口时间序列；没有本地多时间点数据时，不得引用 T-60m/T-30m、临场回补、资金持续流入或诱盘闭环。")
+    p.append("强制输出 recommendation_components、gemini_independent_research、bookmaker_cross_audit、tempo_xg_tactical_audit、worldcup_upset_audit、score_elimination_audit、dirty_work_checklist，不能只给 tier 和 bet_confidence。")
+    p.append("最终推荐等级、是否进 Top4、bet_confidence 全部由你输出；本地只排序，不会改你的足球判断。")
     p.append("</final_adjudication_protocol>\n")
     p.append("<output_schema>")
     p.append(_canonical_output_schema_text())
-    p.append("额外要求:每个 prediction 增加 final_web_audit 字段:{\"web_used_by_final\":true,\"decisive_web_evidence\":[],\"ignored_web_evidence\":[],\"web_confidence\":0}")
+    p.append("额外要求：每个 prediction 增加 final_web_audit 字段：{\"web_used_by_final\":true,\"decisive_web_evidence\":[],\"ignored_web_evidence\":[],\"web_confidence\":0}")
     p.append("</output_schema>\n")
     p.append("<evidence_batch>")
     for e in evidence_batch:
@@ -5435,8 +5421,8 @@ def build_gemini_final_prompt(evidence_batch: List[Dict[str, Any]], phase1_resul
 def build_fallback_referee_prompt(evidence_batch: List[Dict[str, Any]], phase1_results: Dict[str, Dict[int, Dict[str, Any]]], critic_reports: Dict[str, List[Dict[str, Any]]]) -> str:
     p = []
     p.append("你是 Gemini 终审失败后的 AI fallback referee。不要使用本地规则。基于 raw evidence、v20.3市场簇、Sharp事实、Phase1 和 critic reports 输出最终 predictions。")
-    p.append("若 dual_market_divergence_calibration.available=true,同样必须应用双轨背离规则:skew_pct > +5% 且 z_gap 正=该方向被诱盘低开,下调 tier/confidence;skew_pct < -5%=价值洼地,可上调优先级。")
-    p.append("同样必须应用 Grok Web-Max 证据规则:审计 external_fact_table/source_conflict_audit/evidence_quality_score;无有效来源或来源冲突未解决时,不得因伤停/首发/战意/赛程/天气升为 main。禁止编造盘口时间序列。")
+    p.append("若 dual_market_divergence_calibration.available=true，同样必须应用双轨背离规则：skew_pct > +5% 且 z_gap 正=该方向被诱盘低开，下调 tier/confidence；skew_pct < -5%=价值洼地，可上调优先级。")
+    p.append("同样必须应用 Grok Web-Max 证据规则：审计 external_fact_table/source_conflict_audit/evidence_quality_score；无有效来源或来源冲突未解决时，不得因伤停/首发/战意/赛程/天气升为 main。禁止编造盘口时间序列。")
     p.append("输出 schema 与 Gemini final 完全一致。必须完成 score_cluster_audit / sharp_money_audit / anchor_audit / recommendation_components。")
     p.append(_canonical_output_schema_text())
     p.append("<evidence_batch>")
@@ -5455,44 +5441,44 @@ def build_fallback_referee_prompt(evidence_batch: List[Dict[str, Any]], phase1_r
 # them argue, then a chair reconciles into ONE final score per match. This is a
 # referee role (decides the final score), NOT a phase1 analyst promotion.
 FAMILY_DEBATE_ROLES = [
-    ("祖父·市场结构", "只信1x2/让球/大小球原生赔率结构与overround,先定方向边际强弱,反对凭名气下注。"),
-    ("祖母·正确比分簇", "盯CRS正确比分赔率簇与相邻比分密度,指出市场最厚的比分形状。"),
-    ("父亲·总进球档位", "先定goal_band(0-1/2-3/4+),禁止跳过定档直接报比分。"),
-    ("母亲·大小球线移动", "看ttg/盘口位移:线下行偏小球、线上行偏大球,按联赛赋权强弱。"),
-    ("大伯·大球曲线塌缩", "判大球只看a5/a4斜率塌缩与a6/a7尾部共振,反对a4单点诱盘假信号。"),
-    ("二叔·让球形态", "用让球盘深浅+资金定比分形状:对称(1-1/2-2)还是单边(2-0/0-2)。"),
-    ("姑姑·资金流/Sharp", "读public vs sharp、reverse line movement、steam,揪庄家诱盘背离。"),
-    ("舅舅·联赛风格", "前置联赛进球生态:大开大合联赛归大球,绞肉联赛归小球,不可一刀切。"),
+    ("祖父·市场结构", "只信1x2/让球/大小球原生赔率结构与overround，先定方向边际强弱，反对凭名气下注。"),
+    ("祖母·正确比分簇", "盯CRS正确比分赔率簇与相邻比分密度，指出市场最厚的比分形状。"),
+    ("父亲·总进球档位", "先定goal_band(0-1/2-3/4+)，禁止跳过定档直接报比分。"),
+    ("母亲·大小球线移动", "看ttg/盘口位移：线下行偏小球、线上行偏大球，按联赛赋权强弱。"),
+    ("大伯·大球曲线塌缩", "判大球只看a5/a4斜率塌缩与a6/a7尾部共振，反对a4单点诱盘假信号。"),
+    ("二叔·让球形态", "用让球盘深浅+资金定比分形状：对称(1-1/2-2)还是单边(2-0/0-2)。"),
+    ("姑姑·资金流/Sharp", "读public vs sharp、reverse line movement、steam，揪庄家诱盘背离。"),
+    ("舅舅·联赛风格", "前置联赛进球生态：大开大合联赛归大球，绞肉联赛归小球，不可一刀切。"),
     ("哥哥·强强高分簇", "强强对话审计4球≤5.3且5球≤7.8时的2-2/3-2高分簇倾向。"),
-    ("姐姐·弱势反打", "审计客胜/弱队进球路径与BTTS尾部,防机械零封。"),
-    ("表哥·逆向博弈", "低赔比分被异常压低=庄家入口,主张反向考虑或回避。"),
-    ("表姐·战意与重要性", "赛季末战意倒挂、杯赛淘汰赛保守、谢幕战松懈,作信心放大器/缩小器。"),
-    ("叔公·伤停轮换", "读intelligence伤停/轮换/试阵,友谊赛热身赛默认阵容脆弱。"),
-    ("婶婶·联网与时效", "核验web_research来源URL/时效,缺来源不得当硬证据。"),
-    ("小弟·风险与弃权", "证据不足/自相矛盾时主张降级或no_bet,宁可不推不可硬推。"),
-    ("家长·主裁仲裁", "汇总全场争论,按证据优先级裁定唯一final比分与tier,输出可证伪理由。"),
+    ("姐姐·弱势反打", "审计客胜/弱队进球路径与BTTS尾部，防机械零封。"),
+    ("表哥·逆向博弈", "低赔比分被异常压低=庄家入口，主张反向考虑或回避。"),
+    ("表姐·战意与重要性", "赛季末战意倒挂、杯赛淘汰赛保守、谢幕战松懈，作信心放大器/缩小器。"),
+    ("叔公·伤停轮换", "读intelligence伤停/轮换/试阵，友谊赛热身赛默认阵容脆弱。"),
+    ("婶婶·联网与时效", "核验web_research来源URL/时效，缺来源不得当硬证据。"),
+    ("小弟·风险与弃权", "证据不足/自相矛盾时主张降级或no_bet，宁可不推不可硬推。"),
+    ("家长·主裁仲裁", "汇总全场争论，按证据优先级裁定唯一final比分与tier，输出可证伪理由。"),
 ]
 
 
 def _family_debate_roster_text() -> str:
-    return "\n".join(f"{i+1}. {name}:{stance}" for i, (name, stance) in enumerate(FAMILY_DEBATE_ROLES))
+    return "\n".join(f"{i+1}. {name}：{stance}" for i, (name, stance) in enumerate(FAMILY_DEBATE_ROLES))
 
 
 def build_family_debate_referee_prompt(evidence_batch: List[Dict[str, Any]], phase1_results: Dict[str, Dict[int, Dict[str, Any]]], critic_reports: Dict[str, List[Dict[str, Any]]]) -> str:
     p = []
     p.append("<gpt_family_debate_final_referee>")
-    p.append("Gemini 终审已不可用。现在由你（GPT）独自扮演一个16人足球家庭的全部成员,对每场比赛展开内部辩论,最终仲裁出唯一最终比分。你是终审裁判,不是phase1初审;你的输出就是最终结果。")
-    p.append("【16个家庭角色,必须全部在内心发言】")
+    p.append("Gemini 终审已不可用。现在由你（GPT）独自扮演一个16人足球家庭的全部成员，对每场比赛展开内部辩论，最终仲裁出唯一最终比分。你是终审裁判，不是phase1初审；你的输出就是最终结果。")
+    p.append("【16个家庭角色，必须全部在内心发言】")
     p.append(_family_debate_roster_text())
     p.append("【辩论规则】")
-    p.append("1. 每场先让16角色各自从自己视角给出倾向（方向+比分+一句理由）,允许互相反驳。")
-    p.append("2. 证据优先级:raw market structure > 正确比分簇 > 总进球模态 > 让球盘形态 > 资金流/Sharp > 联赛风格/战意 > 联网背景 > Phase1 共识。多数票不自动成立,相同低赔理由算同一族证据。")
-    p.append("3. 两段式读盘:先由父亲定goal_band档位+把握度,再在档内由家长仲裁唯一比分;选非众数比分必须写可证伪的背离理由,否则回落众数并下调confidence。")
-    p.append("4. 家长（主裁）负责收敛分歧,输出每场唯一 predicted_score,并在 debate_summary 里浓缩关键分歧与裁定依据。")
-    p.append("5. 证据不足或自相矛盾时,小弟有权要求 recommendation.is_recommended=false / bet_action=no_bet,但仍要给出最可能比分,不要整场留空。")
-    p.append("6. 必须应用 Grok Web-Max 证据规则:婶婶审计 external_fact_table/source_conflict_audit/evidence_quality_score;没有有效来源的伤停/首发/战意/赛程/天气论据只能降级,不得升为 main;禁止把赔率快照编成 T-60m/T-30m 时间序列。")
-    p.append("输出 schema 与 Gemini final 完全一致（同样的 predictions 数组与字段）,额外要求:每个 prediction 增加 \"family_debate\":{\"debate_summary\":\"中文,浓缩16角色关键分歧与裁定\",\"chair_reasoning\":\"家长最终裁定逻辑\",\"dissent\":[\"被否决的少数派比分及理由\"]}。")
-    p.append("必须完成 score_cluster_audit / sharp_money_audit / anchor_audit / recommendation_components。不要使用本地规则,不要 markdown,只输出严格 JSON object。")
+    p.append("1. 每场先让16角色各自从自己视角给出倾向（方向+比分+一句理由），允许互相反驳。")
+    p.append("2. 证据优先级：raw market structure > 正确比分簇 > 总进球模态 > 让球盘形态 > 资金流/Sharp > 联赛风格/战意 > 联网背景 > Phase1 共识。多数票不自动成立，相同低赔理由算同一族证据。")
+    p.append("3. 两段式读盘：先由父亲定goal_band档位+把握度，再在档内由家长仲裁唯一比分；选非众数比分必须写可证伪的背离理由，否则回落众数并下调confidence。")
+    p.append("4. 家长（主裁）负责收敛分歧，输出每场唯一 predicted_score，并在 debate_summary 里浓缩关键分歧与裁定依据。")
+    p.append("5. 证据不足或自相矛盾时，小弟有权要求 recommendation.is_recommended=false / bet_action=no_bet，但仍要给出最可能比分，不要整场留空。")
+    p.append("6. 必须应用 Grok Web-Max 证据规则：婶婶审计 external_fact_table/source_conflict_audit/evidence_quality_score；没有有效来源的伤停/首发/战意/赛程/天气论据只能降级，不得升为 main；禁止把赔率快照编成 T-60m/T-30m 时间序列。")
+    p.append("输出 schema 与 Gemini final 完全一致（同样的 predictions 数组与字段），额外要求：每个 prediction 增加 \"family_debate\":{\"debate_summary\":\"中文，浓缩16角色关键分歧与裁定\",\"chair_reasoning\":\"家长最终裁定逻辑\",\"dissent\":[\"被否决的少数派比分及理由\"]}。")
+    p.append("必须完成 score_cluster_audit / sharp_money_audit / anchor_audit / recommendation_components。不要使用本地规则，不要 markdown，只输出严格 JSON object。")
     p.append("</gpt_family_debate_final_referee>")
     p.append(_canonical_output_schema_text())
     p.append("<evidence_batch>")
@@ -5507,10 +5493,10 @@ def build_family_debate_referee_prompt(evidence_batch: List[Dict[str, Any]], pha
 
 def build_consistency_judge_prompt(evidence_batch: List[Dict[str, Any]], final_predictions: Dict[int, Dict[str, Any]]) -> str:
     p = []
-    p.append("你是 Consistency Judge,只检查结构一致性,不做足球判断,不改变预测方向/比分,除非存在字段自相矛盾时给出 repair 建议。")
-    p.append("输出严格 JSON object:{\"repairs\":[{\"match\":1,\"valid\":true,\"warnings\":[],\"repair\":{...}}]}。")
-    p.append("检查:tail_scores 不得为空数组（除非确实无任何尾部比分可填入）;all_tail_scores 已自动填充市场尾部比分,AI 不要在 risk_score_candidates 中机械留空。检查:final_direction 只能是 home/draw/away,no_bet/observe 只能存在于 recommendation.bet_action;predicted_score方向=final_direction;goal_band与比分总进球一致;btts与比分一致;top3[0]=predicted_score;web_research.used=true时必须有sources;external_fact_table 非空时每条必须有 source_url,且必须同步存在 source_conflict_audit/evidence_quality_score/external_facts_decision_impact;若外部事实无来源或冲突未解决,repair 只能降级 recommendation 为 observe/no_bet,不得改比分硬升;score_cluster_audit/sharp_money_audit/anchor_audit/recommendation_components/bookmaker_cross_audit/tempo_xg_tactical_audit/score_elimination_audit 必须存在;score_elimination_audit 必须覆盖 0-0/1-1/2-2/1-2/2-1;risk_score_candidates/tail_risk_flags/confidence_downgrade_reason 若存在必须保持数组/字符串结构。")
-    p.append("不得根据足球观点改比分,只能修字段。")
+    p.append("你是 Consistency Judge，只检查结构一致性，不做足球判断，不改变预测方向/比分，除非存在字段自相矛盾时给出 repair 建议。")
+    p.append("输出严格 JSON object：{\"repairs\":[{\"match\":1,\"valid\":true,\"warnings\":[],\"repair\":{...}}]}。")
+    p.append("检查：tail_scores 不得为空数组（除非确实无任何尾部比分可填入）；all_tail_scores 已自动填充市场尾部比分，AI 不要在 risk_score_candidates 中机械留空。检查：final_direction 只能是 home/draw/away，no_bet/observe 只能存在于 recommendation.bet_action；predicted_score方向=final_direction；goal_band与比分总进球一致；btts与比分一致；top3[0]=predicted_score；web_research.used=true时必须有sources；external_fact_table 非空时每条必须有 source_url，且必须同步存在 source_conflict_audit/evidence_quality_score/external_facts_decision_impact；若外部事实无来源或冲突未解决，repair 只能降级 recommendation 为 observe/no_bet，不得改比分硬升；score_cluster_audit/sharp_money_audit/anchor_audit/recommendation_components/bookmaker_cross_audit/tempo_xg_tactical_audit/score_elimination_audit 必须存在；score_elimination_audit 必须覆盖 0-0/1-1/2-2/1-2/2-1；risk_score_candidates/tail_risk_flags/confidence_downgrade_reason 若存在必须保持数组/字符串结构。")
+    p.append("不得根据足球观点改比分，只能修字段。")
     p.append("<evidence_batch>")
     for e in evidence_batch:
         p.append(_safe_json_line(e))
@@ -5703,23 +5689,13 @@ def _collect_score_candidates_for_gate(pred: Dict[str, Any], raw_item: Dict[str,
 
 
 def apply_two_one_home_hard_no_bet_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
-    """Hard recommendation gate for fragile home 2-1 calls; never changes score/direction.
-
-    v21.0优化版:
-    - 加入联赛风格动态阈值（德甲2-1常态 vs 意甲2-1稀缺）
-    - 大球曲线塌缩信号豁免（碾压局降速形态的2-1应放行）
-    - 碾压局特判（盘口≥1.5+实力差≥0.5时放宽主胜要求）
-    - 保留原有尾部风险检查机制
-    """
+    """Hard recommendation gate for fragile home 2-1 calls; never changes score/direction."""
     if not isinstance(pred, dict):
         return pred
     if pred.get("final_direction") != "home" or _score_from_candidate(pred.get("predicted_score")) != "2-1":
         return pred
 
     raw_item = pred.get("raw_item", {}) if isinstance(pred.get("raw_item"), dict) else {}
-    match_obj = pred.get("match_obj", {})
-    league = str(match_obj.get("league", "")).upper()
-
     probs = _extract_prob_map_0_100(pred.get("direction_probs")) or {
         "home": _f(pred.get("home_win_pct"), 0.0),
         "draw": _f(pred.get("draw_pct"), 0.0),
@@ -5730,54 +5706,28 @@ def apply_two_one_home_hard_no_bet_gate(pred: Dict[str, Any]) -> Dict[str, Any]:
     away_pct = _f(probs.get("away"), 0.0)
     non_home_pct = draw_pct + away_pct
 
-    # 检查大球曲线塌缩信号 - 若存在则豁免（碾压局降速形态）
-    a4 = _f(match_obj.get("a4"), 0.0)
-    a5 = _f(match_obj.get("a5"), 0.0)
-    has_curve_collapse = False
-    if a4 > 0 and a5 > 0:
-        slope = a5 / a4
-        if slope <= BIG_GOAL_SLOPE_THRESHOLD:
-            has_curve_collapse = True
-
-    # 检查碾压局特征
-    handicap = _parse_handicap_value(match_obj.get("give_ball", ""))
-    strength_diff = abs(_f(match_obj.get("strength_diff"), 0))
-    is_crushing = (handicap is not None and abs(handicap) >= 1.5 and strength_diff >= 0.5)
-
-    # 联赛风格动态阈值
-    high_scoring_leagues = ["德甲", "BUNDESLIGA", "挪超", "ELITESERIEN", "荷甲", "EREDIVISIE"]
-    low_scoring_leagues = ["意甲", "SERIE A", "法甲", "LIGUE 1"]
-
-    # 基础阈值
-    weak_home_threshold = 52.0
-    away_risk_threshold = 23.0
-
-    # 联赛调节
-    if any(lg in league for lg in high_scoring_leagues):
-        weak_home_threshold = 48.0  # 高进球联赛2-1更常见,放宽要求
-        away_risk_threshold = 26.0
-    elif any(lg in league for lg in low_scoring_leagues):
-        weak_home_threshold = 55.0  # 低进球联赛2-1更稀缺,严格要求
-        away_risk_threshold = 20.0
+    # v20.7 P0 去污: matrix_*(泊松出身)已删除,2-1 硬闸不再读任何泊松字段。
 
     candidates = _collect_score_candidates_for_gate(pred, raw_item)
     risk_scores = {c["score"] for c in candidates if c.get("score")}
+    # Candidate tail probability is reserved for explicit AI risk/candidate lists.
+    # Matrix top-score distributions are handled separately through matrix flags
+    # and direction probabilities; summing all matrix away/draw top scores here
+    # can incorrectly turn a clean strong-home 2-1 into NO_BET simply because a
+    # calibrated probability distribution contains normal low-probability tails.
     away_tail_prob = sum(_f(c.get("prob"), 0.0) for c in candidates if _score_direction(c.get("score")) == "away")
     draw_tail_prob = sum(_f(c.get("prob"), 0.0) for c in candidates if _score_direction(c.get("score")) == "draw")
     tail_scores_present = bool({"1-2", "2-2", "2-3", "3-2"} & risk_scores)
     btts_or_tail = _raw_btts_yes_signal(pred, raw_item) or str(pred.get("btts", "")).lower() == "yes" or tail_scores_present
 
-    # 大球信号或碾压局时豁免
-    if has_curve_collapse or is_crushing:
-        return pred
-
     reasons: List[str] = []
-    if home_pct and home_pct <= weak_home_threshold and away_pct >= away_risk_threshold and btts_or_tail:
-        reasons.append(f"weak_home_2_1_btts_away_pct_gate(home≤{weak_home_threshold:.0f},away≥{away_risk_threshold:.0f})")
+    if home_pct and home_pct <= 52.0 and away_pct >= 23.0 and btts_or_tail:
+        reasons.append("weak_home_2_1_btts_away_pct_gate")
     if home_pct and non_home_pct >= 47.0 and btts_or_tail:
         reasons.append("non_home_mass_too_high_for_home_2_1")
     if draw_pct >= 29.0 or away_pct >= 26.0:
         reasons.append("draw_or_away_probability_too_high_for_home_2_1")
+    # v20.7 P0 去污: 移除泊松 matrix_flags/draw/away 驱动的 NO_BET 判定,2-1 硬闸仅由 AI 概率与显式候选尾部驱动。
     if away_tail_prob >= 16.0 or draw_tail_prob >= 18.0:
         reasons.append("candidate_tail_probability_too_high")
     if tail_scores_present and (away_pct >= 22.0 or draw_pct >= 26.0):
@@ -5971,20 +5921,20 @@ def normalize_ai_predictions(obj: Any, expected_matches: List[int], source_model
 PREMATCH_V2_VERSION = "v20.4_pre_match_factor_gate"
 
 LEAGUE_DNA_PROFILES = {
-    # 友谊赛/热身赛不是常规联赛:方向可读但比分极脆,低赔强队常带公众入口属性。
-    # 本地只做读盘先验与风险展示,不改 AI 终审方向/比分。
-    "国际友谊": {"volatility": "high", "draw_risk": "high", "btts": "high", "away_penalty": 1, "notes": "国际友谊赛/热身赛高方差练兵窗口:压低零封与大胜想象,保留1-1/2-2与客队进球路径"},
-    "国际赛": {"volatility": "high", "draw_risk": "high", "btts": "high", "away_penalty": 1, "notes": "国际比赛日前后热身属性强,低赔/名气强队不是稳态实力确认,比分需防BTTS和平局尾部"},
-    "友谊": {"volatility": "high", "draw_risk": "high", "btts": "high", "away_penalty": 1, "notes": "友谊赛高换人/试阵/保护主力,零封与大胜路径默认脆弱"},
-    "热身": {"volatility": "high", "draw_risk": "high", "btts": "high", "away_penalty": 1, "notes": "热身赛高方差,强队低赔需当公众入口复核,不直接当精选确认"},
+    # 友谊赛/热身赛不是常规联赛：方向可读但比分极脆，低赔强队常带公众入口属性。
+    # 本地只做读盘先验与风险展示，不改 AI 终审方向/比分。
+    "国际友谊": {"volatility": "high", "draw_risk": "high", "btts": "high", "away_penalty": 1, "notes": "国际友谊赛/热身赛高方差练兵窗口：压低零封与大胜想象，保留1-1/2-2与客队进球路径"},
+    "国际赛": {"volatility": "high", "draw_risk": "high", "btts": "high", "away_penalty": 1, "notes": "国际比赛日前后热身属性强，低赔/名气强队不是稳态实力确认，比分需防BTTS和平局尾部"},
+    "友谊": {"volatility": "high", "draw_risk": "high", "btts": "high", "away_penalty": 1, "notes": "友谊赛高换人/试阵/保护主力，零封与大胜路径默认脆弱"},
+    "热身": {"volatility": "high", "draw_risk": "high", "btts": "high", "away_penalty": 1, "notes": "热身赛高方差，强队低赔需当公众入口复核，不直接当精选确认"},
     "friendly": {"volatility": "high", "draw_risk": "high", "btts": "high", "away_penalty": 1, "notes": "Friendly context: high variance, rotation and BTTS/draw tails; cap clean-sheet and heavy-favorite imagination"},
-    "德甲": {"volatility": "high", "draw_risk": "medium", "btts": "high", "away_penalty": 1, "notes": "高节奏/高BTTS/末段波动,客胜与小胜比分需降权复核"},
-    "瑞超": {"volatility": "medium", "draw_risk": "high", "btts": "medium", "away_penalty": 1, "notes": "北欧联赛平局与1球差较多,弱优势必须防1-1/2-2"},
-    "芬超": {"volatility": "medium", "draw_risk": "high", "btts": "medium", "away_penalty": 1, "notes": "低比分和平局权重偏高,客胜需市场确认"},
-    "挪超": {"volatility": "high", "draw_risk": "medium", "btts": "high", "away_penalty": 1, "notes": "节奏与大球尾部较强,比分需用簇而非单点"},
-    "美职": {"volatility": "high", "draw_risk": "high", "btts": "high", "away_penalty": 2, "notes": "主客差/旅行/反转波动大,客胜默认高风险"},
-    "葡超": {"volatility": "medium", "draw_risk": "medium", "btts": "medium", "away_penalty": 0, "notes": "强弱分化明显,但中下游/保级题材需防平"},
-    "世界杯": {"volatility": "medium", "draw_risk": "high", "btts": "low", "away_penalty": 0, "neutral_venue": True, "notes": "世界杯=中立场淘汰赛足球:当前小组赛已结束,默认按90分钟淘汰赛读盘;平局/加时/点球、慢热、低位防反和领先后控场权重上升;比分用簇不用单点,强弱错配仍需防0封脆弱与诱盘"},
+    "德甲": {"volatility": "high", "draw_risk": "medium", "btts": "high", "away_penalty": 1, "notes": "高节奏/高BTTS/末段波动，客胜与小胜比分需降权复核"},
+    "瑞超": {"volatility": "medium", "draw_risk": "high", "btts": "medium", "away_penalty": 1, "notes": "北欧联赛平局与1球差较多，弱优势必须防1-1/2-2"},
+    "芬超": {"volatility": "medium", "draw_risk": "high", "btts": "medium", "away_penalty": 1, "notes": "低比分和平局权重偏高，客胜需市场确认"},
+    "挪超": {"volatility": "high", "draw_risk": "medium", "btts": "high", "away_penalty": 1, "notes": "节奏与大球尾部较强，比分需用簇而非单点"},
+    "美职": {"volatility": "high", "draw_risk": "high", "btts": "high", "away_penalty": 2, "notes": "主客差/旅行/反转波动大，客胜默认高风险"},
+    "葡超": {"volatility": "medium", "draw_risk": "medium", "btts": "medium", "away_penalty": 0, "notes": "强弱分化明显，但中下游/保级题材需防平"},
+    "世界杯": {"volatility": "medium", "draw_risk": "high", "btts": "low", "away_penalty": 0, "neutral_venue": True, "notes": "世界杯=中立场淘汰赛足球：当前小组赛已结束，默认按90分钟淘汰赛读盘；平局/加时/点球、慢热、低位防反和领先后控场权重上升；比分用簇不用单点，强弱错配仍需防0封脆弱与诱盘"},
 }
 
 
@@ -6020,91 +5970,18 @@ def _cap_recommendation_tier(pred: Dict[str, Any], max_tier: str, reason: str, t
 
 
 def _league_dna_profile(league: str) -> Dict[str, Any]:
-    """v21.0增强版:联赛DNA智能分析,加入进球风格、BTTS倾向、平局特征"""
     league_s = str(league or "")
     league_l = league_s.lower()
-
-    # 友谊赛特判
     friendly_tokens = ["国际友谊", "国际赛", "友谊", "热身", "friendly"]
     if any(t.lower() in league_l for t in friendly_tokens):
         profile = LEAGUE_DNA_PROFILES.get("国际友谊", {})
-        return {
-            "key": "friendly_context",
-            **profile,
-            "rotation_risk": "very_high",
-            "lineup_uncertainty": 0.85,
-            "clean_sheet_fragility": "high"
-        }
-
-    # 增强的联赛特征库
-    enhanced_profiles = {
-        "德甲": {"volatility": "high", "draw_risk": "low", "btts": "very_high", "avg_goals": 3.1,
-                "clean_sheet_rate": 0.32, "home_advantage": 0.52, "notes": "高进球、强BTTS、低平局"},
-        "bundesliga": {"volatility": "high", "draw_risk": "low", "btts": "very_high", "avg_goals": 3.1,
-                      "clean_sheet_rate": 0.32, "home_advantage": 0.52},
-
-        "英超": {"volatility": "medium", "draw_risk": "medium", "btts": "high", "avg_goals": 2.8,
-                "clean_sheet_rate": 0.38, "home_advantage": 0.46, "notes": "均衡攻防、中等BTTS"},
-        "premier": {"volatility": "medium", "draw_risk": "medium", "btts": "high", "avg_goals": 2.8,
-                   "clean_sheet_rate": 0.38, "home_advantage": 0.46},
-
-        "西甲": {"volatility": "medium", "draw_risk": "medium", "btts": "medium", "avg_goals": 2.6,
-                "clean_sheet_rate": 0.42, "home_advantage": 0.56, "notes": "技术流、主场明显"},
-        "laliga": {"volatility": "medium", "draw_risk": "medium", "btts": "medium", "avg_goals": 2.6,
-                  "clean_sheet_rate": 0.42, "home_advantage": 0.56},
-
-        "意甲": {"volatility": "low", "draw_risk": "high", "btts": "low", "avg_goals": 2.4,
-                "clean_sheet_rate": 0.48, "home_advantage": 0.44, "notes": "防守型、高平局率、低BTTS"},
-        "serie": {"volatility": "low", "draw_risk": "high", "btts": "low", "avg_goals": 2.4,
-                 "clean_sheet_rate": 0.48, "home_advantage": 0.44},
-
-        "法甲": {"volatility": "medium", "draw_risk": "medium", "btts": "medium", "avg_goals": 2.7,
-                "clean_sheet_rate": 0.40, "home_advantage": 0.48, "notes": "中规中矩"},
-        "ligue": {"volatility": "medium", "draw_risk": "medium", "btts": "medium", "avg_goals": 2.7,
-                 "clean_sheet_rate": 0.40, "home_advantage": 0.48},
-
-        "荷甲": {"volatility": "high", "draw_risk": "low", "btts": "very_high", "avg_goals": 3.2,
-                "clean_sheet_rate": 0.28, "home_advantage": 0.54, "notes": "超高进球、强BTTS"},
-        "eredivisie": {"volatility": "high", "draw_risk": "low", "btts": "very_high", "avg_goals": 3.2,
-                      "clean_sheet_rate": 0.28, "home_advantage": 0.54},
-
-        "挪超": {"volatility": "high", "draw_risk": "medium", "btts": "very_high", "avg_goals": 3.0,
-                "clean_sheet_rate": 0.30, "home_advantage": 0.58, "notes": "高进球、强主场"},
-        "eliteserien": {"volatility": "high", "draw_risk": "medium", "btts": "very_high", "avg_goals": 3.0,
-                       "clean_sheet_rate": 0.30, "home_advantage": 0.58},
-    }
-
-    # 匹配增强特征
-    for key, profile in enhanced_profiles.items():
-        if key in league_s or key.lower() in league_l:
-            return {"key": key, **profile}
-
-    # 旧版兜底
+        return {"key": "friendly_context", **profile}
     for key, profile in LEAGUE_DNA_PROFILES.items():
         if key in league_s or key.lower() in league_l:
             return {"key": key, **profile}
-
-    # 杯赛特判
     if any(x in league_s for x in ["杯", "Cup", "欧冠", "欧联", "亚冠", "世俱杯"]):
-        return {
-            "key": "cup_or_cross_context",
-            "volatility": "high",
-            "draw_risk": "medium",
-            "btts": "medium",
-            "avg_goals": 2.5,
-            "away_penalty": 1,
-            "notes": "杯赛/跨赛制比赛轮换、战意、旅行和首发不确定性更高"
-        }
-
-    return {
-        "key": "generic",
-        "volatility": "medium",
-        "draw_risk": "medium",
-        "btts": "medium",
-        "avg_goals": 2.6,
-        "away_penalty": 0,
-        "notes": "未配置专属联赛DNA,按通用风险处理"
-    }
+        return {"key": "cup_or_cross_context", "volatility": "high", "draw_risk": "medium", "btts": "medium", "away_penalty": 1, "notes": "杯赛/跨赛制比赛轮换、战意、旅行和首发不确定性更高"}
+    return {"key": "generic", "volatility": "medium", "draw_risk": "medium", "btts": "medium", "away_penalty": 0, "notes": "未配置专属联赛DNA，按通用风险处理"}
 
 
 def _has_confirmed_web_or_lineup(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> Tuple[bool, bool]:
@@ -6177,13 +6054,7 @@ def _apply_friendly_reading_prior_gate(
     draw_prob: float,
     draw_cluster: bool,
 ) -> None:
-    """v21.0增强版:友谊赛风险智能分析,加入实力差和盘口调节
-
-    触发逻辑:
-    1. 零封路径（1-0/2-0）:无首发确认时必触发BTTS风险
-    2. 低价重注（主≤1.35客≤1.45+公众≥65%）:需web确认否则降级
-    3. 碾压局豁免:盘口≥2.0+实力差≥0.8时允许零封预测
-    """
+    """Friendlies: surface rotation/BTTS/draw-tail risk without changing score or direction."""
     dna = audit.get("league_dna", {}) if isinstance(audit.get("league_dna"), dict) else {}
     if not _is_friendly_context(dna, match_obj):
         return
@@ -6194,43 +6065,19 @@ def _apply_friendly_reading_prior_gate(
         candidates = []
     candidates = _normalize_risk_score_candidates(candidates)
 
-    # 获取盘口和实力差
-    handicap = _parse_handicap_value(match_obj.get("give_ball", ""))
-    strength_diff = abs(_f(match_obj.get("strength_diff"), 0))
-    is_crushing_friendly = (handicap is not None and abs(handicap) >= 2.0 and strength_diff >= 0.8)
-
     btts_no = str(pred.get("btts", "")).strip().lower() in {"no", "n", "false", "否", "both_teams_no"}
     no_confirm = not (web_used and lineup_confirmed)
-
-    # 碾压局豁免零封检查
-    clean_sheet_trap = (
-        not is_crushing_friendly and
-        final_dir in {"home", "away"} and
-        score in {"1-0", "2-0", "0-1", "0-2"} and
-        (no_confirm or btts_no or draw_cluster or draw_prob >= 23.0)
-    )
-
+    clean_sheet_trap = final_dir in {"home", "away"} and score in {"1-0", "2-0", "0-1", "0-2"} and (no_confirm or btts_no or draw_cluster or draw_prob >= 23.0)
     if clean_sheet_trap:
         audit["rules_applied"].append("prematch_v2_friendly_clean_sheet_trap_guard")
-        audit.setdefault("risk_hints", []).append({
-            "max_tier": "C",
-            "reason": "friendly_clean_sheet_fragility_without_lineup_confirmation",
-            "tag": "friendly_clean_sheet_fragility"
-        })
+        audit.setdefault("risk_hints", []).append({"max_tier": "C", "reason": "prematch_v2_friendly_clean_sheet_trap_guard", "tag": "friendly_clean_sheet_fragility"})
         _add_unique_tail_flags(pred, "friendly_clean_sheet_fragility", "friendly_btts_late_goal_risk", "friendly_2_2_draw_tail")
-
         if final_dir == "home":
             add_scores = ["1-1", "2-1", "2-2"]
         else:
             add_scores = ["1-1", "1-2", "2-2"]
         for sc in add_scores:
-            _append_risk_candidate(candidates, sc, "friendly_context_tail", "友谊赛零封路径脆弱,需保留BTTS与平局尾部")
-
-    elif is_crushing_friendly:
-        audit.setdefault("risk_hints", []).append({
-            "note": f"crushing_friendly_exemption: handicap={handicap:.1f}, strength_diff={strength_diff:.2f}",
-            "reason": "碾压局友谊赛允许零封预测"
-        })
+            _append_risk_candidate(candidates, sc, "friendly_context_tail", "友谊赛/热身赛零封路径脆弱，需保留BTTS与2-2平局尾部")
 
     rec = pred.get("recommendation", {}) if isinstance(pred.get("recommendation"), dict) else {}
     tier = str(rec.get("tier", pred.get("recommendation_tier", "D"))).upper()
@@ -6246,7 +6093,7 @@ def _apply_friendly_reading_prior_gate(
         audit.setdefault("risk_hints", []).append({"max_tier": "C", "reason": "prematch_v2_friendly_favorite_overheat_cap", "tag": "friendly_favorite_overheat"})
         _add_unique_tail_flags(pred, "friendly_favorite_overheat", "friendly_draw_tail")
         for sc in (["1-1", "2-1", "2-2"] if final_dir == "home" else ["1-1", "1-2", "2-2"]):
-            _append_risk_candidate(candidates, sc, "friendly_favorite_overheat", "友谊赛低赔/名气强队易成为公众入口,B级无首发确认不作精选")
+            _append_risk_candidate(candidates, sc, "friendly_favorite_overheat", "友谊赛低赔/名气强队易成为公众入口，B级无首发确认不作精选")
 
     pred["risk_score_candidates"] = candidates[:12]
 
@@ -6398,7 +6245,7 @@ def _weak_home_win_context(pred: Dict[str, Any], match_obj: Dict[str, Any], draw
     if pred.get("final_direction") != "home":
         return False
         
-    # [vMAX 重构]: 大球对攻模态或高海拔等非结构化特质,豁免弱主胜防平锁
+    # [vMAX 重构]: 大球对攻模态或高海拔等非结构化特质，豁免弱主胜防平锁
     dna = _league_dna_profile(str(match_obj.get("league", "")).lower())
     expected_goals = _f(pred.get("expected_total_goals", 0))
     if expected_goals >= 2.8 or dna.get("goal_mode") == "high":
@@ -6462,7 +6309,7 @@ def assign_selection_layer(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> D
     elif pred.get("recommendation_tier") == "D" and final_dir == "away" and confirmation_bonus >= 24 and away_unconfirmed and not (cup_context or high_vol):
         layer, stake = "观察", 0.0
         hedge.append("临场确认后客不败")
-        reasons.append("客胜缺确认被硬降D,但结构化信息有一定支持,保留观察")
+        reasons.append("客胜缺确认被硬降D，但结构化信息有一定支持，保留观察")
     elif pred.get("recommendation_tier") == "D":
         layer, stake = "放弃", 0.0
         reasons.append("等级为D")
@@ -6472,7 +6319,7 @@ def assign_selection_layer(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> D
         
         if is_nordic_hot:
             layer, stake = "防平", 0.25
-            reasons.append("北欧赛事主胜大热(>65%),强制降级为防平观察")
+            reasons.append("北欧赛事主胜大热(>65%)，强制降级为防平观察")
             hedge.append("防冷")
         else:
             layer, stake = "主推", 1.0
@@ -6480,24 +6327,24 @@ def assign_selection_layer(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> D
     elif friendly_clean_sheet or friendly_overheat:
         layer, stake = "防平", 0.25
         hedge.extend(["平局", "2-2尾部"] if friendly_clean_sheet else ["平局", "强队热度降温"])
-        reasons.append("友谊赛/热身赛先验触发:低赔或零封路径只作防平观察")
+        reasons.append("友谊赛/热身赛先验触发：低赔或零封路径只作防平观察")
     elif gate_pass and tier in {"A", "B"} and (conf + confirmation_bonus) >= 64 and not (away_unconfirmed or cup_context or weak_home_draw):
         layer, stake = "小注", 0.5
         reasons.append("推荐闸门通过但存在轻中度风险")
     elif (not gate_pass) and tier == "C" and final_dir == "away" and confirmation_bonus >= 22 and not (cup_context or hard_no_bet_rules & rules):
         layer, stake = "小注", 0.25
         hedge.append("客不败/临场水位确认")
-        reasons.append("客胜原被降级,但结构化首发/市场/web确认足够,恢复为小注观察")
+        reasons.append("客胜原被降级，但结构化首发/市场/web确认足够，恢复为小注观察")
     elif (not gate_pass) and tier == "D" and final_dir == "away" and confirmation_bonus >= 24 and away_unconfirmed and not (cup_context or hard_no_bet_rules & rules or high_vol):
         layer, stake = "观察", 0.0
         hedge.append("临场确认后客不败")
-        reasons.append("客胜缺确认被硬降D,但结构化信息有一定支持,保留观察")
+        reasons.append("客胜缺确认被硬降D，但结构化信息有一定支持，保留观察")
     elif weak_home_draw or (draw_defense and final_dir != "draw"):
         layer, stake = "防平", 0.25
         hedge.append("平局")
         if draw_prob >= 29 or edge_gap <= 8:
             hedge.append("双选/不败优先")
-        reasons.append("平局防线触发,胜负方向只能防平观察")
+        reasons.append("平局防线触发，胜负方向只能防平观察")
     elif away_unconfirmed and final_dir == "away":
         layer, stake = "观察", 0.0
         hedge.append("临场确认后小注客队/客不败")
@@ -6509,10 +6356,10 @@ def assign_selection_layer(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> D
     elif high_vol or high_tail >= 45:
         layer, stake = "观察", 0.0
         hedge.append("比分簇替代单点")
-        reasons.append("高波动/高比分尾部,不适合单点重注")
+        reasons.append("高波动/高比分尾部，不适合单点重注")
     elif tier == "C":
         layer, stake = "观察", 0.0
-        reasons.append("C级仅观察,不进入投注池")
+        reasons.append("C级仅观察，不进入投注池")
     else:
         layer, stake = "观察", 0.0
         reasons.append("默认观察")
@@ -6529,7 +6376,7 @@ def assign_selection_layer(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> D
     return pred
 
 def apply_pre_match_factor_v2_gate(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> Dict[str, Any]:
-    """综合赛前因子风控闸门:只降推荐/补风险标签,不改比分和方向。"""
+    """综合赛前因子风控闸门：只降推荐/补风险标签，不改比分和方向。"""
     if not isinstance(pred, dict) or pred.get("is_abstain"):
         return pred
     protected = {k: pred.get(k) for k in ["predicted_score", "final_direction", "result", "display_direction", "home_win_pct", "draw_pct", "away_win_pct"]}
@@ -6591,13 +6438,13 @@ def apply_pre_match_factor_v2_gate(pred: Dict[str, Any], match_obj: Dict[str, An
     def apply(max_tier: str, reason: str, tag: str) -> None:
         audit["rules_applied"].append(reason)
         audit.setdefault("risk_hints", []).append({"max_tier": max_tier, "reason": reason, "tag": tag})
-        # v20.6: prematch 本地层只记录 risk hints,避免成为第四个足球裁判。
-        # 硬降级交给 AI 终审 prompt 的 bet_action / recommendation,或前端展示 final_action 风险。
+        # v20.6: prematch 本地层只记录 risk hints，避免成为第四个足球裁判。
+        # 硬降级交给 AI 终审 prompt 的 bet_action / recommendation，或前端展示 final_action 风险。
 
-    # 友谊赛/热身赛读盘先验:只补风险与审计,不改 AI 终审方向/比分。
+    # 友谊赛/热身赛读盘先验：只补风险与审计，不改 AI 终审方向/比分。
     _apply_friendly_reading_prior_gate(pred, match_obj, audit, web_used, lineup_confirmed, final_dir, draw_prob, draw_cluster)
 
-    # P0 结构化因子硬风险:轮换/战意/关键伤停/市场冲突必须进入推荐层。
+    # P0 结构化因子硬风险：轮换/战意/关键伤停/市场冲突必须进入推荐层。
     if structured_factors.get("market_conflict"):
         apply("D", "prematch_v2_structured_market_conflict_no_bet", "prematch_v2_structured_market_conflict")
     if structured_factors.get("critical_absence") and not lineup_confirmed:
@@ -6607,7 +6454,7 @@ def apply_pre_match_factor_v2_gate(pred: Dict[str, Any], match_obj: Dict[str, An
     if structured_factors.get("fatigue_risk") and final_dir == "away":
         apply("C", "prematch_v2_away_fatigue_travel_risk", "prematch_v2_away_fatigue")
 
-    # P0 世界杯淘汰赛:小组赛已结束,热门穿盘/大胜必须确认90分钟语义、加时风险和盘口支持。
+    # P0 世界杯淘汰赛：小组赛已结束，热门穿盘/大胜必须确认90分钟语义、加时风险和盘口支持。
     if AI_RUN_MODE not in {"single_pass", "panel"} and context_flags.get("worldcup_knockout"):
         _ko_score = _score_from_candidate(pred.get("predicted_score"))
         _ko_h, _ko_a = _parse_score(_ko_score)
@@ -6617,7 +6464,7 @@ def apply_pre_match_factor_v2_gate(pred: Dict[str, Any], match_obj: Dict[str, An
         if final_dir != "draw" and draw_cluster and (not web_used or data_quality_score < 55):
             apply("B", "prematch_v2_worldcup_ko_extra_time_draw_risk", "prematch_v2_worldcup_ko_draw_extra_time")
 
-    # P0 世界杯第三轮:仅在明确小组赛R3时启用;已出线/可接受平或小负/轮换方,不允许被包装成热门强推。
+    # P0 世界杯第三轮：仅在明确小组赛R3时启用；已出线/可接受平或小负/轮换方，不允许被包装成热门强推。
     if AI_RUN_MODE not in {"single_pass", "panel"} and context_flags.get("worldcup_r3"):
         if context_flags.get("already_qualified_or_can_accept_less") and context_flags.get("rotation_risk") and final_dir != "draw":
             apply("C", "prematch_v2_worldcup_r3_rotation_or_qualification_cap", "prematch_v2_worldcup_r3_rotation")
@@ -6627,8 +6474,8 @@ def apply_pre_match_factor_v2_gate(pred: Dict[str, Any], match_obj: Dict[str, An
             apply("C", "prematch_v2_worldcup_r3_motivation_without_external_confirmation", "prematch_v2_worldcup_r3_unverified_motivation")
         # [R3热门保平先验·实证20260626] 自对账: 强弱悬殊却踢平是R3/后期轮高频系统偏差
         # (西班牙0-0/葡萄牙1-1/卡塔尔1-1/沙特1-1/厄瓜多尔0-0)。根因=已出线大轮换+控分慢热。
-        # 即使AI未显式写"已出线/轮换",只要 R3+名气热门+判净胜>=2 的穿盘大胜,无联网证据证明仍派主力刷净胜球时,
-        # 强制把热门大胜降为最高 B(不进主推),并标记防平。专治高信心强队被逼平翻车。
+        # 即使AI未显式写"已出线/轮换"，只要 R3+名气热门+判净胜>=2 的穿盘大胜，无联网证据证明仍派主力刷净胜球时，
+        # 强制把热门大胜降为最高 B(不进主推)，并标记防平。专治高信心强队被逼平翻车。
         _r3_score = _score_from_candidate(pred.get("predicted_score"))
         _r3_h, _r3_a = _parse_score(_r3_score)
         _r3_margin = abs(_r3_h - _r3_a) if (_r3_h is not None and _r3_a is not None) else 0
@@ -6638,7 +6485,7 @@ def apply_pre_match_factor_v2_gate(pred: Dict[str, Any], match_obj: Dict[str, An
             if not web_used or context_flags.get("already_qualified_or_can_accept_less") or context_flags.get("rotation_risk"):
                 apply("C", "prematch_v2_worldcup_r3_favorite_blowout_unverified_draw_defense", "prematch_v2_worldcup_r3_favorite_hold_draw")
 
-    # P0 数据质量:无外部来源/无首发时,不能把上下文判断包装成高置信精选。
+    # P0 数据质量：无外部来源/无首发时，不能把上下文判断包装成高置信精选。
     data_quality_hard_context = final_dir == "away" or (final_dir != "draw" and bool(draw_cluster)) or dna.get("volatility") == "high" or high_tail >= 45.0
     if data_quality_score < 35 and data_quality_hard_context and str(rec.get("tier", "D")).upper() in {"S", "A"}:
         apply("B", "prematch_v2_data_quality_below_35_no_high_grade", "prematch_v2_low_data_quality")
@@ -6647,23 +6494,23 @@ def apply_pre_match_factor_v2_gate(pred: Dict[str, Any], match_obj: Dict[str, An
     elif (not web_used or not lineup_confirmed) and str(rec.get("tier", "D")).upper() in {"S", "A"} and data_quality_hard_context:
         apply("B", "prematch_v2_missing_web_or_lineup_caps_to_B", "prematch_v2_missing_web_or_lineup")
 
-    # P0 平局防线:弱优势/平赔簇/矩阵平局高时,胜负方向不进强推。
+    # P0 平局防线：弱优势/平赔簇/矩阵平局高时，胜负方向不进强推。
     if final_dir != "draw" and (draw_prob >= 31.0 or (draw_cluster and edge_gap <= 10.0) or edge_gap <= 6.0):
         apply("C", "prematch_v2_draw_defense_gate", "prematch_v2_draw_defense")
         if draw_prob >= 34.0 or (draw_cluster and edge_gap <= 5.0):
             apply("D", "prematch_v2_strong_draw_cluster_no_bet", "prematch_v2_strong_draw_cluster")
 
-    # P0 弱主胜防平:主胜小比分/弱边际/高平局联赛,不能直接进主推。
+    # P0 弱主胜防平：主胜小比分/弱边际/高平局联赛，不能直接进主推。
     if _weak_home_win_context(pred, match_obj, draw_prob, edge_gap, draw_cluster):
         league_str = str(match_obj.get("league", "")).lower()
         is_mls_or_nordic = league_str in {"美职", "mls", "美职联", "挪超", "瑞超", "瑞典超", "芬超"}
-        # [vMAX重构]: 对波动高但分胜负概率高(BTTS大)的联赛,免除硬性的"C"级锁
+        # [vMAX重构]: 对波动高但分胜负概率高(BTTS大)的联赛，免除硬性的"C"级锁
         if (dna.get("draw_risk") == "high" or draw_prob >= 30.0 or not web_used) and not is_mls_or_nordic:
             apply("C", "prematch_v2_weak_home_win_draw_guard", "prematch_v2_weak_home_win_draw_guard")
         else:
             apply("B", "prematch_v2_weak_home_win_needs_confirmation", "prematch_v2_weak_home_win")
 
-    # P0 杯赛/跨洲/名气强队:未确认首发和战意时,不追名气强队。
+    # P0 杯赛/跨洲/名气强队：未确认首发和战意时，不追名气强队。
     if context_flags.get("cup_like") or context_flags.get("cross_region"):
         if context_flags.get("rotation_risk") or context_flags.get("importance_unclear") or not lineup_confirmed:
             if context_flags.get("name_favorite") or final_dir in {"home", "away"}:
@@ -6671,14 +6518,14 @@ def apply_pre_match_factor_v2_gate(pred: Dict[str, Any], match_obj: Dict[str, An
         if context_flags.get("cross_region") and not web_used:
             apply("C", "prematch_v2_cross_region_requires_external_confirmation", "prematch_v2_cross_region")
 
-    # P0 客胜二次审核:无sharp/无web/高波动联赛下的客胜不作主推。
+    # P0 客胜二次审核：无sharp/无web/高波动联赛下的客胜不作主推。
     if final_dir == "away":
         if dna.get("away_penalty", 0) >= 2 or (not web_used and not mf["sharp_clear"]):
             apply("D", "prematch_v2_away_win_without_external_market_confirmation", "prematch_v2_away_win_second_review")
         elif dna.get("away_penalty", 0) >= 1 or final_prob <= 46 or away_prob <= home_prob + 6:
             apply("C", "prematch_v2_away_win_context_risk", "prematch_v2_away_win_context_risk")
 
-    # 联赛DNA:德甲/美职/北欧等高波动,尤其末段/无web时降级。
+    # 联赛DNA：德甲/美职/北欧等高波动，尤其末段/无web时降级。
     if dna.get("volatility") == "high" and (not web_used or high_tail >= 34.0):
         if final_dir == "away":
             apply("C", "prematch_v2_high_volatility_league_requires_confirmation", "prematch_v2_high_volatility_league")
@@ -6687,13 +6534,13 @@ def apply_pre_match_factor_v2_gate(pred: Dict[str, Any], match_obj: Dict[str, An
     if dna.get("draw_risk") == "high" and final_dir != "draw" and draw_prob >= 27.0:
         apply("C", "prematch_v2_high_draw_league_non_draw_cap", "prematch_v2_high_draw_league")
 
-    # 资金流:sharp反向/反向盘口未解释,直接放弃;sharp不明则限制高等级。
+    # 资金流：sharp反向/反向盘口未解释，直接放弃；sharp不明则限制高等级。
     if mf["conflict"] or mf["reverse"]:
         apply("D", "prematch_v2_money_flow_conflict_no_bet", "prematch_v2_money_flow_conflict")
     elif not mf["sharp_clear"] and str(rec.get("tier", "D")).upper() in {"S", "A"}:
         apply("B", "prematch_v2_sharp_unclear_no_A_or_S", "prematch_v2_sharp_unclear")
 
-    # high_btts_tail / 高比分尾部:不是自动反向,但会压低单点胜负信心。
+    # high_btts_tail / 高比分尾部：不是自动反向，但会压低单点胜负信心。
     if high_tail >= 45.0 and final_dir != "draw":
         if final_dir == "away" or edge_gap <= 8.0:
             apply("C", "prematch_v2_high_goal_tail_direction_instability", "prematch_v2_high_goal_tail")
@@ -6748,13 +6595,13 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
             pred[k] = int(_clip(_f(v, 0), 0, 100))
         elif v not in (None, {}, []):
             pred[k] = v
-    # 本地只做推荐风控展示/降级,不改方向和比分。
+    # 本地只做推荐风控展示/降级，不改方向和比分。
     try:
-        # 兼容旧版本回归测试中,如果传入 apply_weak_home_tail_risk_protection 处理过的 row
-        # 它的 row["recommendation"] 已经修改过,但 _BASE_ADAPT_AI_TO_FRONTEND_V2021 底层（即 adapt_ai_to_frontend）
+        # 兼容旧版本回归测试中，如果传入 apply_weak_home_tail_risk_protection 处理过的 row
+        # 它的 row["recommendation"] 已经修改过，但 _BASE_ADAPT_AI_TO_FRONTEND_V2021 底层（即 adapt_ai_to_frontend）
         # 它是基于最原始的 raw_item 重新取 rec = ai_r.get("recommendation")。
-        # 因此,我们需要确保这里的 pred (即 _BASE_ADAPT_AI_TO_FRONTEND_V2021 返回的 dict) 
-        # 中的 recommendation、confidence、display_confidence 等指标能完美体现被 weak_home_tail 降级之后的值!
+        # 因此，我们需要确保这里的 pred (即 _BASE_ADAPT_AI_TO_FRONTEND_V2021 返回的 dict) 
+        # 中的 recommendation、confidence、display_confidence 等指标能完美体现被 weak_home_tail 降级之后的值！
         if ai_r.get("recommendation", {}).get("original_bet_confidence") is not None:
             pred["recommendation"] = ai_r.get("recommendation")
             pred["confidence"] = int(_clip(_f(ai_r.get("recommendation", {}).get("original_bet_confidence", pred.get("confidence", 0)), 0), 0, 100))
@@ -6830,7 +6677,7 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
         _sync_gate_with_bet_action(pred)
     except Exception as e:
         pred.setdefault("validation_warnings", []).append(f"gate_action_sync_error:{str(e)[:120]}")
-    # 下注推荐:本地确定性,基于全部 gate 终态赔率算期望值,只新增字段。
+    # 下注推荐：本地确定性，基于全部 gate 终态赔率算期望值，只新增字段。
     try:
         _apply_bet_recommendation_gate(pred, match_obj)
     except Exception as e:
@@ -6844,4 +6691,4 @@ if __name__ == "__main__":
     logger.info(f"{ENGINE_VERSION} 启动")
     print(f"✅ {ENGINE_VERSION} 加载完成")
     print(f"   架构: {ENGINE_ARCHITECTURE}")
-    print("   模式: 完整版;保留AI模块调用链;新增Sharp/CRS簇/HHAD/相邻比分审计;本地不改最终足球判断。")
+    print("   模式: 完整版；保留AI模块调用链；新增Sharp/CRS簇/HHAD/相邻比分审计；本地不改最终足球判断。")
