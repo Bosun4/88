@@ -25,6 +25,9 @@ def generate_elite_frontend_data(pred: Dict[str, Any], match_obj: Dict[str, Any]
     6. 风险评估雷达图
     """
 
+    confidence = pred.get("confidence")
+    if confidence is not None and ("confidence_meaning" in pred or confidence > 1):
+        pred = {**pred, "confidence": confidence / 100}
     frontend = {
         "meta": _build_meta(pred, match_obj),
         "recommendation_card": _build_recommendation_card(pred),

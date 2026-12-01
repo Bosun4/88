@@ -31,9 +31,9 @@ def _match(a4, a5, a6=18.0, a7=29.0, give_ball="-1.0"):
 # ---------- 常量自检 ----------
 
 def test_thresholds_are_the_calibrated_values():
-    assert BIG_GOAL_SLOPE_THRESHOLD == 1.55
-    assert BIG_GOAL_TAIL_A6_MAX == 13.0
-    assert BIG_GOAL_TAIL_A7_MAX == 16.0
+    assert BIG_GOAL_SLOPE_THRESHOLD == 1.70
+    assert BIG_GOAL_TAIL_A6_MAX == 11.0
+    assert BIG_GOAL_TAIL_A7_MAX == 14.0
 
 
 # ---------- 观察层 ----------
@@ -44,19 +44,19 @@ def _anchors(m):
 
 
 def test_observation_collapse_at_slope_1_50():
-    # slope = 6.0/4.0 = 1.50, 在 (1.45, 1.55] 区间 — 旧阈值会漏, 新阈值必中
+    # slope = 6.0/4.0 = 1.50, 在 (1.45, 1.70] 区间 — 旧阈值会漏, 新阈值必中
     assert "big_goal_curve_collapse" in _anchors(_match(4.0, 6.0))
 
 
 def test_observation_single_point_when_slope_above_threshold():
-    # slope = 9.0/4.0 = 2.25 > 1.55 且无尾部共振 -> 单点诱盘
+    # slope = 9.0/4.0 = 2.25 > 1.70 且无尾部共振 -> 单点诱盘
     a = _anchors(_match(4.0, 9.0, a6=20.0, a7=35.0))
     assert "four_goals_single_point_low_caution" in a
     assert "big_goal_curve_collapse" not in a
 
 
 def test_observation_tail_resonance_exempts():
-    # slope 高(2.25)但 a7=12 <=16 触发尾部共振豁免
+    # slope 高(2.25)但 a7=12 <=14 触发尾部共振豁免
     a = _anchors(_match(4.0, 9.0, a6=20.0, a7=12.0))
     assert "big_goal_tail_resonance" in a
 
@@ -84,7 +84,7 @@ def test_exec_injection_not_triggered_above_threshold():
 
 def test_exec_injection_via_tail_resonance():
     """执行层之前完全没有尾部共振逻辑 — 巴西6-2/大阪6-1 类碾压大球会被漏掉.
-    slope 高但 a7<=16 必须靠尾部共振触发注入."""
+    slope 高但 a7<=14 必须靠尾部共振触发注入."""
     inj, must = _injection(_match(4.0, 9.0, a6=20.0, a7=12.0))
     assert inj is not None and inj.get("triggered") is True
     for sc in BIG_GOAL_PRIMARY:
@@ -106,7 +106,7 @@ def _questions(m):
 def test_prompt_collapse_question_in_band():
     q = _questions(_match(4.0, 6.0))
     assert "大球曲线塌缩确认" in q
-    # 文案口径必须是 1.55, 不能再出现写死的 <=1.45 判据口径
+    # 文案口径必须是 1.70, 不能再出现写死的 <=1.45 判据口径
     assert f"<={BIG_GOAL_SLOPE_THRESHOLD}" in q
 
 
@@ -134,11 +134,11 @@ def test_all_three_layers_consistent_in_band():
 
 
 @pytest.mark.parametrize(("a5", "a6", "a7", "anchor", "prompt"), [
-    (6.20, 18, 29, "big_goal_curve_collapse", "大球曲线塌缩确认"),
-    (6.21, 18, 29, "four_goals_single_point_low_caution", "单点诱盘"),
-    (9.00, 13, 29, "big_goal_tail_resonance", "尾部共振"),
-    (9.00, 18, 16, "big_goal_tail_resonance", "尾部共振"),
-    (9.00, 13.01, 16.01, "four_goals_single_point_low_caution", "单点诱盘"),
+    (6.80, 18, 29, "big_goal_curve_collapse", "大球曲线塌缩确认"),
+    (6.81, 18, 29, "four_goals_single_point_low_caution", "单点诱盘"),
+    (9.00, 11, 29, "big_goal_tail_resonance", "尾部共振"),
+    (9.00, 18, 14, "big_goal_tail_resonance", "尾部共振"),
+    (9.00, 11.01, 14.01, "four_goals_single_point_low_caution", "单点诱盘"),
 ])
 def test_threshold_boundaries_across_layers(a5, a6, a7, anchor, prompt):
     match = _match(4.0, a5, a6, a7)

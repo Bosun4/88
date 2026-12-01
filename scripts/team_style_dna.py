@@ -478,6 +478,7 @@ def analyze_match_dna(home_team: str, away_team: str, league: str) -> Dict[str, 
         "league_dna": league_dna,
         "predicted_btts": (home_dna["btts_baseline"] + away_dna["btts_baseline"]) / 2,
         "predicted_goals": league_dna["avg_goals"],
+        "predicted_total_goals": league_dna["avg_goals"],
         "big_win_probability": home_dna["big_win_rate"],
         "zero_zero_probability": league_dna["zero_zero_rate"] *
                                 (1 - home_dna["btts_baseline"]) *

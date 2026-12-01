@@ -16,13 +16,16 @@
 """
 
 from typing import Dict, Any, List, Tuple, Optional
+import copy
 import math
+import re
 
 
 class MatchContext:
     """比赛上下文分析"""
 
-    def __init__(self, match_obj: Dict[str, Any]):
+    def __init__(self, match_obj: Optional[Dict[str, Any]] = None, **fields):
+        match_obj = {**(match_obj or {}), **fields}
         self.match_obj = match_obj
         self.league = str(match_obj.get("league", "")).upper()
 
@@ -219,7 +222,7 @@ class ScoreSelectorV2:
 
     def _generate_candidates(self, direction: str, ai_top3: List[Dict[str, Any]] = None) -> List[str]:
         """生成比分候选池"""
-        base_pool = self.SCORE_POOL.get(direction, [])
+        base_pool = list(self.SCORE_POOL.get(direction, []))
 
         # 如果AI给了top3，优先考虑
         if ai_top3:
@@ -327,22 +330,7 @@ class ScoreSelectorV2:
             return "1-1" if self.ctx.expected_goals >= 2.3 else "0-0"
 
 
-def select_final_score_v2(
-    match_obj: Dict[str, Any],
-    direction: str,
-    ai_top3: List[Dict[str, Any]] = None
-) -> Tuple[str, Dict[str, Any]]:
-    """主入口函数
-
-    Args:
-        match_obj: 比赛数据字典
-        direction: 预测方向 "home"/"draw"/"away"
-        ai_top3: AI候选比分列表
-
-    Returns:
-        (selected_score, context_info)
-    """
-    context = MatchContext(match_obj)
+def _select_with_context(context: MatchContext, direction: str, ai_top3) -> Tuple[str, Dict[str, Any]]:
     selector = ScoreSelectorV2(context)
 
     score = selector.select_score(direction, ai_top3)
@@ -357,6 +345,61 @@ def select_final_score_v2(
     }
 
     return score, info
+
+
+def _candidate_report(context: MatchContext, candidates, fallback_score: str) -> dict:
+    """Adapt the documented recent-form inputs to the existing scenario selectors."""
+    context = copy.copy(context)
+    ranked = []
+    for item in candidates or ():
+        if isinstance(item, dict) and re.fullmatch(r"[0-9]+-[0-9]+", str(item.get("score", ""))):
+            ranked.append({**item, "source": item.get("source", item.get("logic", "ai"))})
+    anchor = ranked[0]["score"] if ranked else fallback_score
+    home, away = map(int, anchor.split("-"))
+    direction = "draw" if home == away else ("home" if home > away else "away")
+
+    # The report accepts observed BTTS and total goals as documented in the v27 guide.
+    btts = context.match_obj.get("btts_rate")
+    goals = context.match_obj.get("recent_avg_goals")
+    if btts is not None and goals is not None:
+        btts, goals = float(btts), float(goals)
+        if not (0 <= btts <= 1 and math.isfinite(goals) and goals >= 0):
+            raise ValueError("Expected btts_rate in [0, 1] and non-negative recent_avg_goals")
+        context.btts_probability = btts
+        context.expected_goals = goals
+        if context.match_type == "balanced":
+            if btts < 0.35 and goals < 1.8:
+                context.match_type = "defensive"
+            elif btts > 0.65 and goals > 3.0 and 40 <= context.attack_score <= 60:
+                context.match_type = "big_goal"
+
+    # A signed home giving line in the report denotes the depth of the favourite's handicap.
+    signed_handicap = context.handicap
+    if context.match_type == "crushing" and direction == "home":
+        context.handicap = abs(signed_handicap)
+    selected, info = _select_with_context(context, direction, ranked)
+    info["handicap"] = signed_handicap
+    score = selected if ranked else fallback_score
+    return {
+        "final_score": score, "match_type": info["match_type"],
+        "logic": info["selection_reason"] if ranked else "fallback",
+        "confidence": next((c.get("confidence") for c in ranked if c["score"] == score), None),
+        "top3_candidates": ranked[:3], "all_candidates": ranked,
+        "scenario_analysis": info,
+    }
+
+
+def select_final_score_v2(match_obj=None, direction=None, ai_top3=None, *,
+                          context=None, ai_candidates=None, fallback_score="2-1"):
+    """Return (score, info) for match dictionaries, or a report for the MatchContext API."""
+    if context is None and isinstance(match_obj, MatchContext):
+        context = match_obj
+    if context is not None:
+        candidates = ai_candidates if ai_candidates is not None else direction
+        if ai_top3 is not None:
+            fallback_score = ai_top3  # Third positional argument to the report API.
+        return _candidate_report(context, candidates, fallback_score)
+    return _select_with_context(MatchContext(match_obj), direction, ai_top3)
 
 
 if __name__ == "__main__":

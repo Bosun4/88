@@ -166,6 +166,7 @@ def test_team_dna_analysis():
     # 测试AC米兰 vs 卡利亚里
     result = analyze_match_dna("AC米兰", "卡利亚里", "意甲")
 
+    assert result["predicted_total_goals"] == result["predicted_goals"]
     print(f"\nAC米兰风格: {result['home_dna']['playstyle']}")
     print(f"  招牌比分: {result['home_dna']['signature_scores']}")
     print(f"  BTTS基线: {result['home_dna']['btts_baseline']:.0f}%")
@@ -288,6 +289,36 @@ def test_elite_frontend():
         print(f"  {dim['label']}: {dim['bar']} {dim['value']:.0f}%")
 
     print("\n✅ 前端数据生成测试通过\n")
+
+
+def test_selector_report_preserves_mapping_api_and_context():
+    match = {"league": "意甲", "give_ball": -1.5}
+    candidates = [{"score": "2-1", "logic": "ai"}]
+    score, info = select_final_score_v2(match_obj=match, direction="home", ai_top3=candidates)
+    assert (score, info["match_type"], info["handicap"]) == ("2-0", "crushing", -1.5)
+
+    context = MatchContext(**match, btts_rate=0.35, recent_avg_goals=2.8)
+    report = select_final_score_v2(context=context, ai_candidates=candidates)
+    assert report["final_score"] == "3-0"
+    assert report["scenario_analysis"]["handicap"] == context.handicap == -1.5
+    assert candidates == [{"score": "2-1", "logic": "ai"}]
+    assert select_final_score_v2(context, [], "0-1")["final_score"] == "0-1"
+
+
+def test_bookmaker_scale_and_missing_quote():
+    missing = reverse_engineer_odds({})
+    assert missing["trap_signals"] == []
+    low = {"confidence": 1, "confidence_meaning": "百分制"}
+    assert apply_bookmaker_adjustment(low, missing)["confidence"] == 1
+
+    match = {"sp_0_0": 12}
+    adjustment = reverse_engineer_odds(match)
+    assert adjustment["confidence_adjustment"] == -0.15
+    for initial, expected in [(0.75, 0.60), (75, 60)]:
+        pred = apply_bookmaker_adjustment({"confidence": initial}, adjustment)
+        assert pred["confidence"] == expected
+        card = generate_elite_frontend_data(pred, match)["recommendation_card"]
+        assert card["confidence_visual"]["ai"]["value"] == 60
 
 
 def run_all_tests():

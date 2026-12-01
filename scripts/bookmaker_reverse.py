@@ -350,7 +350,7 @@ def reverse_engineer_odds(match_obj: Dict[str, Any]) -> Dict[str, Any]:
         "draw": match_obj.get("sp_draw", 0),
         "away": match_obj.get("sp_away", 0),
         "scores": {
-            "0-0": match_obj.get("sp_0_0", 15.0),
+            "0-0": match_obj.get("sp_0_0") or 0,
             "1-0": match_obj.get("sp_1_0", 7.0),
             "2-0": match_obj.get("sp_2_0", 9.0),
             "2-1": match_obj.get("sp_2_1", 8.5),
@@ -389,7 +389,12 @@ def apply_bookmaker_adjustment(
     # 调整信心度
     original_confidence = pred.get("confidence", 0.7)
     adjustment = bookmaker_analysis.get("confidence_adjustment", 0.0)
-    pred["confidence"] = max(0.3, min(0.95, original_confidence + adjustment))
+    if adjustment:
+        # The prediction adapter stores percentage points, standalone callers use fractions.
+        percent_scale = "confidence_meaning" in pred or original_confidence > 1
+        scale = 100 if percent_scale else 1
+        adjusted = max(0.3, min(0.95, original_confidence / scale + adjustment))
+        pred["confidence"] = round(adjusted * 100) if percent_scale else adjusted
 
     # 添加庄家分析信息
     pred["bookmaker_analysis"] = {
