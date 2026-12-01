@@ -137,7 +137,10 @@ var Dashboard = (() => {
     const candidates = p.top3 || p.top_score_candidates || p.top_scores || [];
     const reason = p.reason || p.ai_native_reason || p.final_ai_analysis || p.contextual_logic || '本轮未提供主线文字分析';
     const blocks = [
-      ['候选比分及理由',candidates],['盘口尾部观察（赔率推导，并非 AI 推荐）',p.all_tail_scores],['锚点审计',p.anchor_audit],['公司交叉审计',p.bookmaker_cross_audit],
+      ['v27 比分选择',p.score_selector_v2_used ? {主比分:p.predicted_score,GPT终审原比分:p.final_referee_score,场景:p.score_selection_context?.match_type} : null],
+      ['球队 DNA 档案',p.elite_frontend?.team_dna_comparison],['v27 赔率风险',p.elite_frontend?.bookmaker_insight],
+      ['v27 比分分布',p.elite_frontend?.score_heatmap?.heatmap?.flat().filter(c=>c.label).map(c=>c.score+' · '+c.label)],
+      ['v27 风险评估',p.elite_frontend?.risk_radar],['候选比分及理由',candidates],['盘口尾部观察（赔率推导，并非 AI 推荐）',p.all_tail_scores],['锚点审计',p.anchor_audit],['公司交叉审计',p.bookmaker_cross_audit],
       ['盘口解读',p.market_interpretation],['盘口与市场来源',scorePolicy ? null : r.global_odds || r.international_odds || r.odds_movement],
       ['报价成本核验',p.market_margin_audit],['盘口风险假设与反证',p.market_risk_audit],
       ['五玩法原始报价',p.market_quotes || {result:p.result_odds}],['报价来源与截止时间',{...(p.market_source || {}),analysis_cutoff:p.analysis_cutoff}],['近期赛况',p.recent_form || r.recent_form],
@@ -169,7 +172,7 @@ var Dashboard = (() => {
         <section class="risk-summary"><span class="column-label">风险比分 <small>独立于评级</small></span><div class="score-chips">${scoreChips(risk) || '<span class="muted">未提供</span>'}</div></section>
         <section class="prose-summary"><span class="column-label">副文提及 <small>不等于推荐</small></span><div class="score-chips">${scoreChips(prose) || '<span class="muted">无额外比分</span>'}</div></section>
       </div>
-      <div class="reason-preview"><span>核心判断</span><p>${esc(statusText(reasonText))}</p></div>
+      <div class="reason-preview"><span>${p.score_selector_v2_used ? 'GPT 终审依据' : '核心判断'}</span><p>${esc(statusText(reasonText))}</p></div>
       <div class="match-bottom"><span class="probabilities">${scorePolicy ? '比分情景分析 · 不作概率定价' : probs ? probs.map((v,i)=>`${['主','平','客'][i]} ${v}%`).join('　') : '胜平负概率未提供'}</span><span class="availability">${m.eligible ? '赛前可关注' : m.state === 'stale' ? '保留原判断 · 不作当前推荐' : '仅供分析'}</span></div>
       <div class="match-analysis">
         ${renderReading(p)}
@@ -223,7 +226,7 @@ var Dashboard = (() => {
       const stamp = snapshotTime(data), stale = !Number.isFinite(stamp) || Date.now()-stamp>86400000 || stamp>Date.now()+300000;
       $('snapshot-status').className = 'snapshot-banner'+(stale?' stale':'');
       $('snapshot-status').innerHTML = `<strong>${stale ? '历史快照' : '赛前快照'}</strong><p>${esc(dateTime(stamp))} 更新${stale ? ' · 仅回看原判断，暂无当前推荐' : ' · 北京时间'}</p>`;
-      $('version').textContent = '页面 v25 · 数据：'+(data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
+      $('version').textContent = '页面 v27 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
       $('watchlist').hidden = false;
       $('watchlist').innerHTML = renderWatchlist(filtered);
     }

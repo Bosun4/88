@@ -363,7 +363,6 @@ def reverse_engineer_odds(match_obj: Dict[str, Any]) -> Dict[str, Any]:
         "under_2.5": match_obj.get("sp_under", 1.95),
         "btts_yes": match_obj.get("sp_btts_yes", 1.75),
         "btts_no": match_obj.get("sp_btts_no", 2.05),
-        "asian_handicap": float(match_obj.get("give_ball", 0)),
         "movement": match_obj.get("odds_movement", {}),
         "betting_distribution": match_obj.get("betting_dist", {}),
     }
@@ -408,7 +407,7 @@ def apply_bookmaker_adjustment(
     if bookmaker_analysis["risk_level"] == "high":
         current_grade = pred.get("recommendation_grade", "B")
         grade_map = {"S": "A", "A": "B", "B": "C", "C": "D"}
-        pred["recommendation_grade"] = grade_map.get(current_grade, "C")
+        pred["recommendation_grade"] = grade_map.get(current_grade, current_grade)
         pred["grade_reason"] = "庄家多重陷阱，降级处理"
 
     # 记录审计信息

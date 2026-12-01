@@ -22,7 +22,7 @@ except ImportError:
     from prematch_guard import prematch_status
     from fixture_identity import parse_time
 
-VERSION = 'gpt-panel-v25'
+VERSION = 'gpt-panel-v27'
 ANALYSTS = ('market_history', 'context_risk')
 ROLES = {
     'market_history': '你是GPT盘口与历史分析师。交叉胜平负、竞彩让球、比分、总进球、半全场；从开盘定价者视角解释报价结构与赔付风险，核对官方初盘和首次采集的区别。阅读历史相似案例的样本期、成功与失败及缺口；缺初盘不得声称复原开盘策略。给出主线、相邻比分与最强反证，不推导胜率。',

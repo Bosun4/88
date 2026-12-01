@@ -28,6 +28,42 @@ def generate_elite_frontend_data(pred: Dict[str, Any], match_obj: Dict[str, Any]
     confidence = pred.get("confidence")
     if confidence is not None and ("confidence_meaning" in pred or confidence > 1):
         pred = {**pred, "confidence": confidence / 100}
+    if pred.get("analysis_policy") == "score-first-v27":
+        # The live view uses current evidence. Demo history and sample live signals stay offline.
+        dna = pred.get("team_dna_analysis", {})
+        card = _build_recommendation_card(pred)
+        card["confidence_visual"] = {"ai": card["confidence_visual"]["ai"]}
+        candidates = [c.get("score") for c in pred.get("top3", [])]
+        risks = {c.get("score") for c in pred.get("risk_score_candidates", []) if isinstance(c, dict)}
+        def cell(home, away):
+            score = f"{home}-{away}"
+            if score == pred.get("predicted_score"):
+                kind = "主比分"
+            elif score in candidates:
+                kind = "候选"
+            elif score in risks:
+                kind = "风险"
+            else:
+                kind = ""
+            return {"score": score, "label": kind}
+        return {
+            "recommendation_card": card,
+            "team_dna_comparison": {
+                "home_team": {"name": match_obj.get("home_team"), **dna.get("home_dna", {})},
+                "away_team": {"name": match_obj.get("away_team"), **dna.get("away_dna", {})},
+                "dna_confidence": dna.get("dna_confidence"),
+            },
+            "bookmaker_insight": {**pred.get("bookmaker_analysis", {}), "status": "hypothesis"},
+            "historical_similar": pred.get("historical_cases", {}),
+            "odds_tracking": pred.get("quote_timeline", {}),
+            "expert_analysis": pred.get("reading_summary", {}),
+            "score_heatmap": {"heatmap": [[cell(h, a) for a in range(4)] for h in range(5)],
+                              "top_scores": pred.get("top3", [])},
+            "risk_radar": {"risk_level": pred.get("recommendation", {}).get("risk_level"),
+                           "dna_confidence": dna.get("dna_confidence"),
+                           "bookmaker_risk": pred.get("bookmaker_analysis", {}).get("risk_level")},
+        }
+
     frontend = {
         "meta": _build_meta(pred, match_obj),
         "recommendation_card": _build_recommendation_card(pred),

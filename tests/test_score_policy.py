@@ -68,7 +68,11 @@ def test_panel_output_does_not_restore_probabilities_or_legacy_score_hints(monke
     monkeypatch.setattr(predict, 'async_call_ai_json', call)
     output, _ = predict.run_predictions({'matches': [market()]})
     pred = output[0]['prediction']
-    assert pred['predicted_score'] == '2-1'
+    assert pred['final_referee_score'] == '2-1'
+    assert pred['predicted_score'] == pred['predicted_label'] == '1-0'
+    assert pred['score_selector_v2_used'] and pred['team_dna_analysis']
+    assert pred['elite_frontend']['recommendation_card']['predicted_score'] == '1-0'
+    assert pred['bookmaker_analysis']['risk_level']
     assert pred['direction_probs'] == {'home': None, 'draw': None, 'away': None}
     assert not pred['probabilities_available']
     assert all(candidate['prob'] is None for candidate in pred['top3'])
@@ -95,7 +99,7 @@ def test_score_output_keeps_source_gate(monkeypatch, tmp_path, claim_field):
     assert top == []
 
 
-def test_ordered_summary_reaches_referee_and_publication_without_rewriting_score(monkeypatch, tmp_path):
+def test_ordered_summary_preserves_referee_and_publishes_v27_score(monkeypatch, tmp_path):
     setup_engine(monkeypatch, tmp_path)
     monkeypatch.setattr(predict, 'AI_RUN_MODE', 'panel')
     received = []
@@ -124,7 +128,8 @@ def test_ordered_summary_reaches_referee_and_publication_without_rewriting_score
     pred = output[0]['prediction']
     assert pred['reading_summary'] == summaries['final']
     assert pred['phase1_model_outputs']['market_history']['reading_summary'] == summaries['market_history']
-    assert pred['predicted_score'] == pred['final_ai_score'] == '1-2'
+    assert pred['predicted_score'] == pred['top3'][0]['score'] == '0-1'
+    assert pred['final_ai_score'] == pred['final_referee_score'] == '1-2'
     assert pred['role_reports']['market_history']['report']['predicted_score'] == '2-1'
     assert pred['gpt_score'] == '1-2'
     assert pred['final_direction'] == 'away'
