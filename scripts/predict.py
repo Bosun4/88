@@ -4229,7 +4229,7 @@ def run_predictions(raw: Dict[str, Any], use_ai: bool = True):
     ms = [normalize_match(m) for m in raw_ms]
 
     print("\n" + "=" * 92)
-    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | GPT 终审方向 / v27 主比分 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
+    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | GPT 终审 / v29 联合比分矩阵 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
     print("=" * 92)
 
     try:
@@ -5040,12 +5040,12 @@ _score_total = _BASE_SCORE_TOTAL
 _score_btts = _BASE_SCORE_BTTS
 _score_goal_band = _BASE_SCORE_GOAL_BAND
 
-ENGINE_VERSION = "MAX-v27-GPT-RESEARCH"
+ENGINE_VERSION = "MAX-v29-GPT-RESEARCH"
 ENGINE_ARCHITECTURE = (
     "逐场 GPT 盘口与历史 / GPT 近况与风险独立初审 → GPT 终审；最多三次调用，禁止重试；"
     "保留HHAD让球语义、CRS比分簇、总进球及变化证据和相邻比分审计；"
     "外部事实以实际输入来源为准，证据缺口与推荐闸门独立展示；"
-    "GPT终审核定方向，v27选择主比分并执行球队DNA、赔率风险和前端展示。"
+    "GPT 终审后由 v29 联合矩阵检查兜底比分，记录原比分、方向变化及风险。"
 )
 
 
@@ -6632,16 +6632,17 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
         inputs.update({"sp_" + label: price for label, price in quotes["result"].items()})
         inputs.update({"sp_" + score.replace("-", "_"): price
                        for score, price in quotes["correct_score"].items()})
-        # The selector may rewrite the first candidate. Keep the original score explanations.
-        candidates = copy.deepcopy(pred.get("top3", []))
-        pred = _apply_score_selector_v2(pred, inputs, ai_r)
         score = pred["predicted_score"]
-        pred["predicted_label"] = score
-        pred["top3"] = ([{"score": score, "prob": None, "logic": "v27 场景选择"}] +
+        audit = pred.get("score_refine_audit", {})
+        candidates = pred.get("top3", [])
+        first = next((c for c in candidates if c.get("score") == score), None)
+        if audit.get("changed"):
+            first = {"score": score, "prob": None, "logic": "v29 联合比分矩阵众数"}
+            pred["decision_source"] = "gpt_panel:v29_joint_matrix"
+            pred["goal_band"] = _score_goal_band(score)
+        pred["top3"] = ([first or {"score": score, "prob": None, "logic": "GPT 终审"}] +
                         [c for c in candidates if c.get("score") != score])[:3]
         pred["top_score_candidates"] = [(c["score"], None) for c in pred["top3"]]
-        if pred.get("score_selector_v2_used"):
-            pred["decision_source"] = "gpt_panel_direction:v27_score_selector"
         pred["recommendation_grade"] = pred["recommendation_tier"]
         return _enrich_v27(pred, inputs)
     apply_weak_home_tail_risk_protection(ai_r)
@@ -6802,7 +6803,7 @@ def _enrich_v27(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> Dict[str, An
 
             # 应用庄家调整（可能降低信心度或推荐等级）
             pred = apply_bookmaker_adjustment(pred, bookmaker_analysis)
-            if pred.get("analysis_policy") == "score-first-v27":
+            if pred.get("analysis_policy") == "score-first-v29":
                 grade = pred["recommendation_grade"]
                 rec = pred["recommendation"]
                 rec.update(tier=grade, bet_confidence=pred["confidence"])
