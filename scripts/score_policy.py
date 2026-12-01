@@ -200,4 +200,15 @@ def adapt_prediction(engine, answer, match):
     pred['recommendation_tier'] = pred['recommendation'].get('tier', 'D')
     if not pred['recommend_gate_pass']:
         pred['recommend_gate_reasons'].append('score_evidence_not_recommendable')
+    # v28 体彩赔率锚点层：注入庄家定盘视图；AI 低置信兜底比分(2-1/1-2/1-1)由市场接管。
+    # 依据与回测见 market_score_refine.py 模块文档。失败不影响主流程。
+    try:
+        try:
+            from .market_score_refine import apply_market_refine
+        except ImportError:
+            from market_score_refine import apply_market_refine
+        pred = apply_market_refine(pred, match)
+    except Exception as exc:
+        pred.setdefault('validation_warnings', []).append(
+            f'market_score_refine_error:{type(exc).__name__}:{str(exc)[:120]}')
     return pred

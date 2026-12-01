@@ -126,6 +126,45 @@ var Dashboard = (() => {
     }
     return '<ol class="reading-steps">'+labels.map(([key,label],i)=>`<li><div class="reading-step-title"><span>0${i+1}</span><h3>${label}</h3></div><p>${esc(typeof summary[key] === 'string' && summary[key].trim() ? summary[key] : '本项未记录')}</p></li>`).join('')+'</ol>';
   }
+  function renderBookmakerPanel(p) {
+    const a = p.market_anchor_audit;
+    if (!a || typeof a !== 'object') return '';
+    const od = a.total_goal_odds || {};
+    const curveRows = Object.keys(od).filter(g => num(od[g]) !== null).map(g => {
+      const odds = od[g];
+      // 条宽按倒数（庄家定价的相对权重）归一，纯展示用
+      const invs = Object.values(od).filter(v => num(v) !== null).map(v => 1/v);
+      const maxInv = invs.length ? Math.max(...invs) : 1;
+      const pct = Math.round((1/odds) / maxInv * 100);
+      const hot = Number(g) === a.mode_goals;
+      return `<div class="curve-row${hot ? ' curve-hot' : ''}"><span class="curve-g">${esc(g === '7' ? '7+' : g)}球</span><span class="curve-bar"><i style="width:${pct}%"></i></span><span class="curve-odds">${esc(odds.toFixed(2))}</span></div>`;
+    }).join('');
+    const tops = (a.crs_top_scores || []).map((s,i) =>
+      `<span class="crs-chip${i===0 ? ' crs-top' : ''}">${esc(s.score)}<small>${esc((s.prob*100).toFixed(1))}%</small></span>`).join('');
+    const mass = a.crs_direction_mass || {};
+    const massRow = ['home','draw','away'].filter(k => num(mass[k]) !== null).map(k =>
+      `<div><dt>${esc(valueLabels[k])}</dt><dd>${esc((mass[k]*100).toFixed(1))}%</dd></div>`).join('');
+    const conflict = a.direction_conflict === true;
+    const ref = p.score_refine_audit || {};
+    const cnDir = {home:'主胜',draw:'平局',away:'客胜'};
+    const snipe = ref.changed === true ? `<p class="bm-snipe">⚡ <strong>市场接管</strong>：AI 原给 <s>${esc(ref.ai_score)}</s>${p.ai_original_direction ? `（${esc(cnDir[p.ai_original_direction] || '')}）` : ''}，属低置信兜底比分，已替换为市场最看好的 <strong>${esc(ref.final_score)}</strong>${num(ref.market_prob) !== null ? ` · 市场概率 ${esc((ref.market_prob*100).toFixed(1))}%` : ''}${num(ref.ai_score_market_prob) !== null ? ` vs 原比分 ${esc((ref.ai_score_market_prob*100).toFixed(1))}%` : ''}${ref.direction_shift ? '<br><small>方向随市场改写，已降级不推荐</small>' : ''}</p>` : '';
+    return `<section class="evidence-section bookmaker-panel${conflict || ref.direction_shift ? ' bm-conflict' : ''}">
+      <h3>庄家定盘读解 <small>${esc(a.policy || '')}</small></h3>
+      <p class="bm-reading">${esc(a.reading || '赔率结构无显著锚点')}</p>
+      ${snipe}
+      ${conflict ? `<p class="bm-alert">⚠ 市场最看好 <strong>${esc(a.crs_top_direction === 'home' ? '主胜' : a.crs_top_direction === 'away' ? '客胜' : '平局')} ${esc(a.crs_top_score || '')}</strong>，与本场判断方向不一致。已限制推荐等级。<br><small>${esc(a.backtest_note || '')}</small></p>` : ''}
+      <div class="bm-grid">
+        <div class="bm-curve"><span class="column-label">总进球报价曲线 <small>条宽=倒数权重</small></span>${curveRows || '<span class="muted">未取得总进球报价</span>'}</div>
+        <div class="bm-crs">
+          <span class="column-label">正确比分市场视图 <small>幂次去水</small></span>
+          <div class="crs-chips">${tops || '<span class="muted">报价不足，无法去水</span>'}</div>
+          <dl class="readable-fields bm-mass">${massRow}</dl>
+          ${num(a.expected_goals) !== null ? `<p class="muted">市场期望总球 ${esc(a.expected_goals)} · 众数 ${esc(a.mode_goals)} 球${num(a.ai_score_market_prob) !== null ? ` · 本场主线比分市场概率 ${esc((a.ai_score_market_prob*100).toFixed(1))}%` : ''}</p>` : ''}
+        </div>
+      </div>
+      <p class="muted bm-note">${esc(a.note || '')}</p>
+    </section>`;
+  }
   function renderWatchlist(rows) {
     const selected = rows.filter(m=>m.eligible).sort((a,b)=>'SAB'.indexOf(a.tier)-'SAB'.indexOf(b.tier)).slice(0,4);
     return '<div class="watchlist-heading"><div><p class="eyebrow">MATCH FOCUS</p><h2>赛前关注</h2></div><p>依据完整度与行动状态筛选 · 最多四场</p></div>'+(selected.length ? '<div class="featured-grid">'+selected.map(m=>`<a class="featured-card" href="#${m.key}"><div><span>${esc(m.league)}</span><span class="badge tier-${esc(m.tier)}">${esc(m.tier)} 级</span></div><p>${esc(m.home)} <span>vs</span> ${esc(m.away)}</p><strong>${esc(m.p.predicted_score)}</strong><small>${esc(m.p.recommendation?.why_recommended || m.p.reason || '完整依据见下方分析')}</small><span class="featured-link">查看赛前分析 ↗</span></a>`).join('')+'</div>' : '<div class="focus-empty"><strong>暂无当前可关注比赛</strong><p>当前筛选范围内，尚无同时满足赛前时点、证据和行动条件的比赛。完整分析继续保留在下方。</p></div>');
@@ -170,6 +209,7 @@ var Dashboard = (() => {
         <section class="prose-summary"><span class="column-label">副文提及 <small>不等于推荐</small></span><div class="score-chips">${scoreChips(prose) || '<span class="muted">无额外比分</span>'}</div></section>
       </div>
       <div class="reason-preview"><span>核心判断</span><p>${esc(statusText(reasonText))}</p></div>
+      ${renderBookmakerPanel(p)}
       <div class="match-bottom"><span class="probabilities">${scorePolicy ? '比分情景分析 · 不作概率定价' : probs ? probs.map((v,i)=>`${['主','平','客'][i]} ${v}%`).join('　') : '胜平负概率未提供'}</span><span class="availability">${m.eligible ? '赛前可关注' : m.state === 'stale' ? '保留原判断 · 不作当前推荐' : '仅供分析'}</span></div>
       <div class="match-analysis">
         ${renderReading(p)}
@@ -256,6 +296,6 @@ var Dashboard = (() => {
     $('refresh').addEventListener('click',load);
     await load();
   }
-  return {getMatches,probabilities,normalizeMatch,models,renderModels,renderLeagueContext,renderMatch,renderWatchlist,filterMatches,renderRun,start};
+  return {getMatches,probabilities,normalizeMatch,models,renderModels,renderLeagueContext,renderBookmakerPanel,renderMatch,renderWatchlist,filterMatches,renderRun,start};
 })();
 if (typeof document !== 'undefined') Dashboard.start();

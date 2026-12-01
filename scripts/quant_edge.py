@@ -23,7 +23,7 @@ class SteamMoveDetector:
             wc = float(change.get("win", 0))
             lc = float(change.get("lose", 0))
             sc = float(change.get("same", 0))
-        except:
+        except (TypeError, ValueError):
             return {"steam": False, "signal": "", "direction": "", "strength": 0}
 
         vote = match.get("vote", {})
@@ -55,9 +55,16 @@ class ValueBetEngine:
     @staticmethod
     def detect_all(prediction, sp_h, sp_d, sp_a, min_edge=0.05):
         results = []
-        hp = prediction.get("home_win_pct", 33) / 100
-        dp = prediction.get("draw_pct", 33) / 100
-        ap = prediction.get("away_win_pct", 34) / 100
+        # score_policy 会把 *_pct 显式置 None；.get 默认值对 None 不生效，None/100 会崩溃
+        def _pct(key, default):
+            try:
+                v = float(prediction.get(key, default))
+            except (TypeError, ValueError):
+                return default / 100.0
+            return v / 100.0 if v > 0 else 0.0
+        hp = _pct("home_win_pct", 33)
+        dp = _pct("draw_pct", 33)
+        ap = _pct("away_win_pct", 34)
 
         for name, prob, odds in [("主胜", hp, sp_h), ("平局", dp, sp_d), ("客胜", ap, sp_a)]:
             if odds <= 1.0 or prob <= 0:
@@ -138,7 +145,7 @@ class PairwiseStrength:
             h_ga = float(hs.get("avg_goals_against", 1.1))
             a_gf = float(ast.get("avg_goals_for", 1.1))
             a_ga = float(ast.get("avg_goals_against", 1.3))
-        except:
+        except (TypeError, ValueError):
             return {"strength_diff": 0, "signal": ""}
 
         h_eff = h_gf / max(0.3, h_ga)

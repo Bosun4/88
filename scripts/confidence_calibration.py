@@ -71,7 +71,8 @@ class Calibrator:
         try:
             c = float(conf)
         except (TypeError, ValueError):
-            return int(_clip(float(conf or 0), 0, 100)) if conf else 0
+            # conf 为 None/空/非数字字符串时安全兜底；旧写法会对同一值再次 float() 抛错
+            return 0
         if self._global is None or not self._band_rate or len(self.rows) < _MIN_TOTAL:
             return int(_clip(c, 0, 100))
         band = _band_of(c)

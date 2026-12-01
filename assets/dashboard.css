@@ -8,3 +8,33 @@
 .column-label{font-size:12px;color:#59636d}.column-label small{font-size:11px;color:#65717c}.reason-preview p{-webkit-line-clamp:2;font-size:13px;line-height:1.65}.match-bottom{font-size:11px;color:#66717c}
 @media(max-width:700px){.match-meta,.match-meta time,.record-state,.badge{font-size:11px}.team-name small{font-size:11px;color:#65717c}.primary-score .column-label,.column-label{font-size:12px}.column-label small{font-size:11px}.reason-preview{display:block}.reason-preview>span{display:block;font-size:11px;color:#65717c;margin-bottom:3px}.reason-preview p{font-size:13px;line-height:1.65}.match-bottom{font-size:11px}.analysis-details>summary>span{font-size:11px;color:#66717c}.snapshot-banner{font-size:11px}.score-chips>.muted{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+/* ===== 庄家定盘读解面板 (v28) ===== */
+.bookmaker-panel{margin:14px 0;padding:14px 16px;border:1px solid var(--line,#e3e6ec);border-radius:10px;background:var(--panel-soft,#fafbfd)}
+.bookmaker-panel h3{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}
+.bookmaker-panel h3 small{font-weight:400;opacity:.5;font-size:11px}
+.bookmaker-panel.bm-conflict{border-color:#e8a33d;background:#fffaf2}
+.bm-reading{margin:0 0 10px;font-size:13px;line-height:1.6}
+.bm-alert{margin:0 0 12px;padding:9px 11px;border-radius:7px;background:#fff1dc;border:1px solid #e8a33d;font-size:12.5px;line-height:1.55}
+.bm-alert small{opacity:.7}
+.bm-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px}
+@media(max-width:720px){.bm-grid{grid-template-columns:1fr}}
+.curve-row{display:grid;grid-template-columns:40px 1fr 46px;align-items:center;gap:8px;margin:3px 0;font-size:12px}
+.curve-g{opacity:.65;text-align:right}
+.curve-bar{height:9px;border-radius:5px;background:#e8ebf1;overflow:hidden}
+.curve-bar i{display:block;height:100%;background:linear-gradient(90deg,#6c8cff,#9db4ff);border-radius:5px}
+.curve-odds{font-variant-numeric:tabular-nums;opacity:.8}
+.curve-hot .curve-bar i{background:linear-gradient(90deg,#f0893a,#ffb169)}
+.curve-hot .curve-g,.curve-hot .curve-odds{font-weight:600;opacity:1}
+.crs-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.crs-chip{display:inline-flex;align-items:baseline;gap:4px;padding:4px 9px;border-radius:999px;background:#eef1f7;font-size:12px;font-variant-numeric:tabular-nums}
+.crs-chip small{opacity:.6;font-size:10.5px}
+.crs-chip.crs-top{background:#dde6ff;font-weight:600}
+.bm-mass{display:flex;gap:16px;margin:0 0 6px}
+.bm-mass div{display:flex;gap:5px;font-size:12px}
+.bm-mass dt{opacity:.6;margin:0}
+.bm-mass dd{margin:0;font-variant-numeric:tabular-nums}
+.bm-note{font-size:11px;opacity:.5;margin:10px 0 0;line-height:1.5}
+.bm-snipe{margin:0 0 12px;padding:9px 11px;border-radius:7px;background:#eef4ff;border:1px solid #9db4ff;font-size:12.5px;line-height:1.6}
+.bm-snipe s{opacity:.55}
+.bm-snipe small{opacity:.7}
