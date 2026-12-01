@@ -224,7 +224,7 @@ def _anchor_reading(a, expected, mode, small, big):
     return "；".join(bits) if bits else "赔率结构无显著锚点"
 
 
-def apply_market_refine(pred, match):
+def apply_market_refine(pred, match, *, audit_only=False):
     """挂到 score_policy.adapt_prediction 末尾的入口。
 
     行为：
@@ -262,6 +262,9 @@ def apply_market_refine(pred, match):
         "backtest_note": ("AI 2-1/1-2/1-1 三类占样本70%，方向命中仅23~37%、"
                           "精确命中<20%，由市场接管后精确命中 6.3%→14.3%"),
     }
+
+    if audit_only:
+        return pred
 
     # ---- 定点狙击：仅替换垃圾桶比分 ----
     if not (ENABLE_SNIPE and is_garbage and view):

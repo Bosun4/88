@@ -147,7 +147,7 @@ var Dashboard = (() => {
     const conflict = a.direction_conflict === true;
     const ref = p.score_refine_audit || {};
     const cnDir = {home:'主胜',draw:'平局',away:'客胜'};
-    const snipe = ref.changed === true ? `<p class="bm-snipe">⚡ <strong>市场接管</strong>：AI 原给 <s>${esc(ref.ai_score)}</s>${p.ai_original_direction ? `（${esc(cnDir[p.ai_original_direction] || '')}）` : ''}，属低置信兜底比分，已替换为市场最看好的 <strong>${esc(ref.final_score)}</strong>${num(ref.market_prob) !== null ? ` · 市场概率 ${esc((ref.market_prob*100).toFixed(1))}%` : ''}${num(ref.ai_score_market_prob) !== null ? ` vs 原比分 ${esc((ref.ai_score_market_prob*100).toFixed(1))}%` : ''}${ref.direction_shift ? '<br><small>方向随市场改写，已降级不推荐</small>' : ''}</p>` : '';
+    const snipe = !p.joint_matrix_audit && ref.changed === true ? `<p class="bm-snipe">⚡ <strong>市场接管</strong>：AI 原给 <s>${esc(ref.ai_score)}</s>${p.ai_original_direction ? `（${esc(cnDir[p.ai_original_direction] || '')}）` : ''}，属低置信兜底比分，已替换为市场最看好的 <strong>${esc(ref.final_score)}</strong>${num(ref.market_prob) !== null ? ` · 市场概率 ${esc((ref.market_prob*100).toFixed(1))}%` : ''}${num(ref.ai_score_market_prob) !== null ? ` vs 原比分 ${esc((ref.ai_score_market_prob*100).toFixed(1))}%` : ''}${ref.direction_shift ? '<br><small>方向随市场改写，已降级不推荐</small>' : ''}</p>` : '';
     return `<section class="evidence-section bookmaker-panel${conflict || ref.direction_shift ? ' bm-conflict' : ''}">
       <h3>庄家定盘读解 <small>${esc(a.policy || '')}</small></h3>
       <p class="bm-reading">${esc(a.reading || '赔率结构无显著锚点')}</p>
@@ -174,9 +174,10 @@ var Dashboard = (() => {
     const probOf = {};
     for (const t of tops) probOf[t.score] = t.prob;
     const maxP = tops.length ? tops[0].prob : 1;
-    // 8x8 太宽，展示 0..4 的核心区
-    const grid = [0,1,2,3,4].map(h => '<tr><th>'+h+'</th>' + [0,1,2,3,4].map(a => {
-      const key = h+'-'+a, pr = probOf[key] || 0;
+    const axes = Array.from({length: 8}, (_, i) => i);
+    const grid = axes.map(h => '<tr><th>'+h+'</th>' + axes.map(a => {
+      const key = h+'-'+a, pr = num(j.matrix?.[h]?.[a]) ?? num(probOf[key]);
+      if (pr === null) return '<td title="未记录">—</td>';
       const lv = pr <= 0 ? 0 : Math.min(4, Math.ceil(pr / maxP * 4));
       const cur = p.predicted_score === key;
       return '<td class="jm-c jm-l'+lv+(cur?' jm-cur':'')+'" title="'+esc(key+' '+(pr*100).toFixed(1)+'%')+'">'
@@ -209,7 +210,7 @@ var Dashboard = (() => {
       + '（不自洽度 '+esc(Number(j.incoherence).toFixed(3))+'）<br><small>'+esc(j.coherence_note||'')+'</small></p>'
       + '<div class="jm-grid">'
       + '<div><span class="column-label">比分概率矩阵 <small>行=主队 列=客队 %</small></span>'
-      + '<table class="jm-table"><tr><th></th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>'+grid+'</table></div>'
+      + '<table class="jm-table"><tr><th></th>'+axes.map(i=>'<th>'+i+'</th>').join('')+'</tr>'+grid+'</table></div>'
       + '<div><span class="column-label">反解后总进球分布</span>'+bars
       + '<dl class="readable-fields bm-mass">'
       + ['home','draw','away'].filter(k=>num(dp[k])!==null).map(k=>'<div><dt>'+esc(cn[k])+'</dt><dd>'+esc((dp[k]*100).toFixed(1))+'%</dd></div>').join('')
@@ -232,7 +233,10 @@ var Dashboard = (() => {
     const candidates = p.top3 || p.top_score_candidates || p.top_scores || [];
     const reason = p.reason || p.ai_native_reason || p.final_ai_analysis || p.contextual_logic || '本轮未提供主线文字分析';
     const blocks = [
-      ['候选比分及理由',candidates],['盘口尾部观察（赔率推导，并非 AI 推荐）',p.all_tail_scores],['锚点审计',p.anchor_audit],['公司交叉审计',p.bookmaker_cross_audit],
+      ['v27 比分选择',p.score_selector_v2_used ? {主比分:p.predicted_score,GPT终审原比分:p.final_referee_score,场景:p.score_selection_context?.match_type} : null],
+      ['球队 DNA 档案',p.elite_frontend?.team_dna_comparison],['赔率风险',p.elite_frontend?.bookmaker_insight],
+      ['比分分布',p.elite_frontend?.score_heatmap?.heatmap?.flat().filter(c=>c.label).map(c=>c.score+' · '+c.label)],
+      ['风险评估',p.elite_frontend?.risk_radar],['候选比分及理由',candidates],['盘口尾部观察（赔率推导，并非 AI 推荐）',p.all_tail_scores],['锚点审计',p.anchor_audit],['公司交叉审计',p.bookmaker_cross_audit],
       ['盘口解读',p.market_interpretation],['盘口与市场来源',scorePolicy ? null : r.global_odds || r.international_odds || r.odds_movement],
       ['报价成本核验',p.market_margin_audit],['盘口风险假设与反证',p.market_risk_audit],
       ['五玩法原始报价',p.market_quotes || {result:p.result_odds}],['报价来源与截止时间',{...(p.market_source || {}),analysis_cutoff:p.analysis_cutoff}],['近期赛况',p.recent_form || r.recent_form],
@@ -264,7 +268,7 @@ var Dashboard = (() => {
         <section class="risk-summary"><span class="column-label">风险比分 <small>独立于评级</small></span><div class="score-chips">${scoreChips(risk) || '<span class="muted">未提供</span>'}</div></section>
         <section class="prose-summary"><span class="column-label">副文提及 <small>不等于推荐</small></span><div class="score-chips">${scoreChips(prose) || '<span class="muted">无额外比分</span>'}</div></section>
       </div>
-      <div class="reason-preview"><span>核心判断</span><p>${esc(statusText(reasonText))}</p></div>
+      <div class="reason-preview"><span>${p.score_refine_audit || p.score_selector_v2_used ? 'GPT 终审依据' : '核心判断'}</span><p>${esc(statusText(reasonText))}</p></div>
       ${renderBookmakerPanel(p)}
       ${renderJointMatrix(p)}
       <div class="match-bottom"><span class="probabilities">${scorePolicy ? '比分情景分析 · 不作概率定价' : probs ? probs.map((v,i)=>`${['主','平','客'][i]} ${v}%`).join('　') : '胜平负概率未提供'}</span><span class="availability">${m.eligible ? '赛前可关注' : m.state === 'stale' ? '保留原判断 · 不作当前推荐' : '仅供分析'}</span></div>
@@ -320,7 +324,7 @@ var Dashboard = (() => {
       const stamp = snapshotTime(data), stale = !Number.isFinite(stamp) || Date.now()-stamp>86400000 || stamp>Date.now()+300000;
       $('snapshot-status').className = 'snapshot-banner'+(stale?' stale':'');
       $('snapshot-status').innerHTML = `<strong>${stale ? '历史快照' : '赛前快照'}</strong><p>${esc(dateTime(stamp))} 更新${stale ? ' · 仅回看原判断，暂无当前推荐' : ' · 北京时间'}</p>`;
-      $('version').textContent = '页面 v25 · 数据：'+(data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
+      $('version').textContent = '页面 v29 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
       $('watchlist').hidden = false;
       $('watchlist').innerHTML = renderWatchlist(filtered);
     }

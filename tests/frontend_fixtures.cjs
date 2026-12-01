@@ -231,3 +231,18 @@ test('score policy shows market costs and falsifiable risk without result probab
   for (const s of ['报价成本核验','理论留存率','7.6923','盘口风险假设与反证','待验证假设','正常风控','反证','比分情景分析']) assert.ok(html.includes(s), s);
   assert.doesNotMatch(html, /主 60%|legacy-direction-hint|<script>/);
 });
+
+test('v29 matrix shows all 64 published cells and preserves GPT attribution', () => {
+  const m = clone(match);
+  m.prediction.joint_matrix_audit = {
+    matrix: Array.from({length:8}, () => Array(8).fill(1/64)),
+    matrix_policy:'joint-matrix-v29', matrix_top_scores:[{score:'0-0',prob:1/64}],
+    incoherence:0.1, markets_used:['正确比分'], matrix_btts_prob:0.4
+  };
+  m.prediction.score_refine_audit = {ai_score:'2-1', final_score:'1-1', changed:true};
+  m.prediction.predicted_score = '1-1';
+  const html = ui.renderMatch(view(m));
+  assert.equal((html.match(/<td class="jm-c /g) || []).length, 64);
+  assert.match(html, /title="7-7 1.6%"/);
+  assert.match(html, /GPT 终审依据/);
+});

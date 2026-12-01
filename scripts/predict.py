@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-v25 GPT-only production boundary, with offline legacy compatibility utilities.
+v27 GPT-only production boundary, with offline legacy compatibility utilities.
 
 run_predictions -> score_policy.build_evidence -> panel.run_panel ->
 score_policy.adapt_prediction -> prematch publication gate.
@@ -9,6 +9,9 @@ AI_RUN_MODE must be panel. Two isolated roles and one referee, no retries.
 Legacy prompt/score helpers below remain for historical regression coverage;
 they are not reachable through the production runner. Mock is engineering
 validation only, never evidence of model quality or real prematch performance.
+
+v26 SCORE_SELECTOR_V2集成: 解决"全是2-1"问题
+新增智能比分选择引擎，基于场景识别（碾压/大球/防守/均势）动态选择比分
 """
 
 from __future__ import annotations
@@ -28,6 +31,60 @@ import ssl
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
+
+# v27新增：导入所有新模块
+try:
+    from .score_selector_v2 import select_final_score_v2, MatchContext
+    SCORE_SELECTOR_V2_ENABLED = True
+except ImportError:
+    try:
+        from score_selector_v2 import select_final_score_v2, MatchContext
+        SCORE_SELECTOR_V2_ENABLED = True
+    except ImportError:
+        SCORE_SELECTOR_V2_ENABLED = False
+        print("  [WARNING] score_selector_v2 未找到，将使用旧的比分选择逻辑")
+
+# v27新增：球队风格DNA
+try:
+    from .team_style_dna import (
+        get_team_dna, analyze_match_dna, calculate_dna_confidence,
+        get_league_dna, TEAM_STYLE_DNA
+    )
+    TEAM_DNA_ENABLED = True
+except ImportError:
+    try:
+        from team_style_dna import (
+            get_team_dna, analyze_match_dna, calculate_dna_confidence,
+            get_league_dna, TEAM_STYLE_DNA
+        )
+        TEAM_DNA_ENABLED = True
+    except ImportError:
+        TEAM_DNA_ENABLED = False
+        print("  [WARNING] team_style_dna 未找到，将不使用球队DNA")
+
+# v27新增：庄家赔率逆向分析
+try:
+    from .bookmaker_reverse import reverse_engineer_odds, apply_bookmaker_adjustment
+    BOOKMAKER_REVERSE_ENABLED = True
+except ImportError:
+    try:
+        from bookmaker_reverse import reverse_engineer_odds, apply_bookmaker_adjustment
+        BOOKMAKER_REVERSE_ENABLED = True
+    except ImportError:
+        BOOKMAKER_REVERSE_ENABLED = False
+        print("  [WARNING] bookmaker_reverse 未找到，将不使用庄家逆向分析")
+
+# v27新增：顶级前端数据生成
+try:
+    from .elite_frontend import enhance_prediction_with_elite_frontend
+    ELITE_FRONTEND_ENABLED = True
+except ImportError:
+    try:
+        from elite_frontend import enhance_prediction_with_elite_frontend
+        ELITE_FRONTEND_ENABLED = True
+    except ImportError:
+        ELITE_FRONTEND_ENABLED = False
+        print("  [WARNING] elite_frontend 未找到，将不生成顶级前端数据")
 
 try:
     from confidence_calibration import get_calibrator, tier_guard as _conf_tier_guard
@@ -3699,7 +3756,7 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
                     _tg = int(_parts[0]) + int(_parts[1])
                     if _tg > _temp_p50:
                         _temp_p50 = _tg
-                except:
+                except (ValueError, IndexError, TypeError):
                     pass
             if _temp_p50 > total_goals:
                 total_goals = _temp_p50
@@ -3912,6 +3969,73 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
         "engine_architecture": ENGINE_ARCHITECTURE,
     }
 
+    # v26新增：应用比分选择引擎v2 (解决"全是2-1"问题)
+    if SCORE_SELECTOR_V2_ENABLED:
+        try:
+            pred = _apply_score_selector_v2(pred, match_obj, ai_r)
+        except Exception as e:
+            warnings = pred.get("validation_warnings", [])
+            if not isinstance(warnings, list):
+                warnings = []
+            warnings.append(f"score_selector_v2_error:{str(e)[:100]}")
+            pred["validation_warnings"] = warnings
+
+    return pred
+
+
+def _apply_score_selector_v2(pred: Dict[str, Any], match_obj: Dict[str, Any], ai_r: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    v26新增：应用智能比分选择引擎v2
+
+    核心改进：
+    - 基于场景识别（碾压/大球/防守/均势）动态选择比分
+    - 不再"最低赔率=最低比分"的保守逻辑
+    - 解决"全是2-1"的根本问题
+    """
+    # 没有选择器能读取的赛事信息时，保留已有的比分。
+    inputs = ("league", "give_ball", "strength_diff", "sp_home", "sp_away", "a4", "a5")
+    if not any(match_obj.get(key) not in (None, "") for key in inputs):
+        return pred
+    direction = pred.get("final_direction", "draw")
+    ai_top3 = pred.get("top3", [])
+
+    # 记录原始比分
+    old_score = pred.get("predicted_score", "")
+
+    # 使用新引擎选择比分
+    new_score, context_info = select_final_score_v2(match_obj, direction, ai_top3)
+
+    # 更新比分
+    pred["predicted_score"] = new_score
+    pred["score_selector_v2_used"] = True
+    pred["score_selection_context"] = context_info
+
+    # 添加审计信息
+    warnings = pred.get("validation_warnings", [])
+    if not isinstance(warnings, list):
+        warnings = []
+    warnings.append(
+        f"score_selector_v2:old={old_score}→new={new_score}|type={context_info['match_type']}|"
+        f"attack={context_info['attack_score']}|goals={context_info['expected_goals']}"
+    )
+    pred["validation_warnings"] = warnings
+
+    # 更新相关字段
+    try:
+        pred["goal_band"] = _score_goal_band(new_score)
+        pred["btts"] = _score_btts(new_score)
+    except:
+        pass
+
+    # 更新top3首位为新比分
+    if isinstance(pred.get("top3"), list) and pred["top3"]:
+        top3 = pred["top3"]
+        if isinstance(top3[0], dict):
+            top3[0]["score"] = new_score
+            top3[0]["logic"] = f"score_selector_v2_{context_info['match_type']}"
+
+    return pred
+
 
 def _analysis_from_phase1(ai_r: Dict[str, Any]) -> Dict[str, Any]:
     phase1 = ai_r.get("phase1_model_outputs", {}) if isinstance(ai_r.get("phase1_model_outputs"), dict) else {}
@@ -4105,7 +4229,7 @@ def run_predictions(raw: Dict[str, Any], use_ai: bool = True):
     ms = [normalize_match(m) for m in raw_ms]
 
     print("\n" + "=" * 92)
-    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | 本地只做协议层 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
+    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | GPT 终审 / v29 联合比分矩阵 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
     print("=" * 92)
 
     try:
@@ -4916,12 +5040,12 @@ _score_total = _BASE_SCORE_TOTAL
 _score_btts = _BASE_SCORE_BTTS
 _score_goal_band = _BASE_SCORE_GOAL_BAND
 
-ENGINE_VERSION = "vMAX 25-GPT-RESEARCH"
+ENGINE_VERSION = "MAX-v29-GPT-RESEARCH"
 ENGINE_ARCHITECTURE = (
     "逐场 GPT 盘口与历史 / GPT 近况与风险独立初审 → GPT 终审；最多三次调用，禁止重试；"
     "保留HHAD让球语义、CRS比分簇、总进球及变化证据和相邻比分审计；"
     "外部事实以实际输入来源为准，证据缺口与推荐闸门独立展示；"
-    "本地不改足球方向/比分，只做Evidence编译、协议校验、推荐风险展示。"
+    "GPT 终审后由 v29 联合矩阵检查兜底比分，记录原比分、方向变化及风险。"
 )
 
 
@@ -4978,7 +5102,7 @@ def build_evidence_packet(match_obj: Dict[str, Any], index: int) -> Dict[str, An
                 a = float(match_obj.get("sp_away") or 0)
                 if h > 0 and d > 0 and a > 0:
                     overround = (1/h + 1/d + 1/a) - 1.0
-            except:
+            except (TypeError, ValueError, ZeroDivisionError):
                 pass
 
         # 3. 注入竞彩超额抽水事实（纯市场事实，不含任何泊松/数理比分锚，避免污染 AI 读盘）
@@ -6492,7 +6616,35 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
             from .score_policy import adapt_prediction
         except ImportError:
             from score_policy import adapt_prediction
-        return adapt_prediction(sys.modules[__name__], ai_r, match_obj)
+        pred = adapt_prediction(sys.modules[__name__], ai_r, match_obj)
+        quotes = pred["market_quotes"]
+        inputs = dict(match_obj)
+        movement = inputs.get("odds_movement")
+        inputs["odds_movement"] = {
+            key: [_f(v) for v in history]
+            for key, history in (movement.items() if isinstance(movement, dict) else ())
+            if key in {"home", "draw", "away"} and isinstance(history, list)
+            and all(_f(v) > 1 for v in history)
+        }
+        for key in ("sp_home", "sp_draw", "sp_away", "strength_diff", "a4", "a5", "a6", "a7"):
+            if key in inputs:
+                inputs[key] = _f(inputs[key])
+        inputs.update({"sp_" + label: price for label, price in quotes["result"].items()})
+        inputs.update({"sp_" + score.replace("-", "_"): price
+                       for score, price in quotes["correct_score"].items()})
+        score = pred["predicted_score"]
+        audit = pred.get("score_refine_audit", {})
+        candidates = pred.get("top3", [])
+        first = next((c for c in candidates if c.get("score") == score), None)
+        if audit.get("changed"):
+            first = {"score": score, "prob": None, "logic": "v29 联合比分矩阵众数"}
+            pred["decision_source"] = "gpt_panel:v29_joint_matrix"
+            pred["goal_band"] = _score_goal_band(score)
+        pred["top3"] = ([first or {"score": score, "prob": None, "logic": "GPT 终审"}] +
+                        [c for c in candidates if c.get("score") != score])[:3]
+        pred["top_score_candidates"] = [(c["score"], None) for c in pred["top3"]]
+        pred["recommendation_grade"] = pred["recommendation_tier"]
+        return _enrich_v27(pred, inputs)
     apply_weak_home_tail_risk_protection(ai_r)
     pred = _BASE_ADAPT_AI_TO_FRONTEND_V2021(ai_r, match_obj)
     if not isinstance(pred, dict):
@@ -6603,6 +6755,88 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
         _apply_bet_recommendation_gate(pred, match_obj)
     except Exception as e:
         pred.setdefault("validation_warnings", []).append(f"bet_recommendation_gate_error:{str(e)[:120]}")
+
+    return _enrich_v27(pred, match_obj)
+
+
+def _enrich_v27(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> Dict[str, Any]:
+    # ============================================================================
+    # v27新增：集成新模块
+    # ============================================================================
+
+    # 1. 球队DNA分析（增强比分匹配度）
+    if TEAM_DNA_ENABLED and not pred.get("is_abstain"):
+        try:
+            home_team = match_obj.get("home_team", "")
+            away_team = match_obj.get("away_team", "")
+            league = match_obj.get("league", "")
+
+            # 获取DNA分析
+            dna_analysis = analyze_match_dna(home_team, away_team, league)
+
+            # 计算比分与DNA的匹配度
+            predicted_score = pred.get("predicted_score", "")
+            dna_confidence = calculate_dna_confidence(home_team, away_team, predicted_score)
+
+            # 保存到预测结果
+            pred["team_dna_analysis"] = {
+                "home_dna": dna_analysis["home_dna"],
+                "away_dna": dna_analysis["away_dna"],
+                "dna_confidence": dna_confidence,
+                "predicted_btts": dna_analysis["predicted_btts"],
+                "style_clash": dna_analysis["style_clash"],
+            }
+
+            # 记录到验证信息
+            pred.setdefault("validation_warnings", []).append(
+                f"dna_analysis:confidence={dna_confidence:.2f}|btts={dna_analysis['predicted_btts']:.2f}"
+            )
+
+        except Exception as e:
+            pred.setdefault("validation_warnings", []).append(f"team_dna_error:{str(e)[:120]}")
+
+    # 2. 庄家赔率逆向分析（风险评估）
+    if BOOKMAKER_REVERSE_ENABLED and not pred.get("is_abstain"):
+        try:
+            # 执行赔率逆向工程
+            bookmaker_analysis = reverse_engineer_odds(match_obj)
+
+            # 应用庄家调整（可能降低信心度或推荐等级）
+            pred = apply_bookmaker_adjustment(pred, bookmaker_analysis)
+            if pred.get("analysis_policy") == "score-first-v29":
+                grade = pred["recommendation_grade"]
+                rec = pred["recommendation"]
+                rec.update(tier=grade, bet_confidence=pred["confidence"])
+                pred["recommendation_tier"] = grade
+                if not _min_tier_ok(grade):
+                    rec["is_recommended"] = False
+                    pred["recommend_gate_pass"] = False
+
+            # 记录庄家分析
+            pred.setdefault("validation_warnings", []).append(
+                f"bookmaker_reverse:risk={bookmaker_analysis['risk_level']}|"
+                f"traps={len(bookmaker_analysis['trap_signals'])}|"
+                f"intent={bookmaker_analysis['bookmaker_intent'].get('primary_direction', 'unknown')}"
+            )
+
+        except Exception as e:
+            pred.setdefault("validation_warnings", []).append(f"bookmaker_reverse_error:{str(e)[:120]}")
+
+    # 3. 顶级前端数据生成（UI增强）
+    if ELITE_FRONTEND_ENABLED and not pred.get("is_abstain"):
+        try:
+            # 生成完整的前端展示数据
+            pred = enhance_prediction_with_elite_frontend(pred, match_obj)
+
+            pred.setdefault("validation_warnings", []).append("elite_frontend:enhanced")
+
+        except Exception as e:
+            pred.setdefault("validation_warnings", []).append(f"elite_frontend_error:{str(e)[:120]}")
+
+    # ============================================================================
+    # 结束v27新增模块
+    # ============================================================================
+
     pred["engine_version"] = ENGINE_VERSION
     pred["engine_architecture"] = ENGINE_ARCHITECTURE
     return pred

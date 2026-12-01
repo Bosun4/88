@@ -19,9 +19,9 @@ B. 不自洽度风控（全新维度，Bootstrap P=98.3% 显著）
 from __future__ import annotations
 
 try:
-    from .joint_score_matrix import solve_matrix, VERSION as MATRIX_VERSION
+    from .joint_score_matrix import solve_matrix, N, VERSION as MATRIX_VERSION
 except ImportError:
-    from joint_score_matrix import solve_matrix, VERSION as MATRIX_VERSION
+    from joint_score_matrix import solve_matrix, N, VERSION as MATRIX_VERSION
 
 VERSION = "joint-refine-v29"
 ENABLE = True
@@ -54,6 +54,7 @@ def _cap(pred, tier, tag, reason):
         rec["risk_tags"].append(tag)
     pred["recommendation"] = rec
     if _ORDER[tier] <= _ORDER[CONFLICT_MAX_TIER]:
+        rec["bet_action"] = "no_bet"
         rec["is_recommended"] = False
         pred["recommend_gate_pass"] = False
         pred.setdefault("recommend_gate_reasons", []).append(reason)
@@ -73,12 +74,15 @@ def apply_joint_refine(pred, match):
         warnings = []; pred["validation_warnings"] = warnings
 
     if not s.get("available"):
+        pred["score_refine_audit"] = {"policy": VERSION, "ai_score": ai, "final_score": ai,
+                                      "changed": False, "reason": "matrix_unavailable"}
         warnings.append(f"joint_matrix_unavailable:{s.get('reason','?')}")
         return pred
 
     incoh = s["incoherence"]
     audit = {
         "policy": VERSION, "matrix_policy": MATRIX_VERSION,
+        "matrix": [[s["P"][h, a] for a in range(N)] for h in range(N)],
         "matrix_top_scores": s["top_scores"],
         "matrix_direction_probs": s["direction_probs"],
         "matrix_total_goals_curve": s["total_goals_curve"],
@@ -101,9 +105,6 @@ def apply_joint_refine(pred, match):
         nd = _dir(new)
         pred["predicted_score"] = new
         pred["predicted_label"] = new
-        pred["final_ai_score"] = new
-        pred["final_referee_score"] = new
-        pred["gpt_score"] = new
         h,a = map(int, new.split("-"))
         pred["expected_total_goals"] = h+a
         pred["btts"] = "yes" if (h and a) else "no"
@@ -114,7 +115,7 @@ def apply_joint_refine(pred, match):
             pred["top_score_candidates"]=[(new,None)]+rest[:5]
         shifted = nd != direction
         pred["score_refine_audit"]={"policy":VERSION,"ai_score":ai,"final_score":new,
-            "changed":True,"market_prob":s["top_scores"][0]["prob"],
+            "changed":new != ai,"market_prob":s["top_scores"][0]["prob"],
             "direction_shift":shifted,"candidates":s["top_scores"][:6]}
         warnings.append(f"joint_score_sniped:{ai}->{new}|prob={s['top_scores'][0]['prob']:.3f}"
                         f"{'|dir_shift' if shifted else ''}")

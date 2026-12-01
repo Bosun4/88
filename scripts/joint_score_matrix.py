@@ -44,7 +44,7 @@ def _odds(v):
         x = float(v)
     except (TypeError, ValueError):
         return None
-    return x if x > 1.01 else None
+    return x if math.isfinite(x) and x > 1.01 else None
 
 
 def power_devig(odds):

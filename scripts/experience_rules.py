@@ -112,11 +112,11 @@ class ExperienceEngine:
 
     def _sf(self, val, d=0.0):
         try: return float(val) if val is not None else d
-        except: return d
+        except (TypeError, ValueError): return d
 
     def _si(self, val, d=0):
         try: return int(val) if val is not None else d
-        except: return d
+        except (TypeError, ValueError): return d
 
     def analyze(self, match_data: dict) -> dict:
         triggered = []
@@ -155,7 +155,7 @@ class ExperienceEngine:
             agf = float(ast.get("avg_goals_for", 1.0))
             hga = float(hs.get("avg_goals_against", 1.1))
             aga = float(ast.get("avg_goals_against", 1.2))
-        except:
+        except (TypeError, ValueError):
             hgf = 1.2; agf = 1.0; hga = 1.1; aga = 1.2
 
         def add(rid, name, cat, w, reason, direction):

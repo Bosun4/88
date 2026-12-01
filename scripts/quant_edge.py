@@ -55,10 +55,12 @@ class ValueBetEngine:
     @staticmethod
     def detect_all(prediction, sp_h, sp_d, sp_a, min_edge=0.05):
         results = []
-        # score_policy 会把 *_pct 显式置 None；.get 默认值对 None 不生效，None/100 会崩溃
+        # score_policy 会把 home_win_pct 等字段显式置 None（无概率口径），
+        # .get 的默认值只对"键不存在"生效，None 会被原样返回导致 None/100 崩溃。
         def _pct(key, default):
+            v = prediction.get(key, default)
             try:
-                v = float(prediction.get(key, default))
+                v = float(v)
             except (TypeError, ValueError):
                 return default / 100.0
             return v / 100.0 if v > 0 else 0.0

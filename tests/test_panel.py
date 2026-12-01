@@ -251,7 +251,9 @@ def test_full_panel_adapter_and_publication_keep_roles(monkeypatch, tmp_path, re
     if referee_ok:
         paths = publish_prediction_outputs(str(tmp_path / 'published'), '2099-09-28', 'panel', {'matches': {'today': output}, 'top4': top4}, datetime.now(timezone.utc))
         saved = json.loads(open(paths['live'], encoding='utf-8').read())
-        assert saved['matches']['today'][0]['prediction']['predicted_score'] == '2-1'
+        published = saved['matches']['today'][0]['prediction']
+        assert published['predicted_score'] == published['joint_matrix_audit']['matrix_top_scores'][0]['score']
+        assert published['final_referee_score'] == published['score_refine_audit']['ai_score'] == '2-1'
 
 
 def test_kickoff_is_rechecked_before_referee(monkeypatch, tmp_path):

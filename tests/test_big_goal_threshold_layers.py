@@ -1,19 +1,9 @@
 # -*- coding: utf-8 -*-
-"""
-大球判据三层一致性回归 (读盘范式 v2.1 / 阈值 1.45->1.70 + 尾部共振)
-
-背景: c023b59 把观察层阈值从 1.45 改成 1.70 并提取常量, 但执行层(_handicap_anchor_facts)
-和提示层(_cross_anchor_questions)漏改, 仍硬编码 1.45 — 而旧的 57 项回归无一覆盖大球注入
-逻辑, 导致"假绿"通过. 本文件专门堵住这个盲区, 锁死三层口径一致:
-
-  观察层 _total_goal_anchor_facts  -> anchor 标签
-  执行层 _handicap_anchor_facts    -> big_goal_injection.triggered + must_audit_scores
-  提示层 _cross_anchor_questions   -> 大球曲线塌缩/尾部共振 提问文案
-
-核心覆盖: slope ∈ (1.45, 1.70] 这个本次校准的"全部价值区间"必须三层都触发大球.
-"""
+"""观察、执行和提示三层应按相同的斜率与尾部阈值判定大球。"""
 import os
 import sys
+
+import pytest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if ROOT not in sys.path:
@@ -53,7 +43,7 @@ def _anchors(m):
     return {o["anchor"] for o in facts.get("observations_for_ai", [])}
 
 
-def test_observation_collapse_at_slope_1_60():
+def test_observation_collapse_at_slope_1_50():
     # slope = 6.0/4.0 = 1.50, 在 (1.45, 1.70] 区间 — 旧阈值会漏, 新阈值必中
     assert "big_goal_curve_collapse" in _anchors(_match(4.0, 6.0))
 
@@ -80,8 +70,7 @@ def _injection(m):
 
 
 def test_exec_injection_triggers_in_calibration_band():
-    """slope=1.50 ∈ (1.45,1.70]: 旧执行层(1.45)会漏注入, 新执行层必须触发.
-    这是堵"假绿"的关键断言 — 175 场校准的全部收益都在这个区间."""
+    """斜率 1.50 时，执行层应包含所有大球候选比分。"""
     inj, must = _injection(_match(4.0, 6.0))
     assert inj is not None and inj.get("triggered") is True
     for sc in BIG_GOAL_PRIMARY:
@@ -118,7 +107,7 @@ def test_prompt_collapse_question_in_band():
     q = _questions(_match(4.0, 6.0))
     assert "大球曲线塌缩确认" in q
     # 文案口径必须是 1.70, 不能再出现写死的 <=1.45 判据口径
-    assert "1.7" in q
+    assert f"<={BIG_GOAL_SLOPE_THRESHOLD}" in q
 
 
 def test_prompt_tail_resonance_question():
@@ -142,3 +131,18 @@ def test_all_three_layers_consistent_in_band():
     inj, _ = _injection(m)
     assert inj is not None and inj.get("triggered") is True   # 执行层
     assert "大球曲线塌缩确认" in _questions(m)                 # 提示层
+
+
+@pytest.mark.parametrize(("a5", "a6", "a7", "anchor", "prompt"), [
+    (6.80, 18, 29, "big_goal_curve_collapse", "大球曲线塌缩确认"),
+    (6.81, 18, 29, "four_goals_single_point_low_caution", "单点诱盘"),
+    (9.00, 11, 29, "big_goal_tail_resonance", "尾部共振"),
+    (9.00, 18, 14, "big_goal_tail_resonance", "尾部共振"),
+    (9.00, 11.01, 14.01, "four_goals_single_point_low_caution", "单点诱盘"),
+])
+def test_threshold_boundaries_across_layers(a5, a6, a7, anchor, prompt):
+    match = _match(4.0, a5, a6, a7)
+    assert anchor in _anchors(match)
+    injection, _ = _injection(match)
+    assert bool(injection and injection["triggered"]) == (anchor != "four_goals_single_point_low_caution")
+    assert prompt in _questions(match)

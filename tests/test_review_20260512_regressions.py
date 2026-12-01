@@ -42,7 +42,7 @@ def test_build_evidence_packet_runtime_function_has_no_prediction_leakage():
     assert packet["identity"]["home_team"] == "塞尔塔"
     assert "prediction" not in packet
     assert "predicted_score" not in packet.get("context_raw_fields", {})
-    assert packet.get("evidence_compiler_version") == 'score-first-v25'
+    assert packet.get("evidence_compiler_version") == 'score-first-v29'
 
 
 def test_predicted_score_and_final_direction_are_closed_by_score():

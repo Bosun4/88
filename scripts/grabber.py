@@ -126,7 +126,7 @@ def process_dataframe(df, league_name, all_matches):
                 "actual_result": actual_result
             }
             all_matches.append(match_dict)
-        except:
+        except Exception:
             continue  # 跳过异常行
 
 
