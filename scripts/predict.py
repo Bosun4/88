@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-v25 GPT-only production boundary, with offline legacy compatibility utilities.
+v27 GPT-only production boundary, with offline legacy compatibility utilities.
 
 run_predictions -> score_policy.build_evidence -> panel.run_panel ->
 score_policy.adapt_prediction -> prematch publication gate.
@@ -4229,7 +4229,7 @@ def run_predictions(raw: Dict[str, Any], use_ai: bool = True):
     ms = [normalize_match(m) for m in raw_ms]
 
     print("\n" + "=" * 92)
-    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | 本地只做协议层 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
+    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | GPT 终审方向 / v27 主比分 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
     print("=" * 92)
 
     try:
@@ -5040,12 +5040,12 @@ _score_total = _BASE_SCORE_TOTAL
 _score_btts = _BASE_SCORE_BTTS
 _score_goal_band = _BASE_SCORE_GOAL_BAND
 
-ENGINE_VERSION = "vMAX 25-GPT-RESEARCH"
+ENGINE_VERSION = "MAX-v27-GPT-RESEARCH"
 ENGINE_ARCHITECTURE = (
     "逐场 GPT 盘口与历史 / GPT 近况与风险独立初审 → GPT 终审；最多三次调用，禁止重试；"
     "保留HHAD让球语义、CRS比分簇、总进球及变化证据和相邻比分审计；"
     "外部事实以实际输入来源为准，证据缺口与推荐闸门独立展示；"
-    "本地不改足球方向/比分，只做Evidence编译、协议校验、推荐风险展示。"
+    "GPT终审核定方向，v27选择主比分并执行球队DNA、赔率风险和前端展示。"
 )
 
 
@@ -6616,7 +6616,34 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
             from .score_policy import adapt_prediction
         except ImportError:
             from score_policy import adapt_prediction
-        return adapt_prediction(sys.modules[__name__], ai_r, match_obj)
+        pred = adapt_prediction(sys.modules[__name__], ai_r, match_obj)
+        quotes = pred["market_quotes"]
+        inputs = dict(match_obj)
+        movement = inputs.get("odds_movement")
+        inputs["odds_movement"] = {
+            key: [_f(v) for v in history]
+            for key, history in (movement.items() if isinstance(movement, dict) else ())
+            if key in {"home", "draw", "away"} and isinstance(history, list)
+            and all(_f(v) > 1 for v in history)
+        }
+        for key in ("sp_home", "sp_draw", "sp_away", "strength_diff", "a4", "a5", "a6", "a7"):
+            if key in inputs:
+                inputs[key] = _f(inputs[key])
+        inputs.update({"sp_" + label: price for label, price in quotes["result"].items()})
+        inputs.update({"sp_" + score.replace("-", "_"): price
+                       for score, price in quotes["correct_score"].items()})
+        # The selector may rewrite the first candidate. Keep the original score explanations.
+        candidates = copy.deepcopy(pred.get("top3", []))
+        pred = _apply_score_selector_v2(pred, inputs, ai_r)
+        score = pred["predicted_score"]
+        pred["predicted_label"] = score
+        pred["top3"] = ([{"score": score, "prob": None, "logic": "v27 场景选择"}] +
+                        [c for c in candidates if c.get("score") != score])[:3]
+        pred["top_score_candidates"] = [(c["score"], None) for c in pred["top3"]]
+        if pred.get("score_selector_v2_used"):
+            pred["decision_source"] = "gpt_panel_direction:v27_score_selector"
+        pred["recommendation_grade"] = pred["recommendation_tier"]
+        return _enrich_v27(pred, inputs)
     apply_weak_home_tail_risk_protection(ai_r)
     pred = _BASE_ADAPT_AI_TO_FRONTEND_V2021(ai_r, match_obj)
     if not isinstance(pred, dict):
@@ -6728,6 +6755,10 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
     except Exception as e:
         pred.setdefault("validation_warnings", []).append(f"bet_recommendation_gate_error:{str(e)[:120]}")
 
+    return _enrich_v27(pred, match_obj)
+
+
+def _enrich_v27(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> Dict[str, Any]:
     # ============================================================================
     # v27新增：集成新模块
     # ============================================================================
@@ -6771,6 +6802,14 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
 
             # 应用庄家调整（可能降低信心度或推荐等级）
             pred = apply_bookmaker_adjustment(pred, bookmaker_analysis)
+            if pred.get("analysis_policy") == "score-first-v27":
+                grade = pred["recommendation_grade"]
+                rec = pred["recommendation"]
+                rec.update(tier=grade, bet_confidence=pred["confidence"])
+                pred["recommendation_tier"] = grade
+                if not _min_tier_ok(grade):
+                    rec["is_recommended"] = False
+                    pred["recommend_gate_pass"] = False
 
             # 记录庄家分析
             pred.setdefault("validation_warnings", []).append(

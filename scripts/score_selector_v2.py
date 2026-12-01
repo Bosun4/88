@@ -81,7 +81,7 @@ class MatchContext:
         score += self.strength_diff * 15
 
         # 赔率贡献
-        if self.sp_home > 0:
+        if self.sp_home > 0 and self.sp_away > 0:
             home_prob = 1 / self.sp_home
             away_prob = 1 / self.sp_away
             prob_diff = (home_prob - away_prob) * 50
