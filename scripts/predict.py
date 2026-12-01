@@ -32,7 +32,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-# v26新增：导入比分选择引擎v2
+# v27新增：导入所有新模块
 try:
     from .score_selector_v2 import select_final_score_v2, MatchContext
     SCORE_SELECTOR_V2_ENABLED = True
@@ -43,6 +43,48 @@ except ImportError:
     except ImportError:
         SCORE_SELECTOR_V2_ENABLED = False
         print("  [WARNING] score_selector_v2 未找到，将使用旧的比分选择逻辑")
+
+# v27新增：球队风格DNA
+try:
+    from .team_style_dna import (
+        get_team_dna, analyze_match_dna, calculate_dna_confidence,
+        get_league_dna, TEAM_STYLE_DNA
+    )
+    TEAM_DNA_ENABLED = True
+except ImportError:
+    try:
+        from team_style_dna import (
+            get_team_dna, analyze_match_dna, calculate_dna_confidence,
+            get_league_dna, TEAM_STYLE_DNA
+        )
+        TEAM_DNA_ENABLED = True
+    except ImportError:
+        TEAM_DNA_ENABLED = False
+        print("  [WARNING] team_style_dna 未找到，将不使用球队DNA")
+
+# v27新增：庄家赔率逆向分析
+try:
+    from .bookmaker_reverse import reverse_engineer_odds, apply_bookmaker_adjustment
+    BOOKMAKER_REVERSE_ENABLED = True
+except ImportError:
+    try:
+        from bookmaker_reverse import reverse_engineer_odds, apply_bookmaker_adjustment
+        BOOKMAKER_REVERSE_ENABLED = True
+    except ImportError:
+        BOOKMAKER_REVERSE_ENABLED = False
+        print("  [WARNING] bookmaker_reverse 未找到，将不使用庄家逆向分析")
+
+# v27新增：顶级前端数据生成
+try:
+    from .elite_frontend import enhance_prediction_with_elite_frontend
+    ELITE_FRONTEND_ENABLED = True
+except ImportError:
+    try:
+        from elite_frontend import enhance_prediction_with_elite_frontend
+        ELITE_FRONTEND_ENABLED = True
+    except ImportError:
+        ELITE_FRONTEND_ENABLED = False
+        print("  [WARNING] elite_frontend 未找到，将不生成顶级前端数据")
 
 try:
     from confidence_calibration import get_calibrator, tier_guard as _conf_tier_guard
@@ -6682,6 +6724,76 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
         _apply_bet_recommendation_gate(pred, match_obj)
     except Exception as e:
         pred.setdefault("validation_warnings", []).append(f"bet_recommendation_gate_error:{str(e)[:120]}")
+
+    # ============================================================================
+    # v27新增：集成新模块
+    # ============================================================================
+
+    # 1. 球队DNA分析（增强比分匹配度）
+    if TEAM_DNA_ENABLED and not pred.get("is_abstain"):
+        try:
+            home_team = match_obj.get("home_team", "")
+            away_team = match_obj.get("away_team", "")
+            league = match_obj.get("league", "")
+
+            # 获取DNA分析
+            dna_analysis = analyze_match_dna(home_team, away_team, league)
+
+            # 计算比分与DNA的匹配度
+            predicted_score = pred.get("predicted_score", "")
+            dna_confidence = calculate_dna_confidence(home_team, away_team, predicted_score)
+
+            # 保存到预测结果
+            pred["team_dna_analysis"] = {
+                "home_dna": dna_analysis["home_dna"],
+                "away_dna": dna_analysis["away_dna"],
+                "dna_confidence": dna_confidence,
+                "predicted_btts": dna_analysis["predicted_btts"],
+                "style_clash": dna_analysis["style_clash"],
+            }
+
+            # 记录到验证信息
+            pred.setdefault("validation_warnings", []).append(
+                f"dna_analysis:confidence={dna_confidence:.2f}|btts={dna_analysis['predicted_btts']:.2f}"
+            )
+
+        except Exception as e:
+            pred.setdefault("validation_warnings", []).append(f"team_dna_error:{str(e)[:120]}")
+
+    # 2. 庄家赔率逆向分析（风险评估）
+    if BOOKMAKER_REVERSE_ENABLED and not pred.get("is_abstain"):
+        try:
+            # 执行赔率逆向工程
+            bookmaker_analysis = reverse_engineer_odds(match_obj)
+
+            # 应用庄家调整（可能降低信心度或推荐等级）
+            pred = apply_bookmaker_adjustment(pred, bookmaker_analysis)
+
+            # 记录庄家分析
+            pred.setdefault("validation_warnings", []).append(
+                f"bookmaker_reverse:risk={bookmaker_analysis['risk_level']}|"
+                f"traps={len(bookmaker_analysis['trap_signals'])}|"
+                f"intent={bookmaker_analysis['bookmaker_intent'].get('primary_direction', 'unknown')}"
+            )
+
+        except Exception as e:
+            pred.setdefault("validation_warnings", []).append(f"bookmaker_reverse_error:{str(e)[:120]}")
+
+    # 3. 顶级前端数据生成（UI增强）
+    if ELITE_FRONTEND_ENABLED and not pred.get("is_abstain"):
+        try:
+            # 生成完整的前端展示数据
+            pred = enhance_prediction_with_elite_frontend(pred, match_obj)
+
+            pred.setdefault("validation_warnings", []).append("elite_frontend:enhanced")
+
+        except Exception as e:
+            pred.setdefault("validation_warnings", []).append(f"elite_frontend_error:{str(e)[:120]}")
+
+    # ============================================================================
+    # 结束v27新增模块
+    # ============================================================================
+
     pred["engine_version"] = ENGINE_VERSION
     pred["engine_architecture"] = ENGINE_ARCHITECTURE
     return pred
