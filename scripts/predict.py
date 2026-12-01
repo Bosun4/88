@@ -3992,7 +3992,10 @@ def _apply_score_selector_v2(pred: Dict[str, Any], match_obj: Dict[str, Any], ai
     - 不再"最低赔率=最低比分"的保守逻辑
     - 解决"全是2-1"的根本问题
     """
-    # 获取AI的方向和top3候选
+    # 没有选择器能读取的赛事信息时，保留已有的比分。
+    inputs = ("league", "give_ball", "strength_diff", "sp_home", "sp_away", "a4", "a5")
+    if not any(match_obj.get(key) not in (None, "") for key in inputs):
+        return pred
     direction = pred.get("final_direction", "draw")
     ai_top3 = pred.get("top3", [])
 
