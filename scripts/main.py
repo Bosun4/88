@@ -108,8 +108,10 @@ def publish_prediction_outputs(data_dir: str, target_date: str, session: str, pa
     rows = payload.get("matches", {}).get("today", [])
     for row in rows:
         enforce_publication_gate(row, now_time)
+    # top4 与 matches.today 共享同一批行对象，上面已逐行 gate 过；
+    # 这里只读已写入的状态，避免二次 enforce 重复改写 published_at 等字段。
     payload["top4"] = [row for row in payload.get("top4", [])
-                       if enforce_publication_gate(row, now_time) == "eligible"]
+                       if (row.get("prediction") or {}).get("prematch_status") == "eligible"]
     payload["published_at"] = now_time.isoformat()
     payload["target_date"] = target_date
     runtime = payload.setdefault("runtime", {})
