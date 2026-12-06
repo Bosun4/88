@@ -69,9 +69,9 @@ def test_panel_output_does_not_restore_probabilities_or_legacy_score_hints(monke
     output, _ = predict.run_predictions({'matches': [market()]})
     pred = output[0]['prediction']
     assert pred['final_referee_score'] == '2-1'
-    assert pred['predicted_score'] == pred['predicted_label'] == pred['joint_matrix_audit']['matrix_top_scores'][0]['score'] == '1-1'
+    assert pred['predicted_score'] == pred['predicted_label'] == pred['joint_matrix_audit']['matrix_top_scores'][0]['score'] == '1-0'
     assert pred['score_refine_audit']['ai_score'] == '2-1' and pred['team_dna_analysis']
-    assert pred['elite_frontend']['recommendation_card']['predicted_score'] == '1-1'
+    assert pred['elite_frontend']['recommendation_card']['predicted_score'] == '1-0'
     assert pred['bookmaker_analysis']['risk_level']
     assert pred['direction_probs'] == {'home': None, 'draw': None, 'away': None}
     assert not pred['probabilities_available']
@@ -99,7 +99,7 @@ def test_score_output_keeps_source_gate(monkeypatch, tmp_path, claim_field):
     assert top == []
 
 
-def test_ordered_summary_preserves_referee_and_publishes_v29_score(monkeypatch, tmp_path):
+def test_ordered_summary_preserves_referee_and_publishes_v30_score(monkeypatch, tmp_path):
     setup_engine(monkeypatch, tmp_path)
     monkeypatch.setattr(predict, 'AI_RUN_MODE', 'panel')
     received = []
@@ -128,11 +128,11 @@ def test_ordered_summary_preserves_referee_and_publishes_v29_score(monkeypatch, 
     pred = output[0]['prediction']
     assert pred['reading_summary'] == summaries['final']
     assert pred['phase1_model_outputs']['market_history']['reading_summary'] == summaries['market_history']
-    assert pred['predicted_score'] == pred['top3'][0]['score'] == '1-1'
+    assert pred['predicted_score'] == pred['top3'][0]['score'] == '1-0'
     assert pred['final_ai_score'] == pred['final_referee_score'] == '1-2'
     assert pred['role_reports']['market_history']['report']['predicted_score'] == '2-1'
     assert pred['gpt_score'] == '1-2'
-    assert pred['final_direction'] == 'draw'
+    assert pred['final_direction'] == 'home'
     assert pred['score_refine_audit']['direction_shift'] and pred['ai_original_direction'] == 'away'
     assert pred['recommendation']['bet_action'] == 'no_bet'
     assert not pred['recommend_gate_pass']
@@ -148,9 +148,9 @@ def test_invalid_or_legacy_summary_is_not_reconstructed(summary):
 
 @pytest.mark.parametrize("ai_score,enabled,priced", [
     ("3-0", True, True), ("2-1", False, True), ("1-2", True, False),
-    ("2-1", True, True),
+    ("1-2", True, True),
 ])
-def test_v29_single_score_authority(monkeypatch, ai_score, enabled, priced):
+def test_v30_single_score_authority(monkeypatch, ai_score, enabled, priced):
     # Use the same import path as the production score policy.
     import importlib
     package = predict.__package__
@@ -169,7 +169,7 @@ def test_v29_single_score_authority(monkeypatch, ai_score, enabled, priced):
         matrix = pred["joint_matrix_audit"]["matrix"]
         assert len(matrix) == 8 and all(len(r) == 8 for r in matrix)
         assert sum(map(sum, matrix)) == pytest.approx(1)
-    if not (priced and enabled and ai_score == "2-1"):
+    if not (priced and enabled and ai_score == "1-2"):
         assert pred["predicted_score"] == ai_score and not audit["changed"]
     else:
         assert audit["direction_shift"] and pred["recommendation"]["tier"] in {"C","D"}

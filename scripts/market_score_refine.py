@@ -147,7 +147,7 @@ def goal_curve(match):
     """a0..a7 幂次去水 → {进球数: 市场概率}。这是庄家对总进球的定价判断。"""
     pairs = [(g, _odds(match.get(f"a{g}"))) for g in range(8)]
     pairs = [(g, o) for g, o in pairs if o]
-    if len(pairs) < MIN_GOAL_QUOTES:
+    if len(pairs) != 8:
         return None
     probs = power_devig([o for _, o in pairs])
     return {g: p for (g, _), p in zip(pairs, probs)}
@@ -203,7 +203,7 @@ def market_anchors(match):
         "small_ball_anchor": small_anchor,
         "big_ball_anchor": big_anchor,
         "reading": _anchor_reading(a, expected, mode, small_anchor, big_anchor),
-        "note": "庄家定价幂次去水；低赔=庄家防赔付=他认为更可能，不等于真实概率。",
+        "note": "报价差异可反映风险定价或正常市场分歧，实际资金流与机构意图仍待验证。",
     }
 
 

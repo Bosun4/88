@@ -252,7 +252,9 @@ def test_full_panel_adapter_and_publication_keep_roles(monkeypatch, tmp_path, re
         paths = publish_prediction_outputs(str(tmp_path / 'published'), '2099-09-28', 'panel', {'matches': {'today': output}, 'top4': top4}, datetime.now(timezone.utc))
         saved = json.loads(open(paths['live'], encoding='utf-8').read())
         published = saved['matches']['today'][0]['prediction']
-        assert published['predicted_score'] == published['joint_matrix_audit']['matrix_top_scores'][0]['score']
+        assert published['predicted_score'] == '2-1'
+        assert published['score_refine_audit']['reason'] == 'insufficient_markets'
+        assert published['score_scenarios']['challenger'] is None
         assert published['final_referee_score'] == published['score_refine_audit']['ai_score'] == '2-1'
 
 

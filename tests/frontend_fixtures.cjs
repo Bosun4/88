@@ -246,3 +246,15 @@ test('v29 matrix shows all 64 published cells and preserves GPT attribution', ()
   assert.match(html, /title="7-7 1.6%"/);
   assert.match(html, /GPT 终审依据/);
 });
+
+test('v30 renders the priced alternative and a common settled denominator safely', () => {
+  const m = clone(match);
+  m.prediction.score_scenarios = {primary:'2-1',selection:'gpt',challenger:{
+    kind:'逆向结果',score:'0-1',quoted_odds:10,trigger:'<script>risk</script>',invalidation:'价格变化'}};
+  const html = ui.renderMatch(view(m));
+  assert.match(html, /赛前比分情景/);
+  assert.match(html, /0-1/);
+  assert.match(html, /&lt;script&gt;risk/);
+  const run = ui.renderRun({runtime:{scenario_review:{samples:3,hits:{primary:1,gpt:0,challenger:1},pending:2,unpaired:0}}}, []);
+  assert.match(run, /同组已结算 3 场/);
+});

@@ -1,21 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-joint_refine.py — 联合反解比分精选 + 不自洽度风控 (v29)
-
-挂在 score_policy.adapt_prediction 末尾。两件事，均有 90 场回测支撑：
-
-A. 比分狙击（精确命中 10.0%->16.7%，Bootstrap P=99.8% 显著 CI=[+2,+11]）
-   AI 的 2-1/1-2/1-1 是证据不足时的兜底比分（占样本 70%，精确 <20%）。
-   这些场次用五玩法联合反解矩阵的众数替换；AI 其它比分不动。
-   比分与方向同步改写，保证无"主胜 0-2"内部矛盾；方向被改写降 C 不推荐。
-
-B. 不自洽度风控（全新维度，Bootstrap P=98.3% 显著）
-   五玩法越自洽(incoherence 低) → AI 方向命中反而越低(32.6% vs 55.8%)。
-   解读：全玩法共识=平庸盘，AI 易被表面一致带偏；有张力=信息多，判断准。
-   据此给 coherence_grade，低自洽场打风险标记、限制推荐等级。
-
-军规：不升推荐等级；非兜底比分不动；全程留痕。ENABLE 开关可停用。
-"""
+"""Select one published score and a separately accountable prematch challenger."""
 from __future__ import annotations
 
 try:
@@ -23,7 +6,7 @@ try:
 except ImportError:
     from joint_score_matrix import solve_matrix, N, VERSION as MATRIX_VERSION
 
-VERSION = "joint-refine-v29"
+VERSION = "joint-refine-v30"
 ENABLE = True
 
 GARBAGE_SCORES = frozenset({"2-1", "1-2", "1-1"})
@@ -60,6 +43,34 @@ def _cap(pred, tier, tag, reason):
         pred.setdefault("recommend_gate_reasons", []).append(reason)
 
 
+def challenger(model, reference, pred):
+    """Compare directly priced opposite-result and 4+ scenarios at the same cutoff."""
+    quoted = model['quoted_scores']
+    if len(model['markets_used']) < 2 or not quoted:
+        return None
+    proposals = {c['score']: c for c in pred.get('risk_score_candidates', [])
+                 if isinstance(c, dict) and isinstance(c.get('score'), str) and c.get('reason')}
+    ranked = []
+    for (home, away), prob in model['P'].items():
+        score = f'{home}-{away}'
+        reverse = _dir(score) != _dir(reference)
+        if score == reference or score not in quoted or not (reverse or home + away >= 4):
+            continue
+        ranked.append((prob, score, reverse))
+    if not ranked:
+        return None
+    best = max(row[0] for row in ranked)
+    # Within the price-supported cluster prefer a reasoned GPT countercase.
+    prob, score, reverse = max((row for row in ranked if row[0] >= 0.8 * best),
+                               key=lambda row: (row[1] in proposals, row[0], row[1]))
+    return {'score': score, 'kind': '逆向结果' if reverse else '四球以上',
+            'quoted_odds': quoted[score], 'matrix_weight': round(prob, 6),
+            'reviewed': score in proposals,
+            'trigger': (proposals.get(score) or {}).get('reason') or
+                       ('跟踪让球方向能否支持逆向结果' if reverse else '跟踪四球以上各档报价是否仍获支持'),
+            'invalidation': '复核新报价后，若该比分跌出同类候选权重首位的八成范围，撤回这一情景。'}
+
+
 def apply_joint_refine(pred, match):
     if not isinstance(pred, dict) or pred.get("is_abstain"):
         return pred
@@ -68,6 +79,9 @@ def apply_joint_refine(pred, match):
     if not ai or "-" not in str(ai):
         return pred
 
+    scenarios = {"policy": VERSION, "gpt": ai, "primary": ai, "challenger": None,
+                 "status": "insufficient_quotes", "cutoff": pred.get("analysis_cutoff")}
+    pred["score_scenarios"] = scenarios
     s = solve_matrix(match)
     warnings = pred.setdefault("validation_warnings", [])
     if not isinstance(warnings, list):
@@ -92,16 +106,25 @@ def apply_joint_refine(pred, match):
         "markets_used": s["markets_used"], "residuals": s["residuals"],
         "incoherence": incoh,
         "coherence_grade": "low" if incoh < LOW_COHERENCE_MAX else "high",
-        "coherence_note": ("玩法高度一致(平庸共识盘)，历史上 AI 方向命中偏低(32.6%)，已降权"
-                           if incoh < LOW_COHERENCE_MAX else
-                           "玩法间有张力(信息丰富)，历史上 AI 方向命中较高(55.8%)"),
-        "backtest": "联合反解狙击兜底比分: 精确 10.0%->16.7% (P=99.8%); 不自洽度风控 P=98.3%",
+        "correct_score_mode": s["correct_score_mode"],
+        "coherence_note": "残差衡量同组报价在有限比分格内的拟合差异。单次报价无法核实资金流。",
+
     }
     pred["joint_matrix_audit"] = audit
 
     # A. 比分狙击
-    if ENABLE and str(ai) in GARBAGE_SCORES:
+    has_depth = len(s["markets_used"]) >= 2 and any(k in s["markets_used"] for k in ("正确比分", "总进球"))
+    if ENABLE and has_depth and str(ai) in GARBAGE_SCORES:
         new = s["top_scores"][0]["score"]
+        alt = challenger(s, new, pred)
+        # A near-modal, directly quoted high-goal or countercase can lead when
+        # the referee supplied a concrete trigger and both score and totals exist.
+        promote = (alt and alt["reviewed"] and "总进球" in s["markets_used"] and
+                   alt["matrix_weight"] >= 0.9 * max(s["P"].values()))
+        if promote:
+            new = alt["score"]
+            scenarios["promoted_candidate"] = alt
+        scenarios["selection"] = "reviewed_challenger" if promote else "matrix_mode"
         nd = _dir(new)
         pred["predicted_score"] = new
         pred["predicted_label"] = new
@@ -115,9 +138,9 @@ def apply_joint_refine(pred, match):
             pred["top_score_candidates"]=[(new,None)]+rest[:5]
         shifted = nd != direction
         pred["score_refine_audit"]={"policy":VERSION,"ai_score":ai,"final_score":new,
-            "changed":new != ai,"market_prob":s["top_scores"][0]["prob"],
+            "changed":new != ai,"market_prob":round(s["P"][h, a], 4),
             "direction_shift":shifted,"candidates":s["top_scores"][:6]}
-        warnings.append(f"joint_score_sniped:{ai}->{new}|prob={s['top_scores'][0]['prob']:.3f}"
+        warnings.append(f"joint_score_sniped:{ai}->{new}|prob={s['P'][h,a]:.3f}"
                         f"{'|dir_shift' if shifted else ''}")
         if shifted:
             cn={"home":"主胜","draw":"平局","away":"客胜"}
@@ -126,13 +149,18 @@ def apply_joint_refine(pred, match):
             _cap(pred, CONFLICT_MAX_TIER, "joint_direction_shift", "joint_direction_shift")
     else:
         pred["score_refine_audit"]={"policy":VERSION,"ai_score":ai,"final_score":ai,
-            "changed":False,"reason":"snipe_disabled" if not ENABLE else "ai_score_trusted"}
+            "changed":False,"reason":"snipe_disabled" if not ENABLE else ("ai_score_trusted" if has_depth else "insufficient_markets")}
         warnings.append(f"joint_score_kept:{ai}")
 
     # B. 不自洽度风控
-    if incoh < LOW_COHERENCE_MAX:
+    if len(s["markets_used"]) >= 2 and incoh < LOW_COHERENCE_MAX:
         _cap(pred, LOW_COH_MAX_TIER, "low_coherence_consensus", "low_coherence_ai_direction_weak")
-        warnings.append(f"low_coherence:{incoh:.3f}<{LOW_COHERENCE_MAX}|ai_dir_hist_32.6%")
+        warnings.append(f"low_coherence:{incoh:.3f}<{LOW_COHERENCE_MAX}")
 
+    scenarios["primary"] = pred["predicted_score"]
+    scenarios["challenger"] = challenger(s, scenarios["primary"], pred) if has_depth else None
+    if scenarios["challenger"]:
+        scenarios["status"] = "paired"
+    scenarios.setdefault("selection", "gpt")
     pred["validation_warnings"]=list(dict.fromkeys(warnings))
     return pred

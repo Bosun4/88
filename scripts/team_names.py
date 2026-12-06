@@ -1,0 +1,20 @@
+"""Verified club aliases shared by collection and regulation-time settlement."""
+TEAM_NAME_MAPPING = {
+    "西汉姆联":"West Ham","布伦特":"Brentford","阿森纳":"Arsenal",
+    "曼城":"Manchester City","利物浦":"Liverpool","曼联":"Manchester United",
+    "切尔西":"Chelsea","热刺":"Tottenham","拉齐奥":"Lazio",
+    "萨索洛":"Sassuolo","皇马":"Real Madrid","巴萨":"Barcelona",
+    "马竞":"Atletico Madrid","拜仁":"Bayern Munich","亚特兰大":"Atalanta",
+    "国际米兰":"Inter Milan","AC米兰":"AC Milan","尤文图斯":"Juventus",
+    "那不勒斯":"Napoli","多特蒙德":"Borussia Dortmund","莱比锡":"RB Leipzig",
+    "巴黎":"Paris Saint Germain","里昂":"Lyon","马赛":"Marseille",
+    "本菲卡":"Benfica","波尔图":"FC Porto","阿贾克斯":"Ajax",
+    "费耶诺德":"Feyenoord","塞维利亚":"Sevilla","比利亚雷亚尔":"Villarreal",
+    "毕尔巴鄂":"Athletic Bilbao","皇家社会":"Real Sociedad",
+    "狼队":"Wolverhampton","纽卡斯尔":"Newcastle","维拉":"Aston Villa",
+    "唐卡斯特":"Doncaster","维尔港":"Port Vale","埃门":"Emmen","坎布尔":"Cambuur",
+    "莱切斯特":"Leicester","伯恩利":"Burnley","富勒姆":"Fulham",
+    "水晶宫":"Crystal Palace","伯恩茅斯":"Bournemouth","布莱顿":"Brighton",
+    "诺丁汉森林":"Nottingham Forest","埃弗顿":"Everton","伊普斯":"Ipswich",
+    "南安普顿":"Southampton","莱斯特城":"Leicester City",
+}

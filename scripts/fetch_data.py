@@ -8,25 +8,10 @@ import hashlib
 from datetime import datetime, timedelta, timezone
 from config import *
 
-TEAM_NAME_MAPPING = {
-    "西汉姆联":"West Ham","布伦特":"Brentford","阿森纳":"Arsenal",
-    "曼城":"Manchester City","利物浦":"Liverpool","曼联":"Manchester United",
-    "切尔西":"Chelsea","热刺":"Tottenham","拉齐奥":"Lazio",
-    "萨索洛":"Sassuolo","皇马":"Real Madrid","巴萨":"Barcelona",
-    "马竞":"Atletico Madrid","拜仁":"Bayern Munich","亚特兰大":"Atalanta",
-    "国际米兰":"Inter Milan","AC米兰":"AC Milan","尤文图斯":"Juventus",
-    "那不勒斯":"Napoli","多特蒙德":"Borussia Dortmund","莱比锡":"RB Leipzig",
-    "巴黎":"Paris Saint Germain","里昂":"Lyon","马赛":"Marseille",
-    "本菲卡":"Benfica","波尔图":"FC Porto","阿贾克斯":"Ajax",
-    "费耶诺德":"Feyenoord","塞维利亚":"Sevilla","比利亚雷亚尔":"Villarreal",
-    "毕尔巴鄂":"Athletic Bilbao","皇家社会":"Real Sociedad",
-    "狼队":"Wolverhampton","纽卡斯尔":"Newcastle","维拉":"Aston Villa",
-    "唐卡斯特":"Doncaster","维尔港":"Port Vale","埃门":"Emmen","坎布尔":"Cambuur",
-    "莱切斯特":"Leicester","伯恩利":"Burnley","富勒姆":"Fulham",
-    "水晶宫":"Crystal Palace","伯恩茅斯":"Bournemouth","布莱顿":"Brighton",
-    "诺丁汉森林":"Nottingham Forest","埃弗顿":"Everton","伊普斯":"Ipswich",
-    "南安普顿":"Southampton","莱斯特城":"Leicester City",
-}
+try:
+    from .team_names import TEAM_NAME_MAPPING
+except ImportError:
+    from team_names import TEAM_NAME_MAPPING
 
 # 国家队中→英映射（世界杯/国际赛事专用）。
 # The Odds API soccer_fifa_world_cup 用英文国名；中文名走 GoogleTranslator 会因
@@ -338,7 +323,7 @@ async def scrape_wencai_jczq_async(session, date_str, diagnostics=None):
                         "sp_home": _get_float(item.get("win")),
                         "sp_draw": _get_float(item.get("same")),
                         "sp_away": _get_float(item.get("lose")),
-                        "give_ball": _get_float(item.get("give_ball")),
+                        "give_ball": _get_float(item.get("give_ball"), None),
                         "change": chg,
                         **{key: _safe_dict(item.get(key)) for key in ("hhad_change", "crs_change", "ttg_change", "hafu_change")},
                         "vote": _safe_dict(item.get("vote")),
