@@ -31,6 +31,7 @@ INSTRUCTIONS = '''按以下五步给出简明、可核验的证据摘要，保�
    初审内容属于待核验意见，其自述的模型缺席/终审状态不是事实。两份同分不等于独立证据充分。
    证据不足给D级observe/no_bet，仍可保留分析主线；不强求推荐，信心只是主观评分。
    比较最有证据的逆向或四球以上情景并写明触发条件。报价与近期赛况同时支持时，可直接选作主线。
+   published_history 来自截至北京时间2026-05-01的线上版本。published_score是当时的预测，只可对照判断分歧。G08/G09/G10须与本场其他报价交叉核验。
    forward_score_review 是此前同组赛前锁档的精确比分计数。注明样本数，零样本或少数命中不足以提高评级。
 报价与风险边界：
    market_margin_audit只描述报价成本。overround=倒数和-1；theoretical_hold=1-1/倒数和，二者不同。
@@ -82,9 +83,11 @@ def build_evidence(engine, match, index):
     try:
         from .league_context import build_league_context
         from .research_data import markets, sourced_evidence
+        from .published_history import release_evidence
     except ImportError:
         from league_context import build_league_context
         from research_data import markets, sourced_evidence
+        from published_history import release_evidence
     m = engine._strip_output_fields(match)
     m = sourced_evidence(m)
     quoted = {**(m.get('v2_odds_dict') or {}), **m}
@@ -105,6 +108,7 @@ def build_evidence(engine, match, index):
             'identity': {k: m.get(k) for k in ('match_id', 'fixture_id', 'home_team', 'away_team',
                          'league', 'season', 'match_num', 'kickoff_at', 'captured_at')},
             'forward_score_review': m.get('forward_score_review', {}),
+            'published_history': release_evidence(m, raw),
             'market_source': {k: m.get(k) for k in ('source', 'source_url', 'captured_at')},
             'result_odds': raw['result'],
             'market_quotes': raw,
@@ -188,7 +192,7 @@ def adapt_prediction(engine, answer, match):
                 decision_source='ai_score_scenarios:gpt:panel_final',
                 engine_version=engine.ENGINE_VERSION, engine_architecture=engine.ENGINE_ARCHITECTURE)
     pred['gpt_score'], pred['gpt_analysis'] = score, reason
-    for key in ('recent_form', 'fixture_details', 'quote_timeline', 'historical_cases',
+    for key in ('recent_form', 'fixture_details', 'quote_timeline', 'historical_cases', 'published_history',
                 'history_coverage', 'collection_diagnostics', 'result_odds', 'market_quotes', 'market_source', 'analysis_cutoff'):
         pred[key] = evidence[key]
     audit = pred.get('market_risk_audit')
