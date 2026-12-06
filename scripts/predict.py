@@ -5040,7 +5040,7 @@ _score_total = _BASE_SCORE_TOTAL
 _score_btts = _BASE_SCORE_BTTS
 _score_goal_band = _BASE_SCORE_GOAL_BAND
 
-ENGINE_VERSION = "MAX-v30-GPT-RESEARCH"
+ENGINE_VERSION = "MAX-v30.1-GPT-RESEARCH"
 ENGINE_ARCHITECTURE = (
     "逐场 GPT 盘口与历史 / GPT 近况与风险独立初审 → GPT 终审；最多三次调用，禁止重试；"
     "保留HHAD让球语义、CRS比分簇、总进球及变化证据和相邻比分审计；"

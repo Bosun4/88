@@ -252,6 +252,11 @@ var Dashboard = (() => {
       ['五玩法原始报价',p.market_quotes || {result:p.result_odds}],['报价来源与截止时间',{...(p.market_source || {}),analysis_cutoff:p.analysis_cutoff}],['近期赛况',p.recent_form || r.recent_form],
       ['伤停与首发来源',p.fixture_details || r.fixture_details],['报价时间线',p.quote_timeline || r.quote_timeline],
       ['历史相似与反向案例',p.historical_cases || r.historical_cases],
+      ['截至 5 月 1 日的线上版本对照',p.published_history ? {
+          历史范围:p.published_history.cutoff,相近报价记录:p.published_history.comparable_count ?? 0,
+          历史报价规则:(p.published_history.observations || []).map(x=>x.rule+' · '+x.market+' @ '+x.odds),
+          当时发布的预测:(p.published_history.cases || []).map(x=>x.day+' '+x.home+' vs '+x.away+' · '+x.published_score)
+        } : null],
       ['历史覆盖与缺口',p.history_coverage || r.history_coverage],['采集诊断',p.collection_diagnostics || r.collection_diagnostics],
       ['资金流分析（仅按来源陈述）',p.money_flow],['战术与节奏',p.tempo_xg_tactical_audit],['赛前因素',p.pre_match_factor_audit],
       ['比分排除与相邻比分比较',p.score_elimination_audit || p.score_cluster_audit],['反向风险',p.upset_evidence],
@@ -337,7 +342,7 @@ var Dashboard = (() => {
       const stamp = snapshotTime(data), stale = !Number.isFinite(stamp) || Date.now()-stamp>86400000 || stamp>Date.now()+300000;
       $('snapshot-status').className = 'snapshot-banner'+(stale?' stale':'');
       $('snapshot-status').innerHTML = `<strong>${stale ? '历史快照' : '赛前快照'}</strong><p>${esc(dateTime(stamp))} 更新${stale ? ' · 仅回看原判断，暂无当前推荐' : ' · 北京时间'}</p>`;
-      $('version').textContent = '页面 v30 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
+      $('version').textContent = '页面 v30.1 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
       $('watchlist').hidden = false;
       $('watchlist').innerHTML = renderWatchlist(filtered);
     }
