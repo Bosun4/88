@@ -48,7 +48,10 @@ var Dashboard = (() => {
     const abstain = p.is_abstain === true || p.final_direction === 'abstain' || !/^\d+[-:]\d+$/.test(String(p.predicted_score || ''));
     const tier = p.recommendation?.tier || p.recommendation_tier || 'unknown';
     const eligible = state === 'fresh' && !abstain && p.recommend_gate_pass === true && p.recommendation?.is_recommended === true && ['S','A','B'].includes(tier) && ['main','small','hedge'].includes(p.recommendation?.bet_action) && (!p.prematch_status || p.prematch_status === 'eligible');
-    return {raw:m,p,index,key:'match-'+index,home:m.home_team || m.home || '主队',away:m.away_team || m.guest || '客队',league:m.league || '未知联赛',tier,kickoff,state,eligible,abstain,today:matchDay === day(now),risks:riskScores(p)};
+    const settled = d.runtime?.scenario_review?.games?.find(g => g.league === m.league &&
+      g.home_team === m.home_team && g.away_team === m.away_team && awareTime(g.kickoff_at) === kickoff &&
+      awareTime(g.observed_at) <= now && g.period === '90min');
+    return {raw:m,p,settled,index,key:'match-'+index,home:m.home_team || m.home || '主队',away:m.away_team || m.guest || '客队',league:m.league || '未知联赛',tier,kickoff,state,eligible,abstain,today:matchDay === day(now),risks:riskScores(p)};
   }
   function models(p) {
     if (p.role_reports && Object.keys(p.role_reports).length) {
@@ -165,15 +168,41 @@ var Dashboard = (() => {
       <p class="muted bm-note">${esc(a.note || '')}</p>
     </section>`;
   }
+  function renderSettlement(g) {
+    if (!g) return '';
+    const verdict = (score, hit) => score ? esc(score) + (hit ? ' 命中' : ' 未命中') : '缺失';
+    const risks = g.risk_scores || [];
+    return `<section class="evidence-section"><h3>赛后复盘 · 90 分钟 ${esc(g.actual_score)}</h3>
+      <p>首次锁档主线 ${verdict(g.primary, g.primary === g.actual_score)} · GPT 原判 ${verdict(g.gpt, g.gpt === g.actual_score)}</p>
+      <p>正式备选 ${verdict(g.challenger, g.challenger === g.actual_score)} · 结构化风险 ${verdict(risks.join('、'), risks.includes(g.actual_score))}</p>
+      <small>赛果核验于 ${esc(dateTime(awareTime(g.observed_at)))} · ${sourceLink(g.source_url)}</small></section>`;
+  }
+
+  function renderDNA(p) {
+    const dna = p.team_dna_analysis;
+    if (!dna) return '';
+    const sides = [['主队', dna.home_dna], ['客队', dna.away_dna]].filter(([,d]) => d);
+    const items = sides.map(([label, d]) => {
+      const legacy = !d.profile_source;
+      const hasTemplate = legacy ? d.playstyle && d.playstyle !== 'unknown' : d.profile_source === 'static_template';
+      const scores = legacy ? d.signature_scores : d.template_scores_home_away;
+      const template = hasTemplate ? '静态模板（' + (legacy ? '该队比分在前' : '主队比分在前') + '） ' + (scores || []).join('、') : '缺球队档案';
+      const counts = Object.entries(d.recent_score_counts || {}).map(([score,n]) => score + ' × ' + n).join('、');
+      const samples = legacy ? '旧版未记录同主客场样本数' : '同主客场近期样本 ' + d.recent_venue_samples + ' 场';
+      return `<p>${esc(label)} · ${esc(template)}<br>${esc(samples)}${counts ? ' · ' + esc(counts) : ''}</p>`;
+    });
+    return `<section class="evidence-section"><h3>球队 DNA · 模板与实绩</h3>${items.join('')}</section>`;
+  }
+
   function renderScenarios(p) {
     const s = p.score_scenarios;
     if (!s || p.is_abstain) return '';
     const c = s.challenger;
     const origin = {gpt:'GPT 终审',matrix_mode:'矩阵首选',reviewed_challenger:'逆向或高球候选升为主线'};
     return `<section class="evidence-section"><h3>赛前比分情景</h3>
-      <p>主线 <strong>${esc(s.primary)}</strong> · ${esc(origin[s.selection] || 'GPT 终审')}</p>
+      <p>主线 <strong>${esc(s.primary)}</strong> · ${esc(origin[s.selection] || 'GPT 终审')}${s.gpt ? ' · GPT 原判 ' + esc(s.gpt) : ''}</p>
       ${c ? `<p>${esc(c.kind)}备选 <strong>${esc(c.score)}</strong> · 体彩比分报价 ${esc(c.quoted_odds)}</p>
-        <p>${esc(c.trigger)}</p><small>${esc(c.invalidation)}</small>` : '<p>可核实报价不足，暂缺备选。</p>'}</section>`;
+        <p>${c.reviewed === true ? '终审风险候选' : c.reviewed === false ? '仅矩阵选出' : '备选依据'} · ${esc(c.trigger)}</p><small>${esc(c.invalidation)}</small>` : '<p>可核实报价不足，暂缺备选。</p>'}</section>`;
   }
   function renderJointMatrix(p) {
     const j = p.joint_matrix_audit;
@@ -244,9 +273,9 @@ var Dashboard = (() => {
     const reason = p.reason || p.ai_native_reason || p.final_ai_analysis || p.contextual_logic || '本轮未提供主线文字分析';
     const blocks = [
       ['v27 比分选择',p.score_selector_v2_used ? {主比分:p.predicted_score,GPT终审原比分:p.final_referee_score,场景:p.score_selection_context?.match_type} : null],
-      ['球队 DNA 档案',p.elite_frontend?.team_dna_comparison],['赔率风险',p.elite_frontend?.bookmaker_insight],
+      ['球队 DNA 档案',p.team_dna_analysis ? null : p.elite_frontend?.team_dna_comparison],['赔率风险',p.elite_frontend?.bookmaker_insight],
       ['比分分布',p.elite_frontend?.score_heatmap?.heatmap?.flat().filter(c=>c.label).map(c=>c.score+' · '+c.label)],
-      ['风险评估',p.elite_frontend?.risk_radar],['候选比分及理由',candidates],['盘口尾部观察（赔率推导，并非 AI 推荐）',p.all_tail_scores],['锚点审计',p.anchor_audit],['公司交叉审计',p.bookmaker_cross_audit],
+      ['风险评估',p.team_dna_analysis && p.elite_frontend?.risk_radar ? {risk_level:p.elite_frontend.risk_radar.risk_level,bookmaker_risk:p.elite_frontend.risk_radar.bookmaker_risk} : p.elite_frontend?.risk_radar],['候选比分及理由',candidates],['盘口尾部观察（赔率推导，并非 AI 推荐）',p.all_tail_scores],['锚点审计',p.anchor_audit],['公司交叉审计',p.bookmaker_cross_audit],
       ['盘口解读',p.market_interpretation],['盘口与市场来源',scorePolicy ? null : r.global_odds || r.international_odds || r.odds_movement],
       ['报价成本核验',p.market_margin_audit],['盘口风险假设与反证',p.market_risk_audit],
       ['五玩法原始报价',p.market_quotes || {result:p.result_odds}],['报价来源与截止时间',{...(p.market_source || {}),analysis_cutoff:p.analysis_cutoff}],['近期赛况',p.recent_form || r.recent_form],
@@ -285,6 +314,8 @@ var Dashboard = (() => {
       </div>
       <div class="reason-preview"><span>${p.score_refine_audit || p.score_selector_v2_used ? 'GPT 终审依据' : '核心判断'}</span><p>${esc(statusText(reasonText))}</p></div>
       ${renderScenarios(p)}
+      ${renderSettlement(m.settled)}
+      ${renderDNA(p)}
       ${renderBookmakerPanel(p)}
       ${renderJointMatrix(p)}
       <div class="match-bottom"><span class="probabilities">${scorePolicy ? '比分情景分析 · 不作概率定价' : probs ? probs.map((v,i)=>`${['主','平','客'][i]} ${v}%`).join('　') : '胜平负概率未提供'}</span><span class="availability">${m.eligible ? '赛前可关注' : m.state === 'stale' ? '保留原判断 · 不作当前推荐' : '仅供分析'}</span></div>
@@ -317,7 +348,13 @@ var Dashboard = (() => {
     const panel = run.run_mode === 'panel';
     const gptRoles = run.provider === 'gpt' && Array.isArray(run.roles);
     const review = d.runtime?.scenario_review;
-    const reviewText = review ? `<p class="pipeline-note">赛前锁档复盘 · 同组已结算 ${esc(review.samples)} 场 · 主线命中 ${esc(review.hits?.primary)} · GPT 原判 ${esc(review.hits?.gpt)} · 备选 ${esc(review.hits?.challenger)} · 待赛果 ${esc(review.pending)} · 缺备选 ${esc(review.unpaired)}</p>` : '';
+    const channel = (key, label) => {
+      const counts = review?.channels?.[key];
+      return counts ? label + ' ' + esc(counts.hits) + '/' + esc(counts.samples) : '';
+    };
+    const channels = [channel('structured_risk','结构化风险覆盖'), channel('reviewed_challenger','终审提出的备选'),
+      channel('matrix_only_challenger','仅矩阵选出的备选')].filter(Boolean).join(' · ');
+    const reviewText = review ? `<p class="pipeline-note">赛前锁档复盘 · 同组已结算 ${esc(review.samples)} 场 · 主线命中 ${esc(review.hits?.primary)} · GPT 原判 ${esc(review.hits?.gpt)} · 备选 ${esc(review.hits?.challenger)} · 待赛果 ${esc(review.pending)} · 缺完整配对 ${esc(review.unpaired)}${channels ? '<br>' + channels : ''}</p>` : '';
     const state = !total ? '等待数据' : good === total ? '分析完成' : good ? '部分完成' : '暂无有效终审';
     const failed = (run.batches || []).filter(b=>!b.ok).length;
     return `<div class="run-heading"><div><span class="eyebrow">ANALYSIS PIPELINE</span><h2>${state} <strong>${esc(good)} / ${esc(total)}</strong></h2></div><p>${esc(run.request_count ?? '—')} 次请求 · ${esc(run.cache_hits ?? 0)} 次缓存${failed ? ` · ${failed} 次请求失败` : ''}</p></div>
@@ -352,6 +389,19 @@ var Dashboard = (() => {
         const response = await fetch('data/predictions.json?t='+Date.now(),{cache:'no-store'});
         if (!response.ok) throw Error('HTTP '+response.status);
         data = await response.json();
+        // The separately published settlement may postdate this immutable prediction.
+        try {
+          const reviewResponse = await fetch('data/forward_review.json', {cache:'no-store'});
+          if (reviewResponse.ok) {
+            const review = await reviewResponse.json();
+            const current = awareTime(data.runtime?.scenario_review?.as_of);
+            const stamp = awareTime(review.as_of);
+            if (review.scope === 'strict_forward' && Array.isArray(review.games) && stamp <= Date.now() &&
+                (!Number.isFinite(current) || stamp > current)) {
+              data.runtime = {...data.runtime, scenario_review:review};
+            }
+          }
+        } catch { /* The saved prediction still carries its original review. */ }
         const selected = $('league').value;
         $('league').innerHTML = '<option value="">全部联赛</option>'+[...new Set(getMatches(data).map(m=>m.league || '未知联赛'))].sort().map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('');
         $('league').value = selected;

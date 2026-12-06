@@ -88,3 +88,47 @@ def test_top4_uses_final_gated_row_even_for_independent_serialization(tmp_path):
     publish_prediction_outputs(str(tmp_path/'data'), '2099-12-07', 'morning', payload, datetime.now(timezone.utc))
     assert len(payload['top4']) == 1
     assert payload['top4'][0]['prediction']['published_at'] == row['prediction']['published_at']
+
+
+def test_structured_scores_and_unpaired_games_use_real_denominators():
+    row = {'league': '意甲', 'home_team': '拉齐奥', 'away_team': '亚特兰大',
+           'kickoff_at': '2026-12-06T14:00:00Z'}
+    lock = {'fixture_key': 'one', 'entry_sha256': 'original', 'strict_forward': True,
+            'locked_at_utc': '2026-12-06T12:00:00Z'}
+    pred = {'predicted_score': '2-1', 'reason': '曾考虑2-2', 'risk_score_candidates': ['1-2'],
+            'score_scenarios': {'policy': scenarios.POLICY, 'gpt': '2-1',
+                                'challenger': {'score': '2-2', 'reviewed': True}}}
+    entry = {**lock, 'prediction_snapshot': {**row, 'prediction': pred}}
+    missing = {**lock, 'fixture_key': 'two', 'prediction_snapshot': {**row, 'away_team': '都灵',
+               'prediction': {**pred, 'score_scenarios': {'policy': scenarios.POLICY, 'gpt': '2-1'}}}}
+    result = {**row, 'actual_score': '2-2', 'period': '90min', 'published_at': '2026-12-06T16:00:00Z',
+              'source_url': 'https://example.org/lazio'}
+    cutoff = datetime.fromisoformat(result['published_at'])
+    review = scenarios.summarize([entry, missing], [result], cutoff)
+    assert (review['settled'], review['pending'], review['unpaired']) == (1, 1, 1)
+    assert review['hits'] == {'primary': 0, 'gpt': 0, 'challenger': 1}
+    assert review['channels']['structured_risk'] == {'hits': 0, 'samples': 1}
+    assert review['channels']['reviewed_challenger'] == {'hits': 1, 'samples': 1}
+    pred['risk_score_candidates'].append({'score': '2-2'})
+    other_result = {**result, 'away_team': '都灵', 'actual_score': '2-1'}
+    review = scenarios.summarize([entry, missing], [result, other_result], cutoff)
+    assert review['channels']['structured_risk'] == {'hits': 1, 'samples': 2}
+    assert review['samples'] == 1 and review['channels']['primary'] == {'hits': 1, 'samples': 2}
+    assert review['high_goals'] == {'samples': 2, 'actual_four_plus': 1, 'primary_four_plus': 0, 'both_four_plus': 0}
+
+
+@pytest.mark.parametrize('status', ['STATUS_SECOND_HALF', 'STATUS_FINAL_AET', 'STATUS_FINAL_PEN', 'STATUS_FULL_TIME'])
+def test_espn_settles_only_a_unique_full_time_home_away_pair(status):
+    from scripts.espn_results import match_result
+    row = {'league': '意甲', 'home_team': '拉齐奥', 'away_team': '亚特兰大', 'kickoff_at_utc': '2026-12-06T14:00:00Z'}
+    stamp = '2026-12-06T16:05:00Z'
+    event = {'id': '123', 'competitions': [{'date': row['kickoff_at_utc'], 'status': {'type': {'name': status, 'completed': True}},
+             'competitors': [{'homeAway': 'away', 'team': {'displayName':'Atalanta'}, 'score':'2'},
+                             {'homeAway': 'home', 'team': {'displayName':'Lazio'}, 'score':'1'}]}]}
+    actual = match_result(row, [event], stamp)
+    if status == 'STATUS_FULL_TIME':
+        assert actual['actual_score'] == '1-2' and actual['period'] == '90min'
+        assert match_result(row, [event, event], stamp) is None
+        assert match_result({**row, 'home_team': '都灵'}, [event], stamp) is None
+    else:
+        assert actual is None

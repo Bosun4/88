@@ -51,7 +51,6 @@ def generate_elite_frontend_data(pred: Dict[str, Any], match_obj: Dict[str, Any]
             "team_dna_comparison": {
                 "home_team": {"name": match_obj.get("home_team"), **dna.get("home_dna", {})},
                 "away_team": {"name": match_obj.get("away_team"), **dna.get("away_dna", {})},
-                "dna_confidence": dna.get("dna_confidence"),
             },
             "bookmaker_insight": {**pred.get("bookmaker_analysis", {}), "status": "hypothesis"},
             "historical_similar": pred.get("historical_cases", {}),
@@ -60,7 +59,6 @@ def generate_elite_frontend_data(pred: Dict[str, Any], match_obj: Dict[str, Any]
             "score_heatmap": {"heatmap": [[cell(h, a) for a in range(4)] for h in range(5)],
                               "top_scores": pred.get("top3", [])},
             "risk_radar": {"risk_level": pred.get("recommendation", {}).get("risk_level"),
-                           "dna_confidence": dna.get("dna_confidence"),
                            "bookmaker_risk": pred.get("bookmaker_analysis", {}).get("risk_level")},
         }
 

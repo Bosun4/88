@@ -1,0 +1,55 @@
+"""Bind ESPN full-time results to a scheduled fixture using league, kickoff and both team names."""
+import requests
+
+from .fixture_identity import kickoff_time, parse_time
+from .team_names import TEAM_NAME_MAPPING
+
+LEAGUES = {"英超":"eng.1", "英冠":"eng.2", "意甲":"ita.1", "西甲":"esp.1", "荷甲":"ned.1",
+           "德甲":"ger.1", "法甲":"fra.1", "葡超":"por.1", "巴甲":"bra.1", "巴西杯":"bra.copa_do_brazil"}
+ALIASES = {**TEAM_NAME_MAPPING, "海伦芬":"Heerenveen","坎布尔":"SC Cambuur","热那亚":"Genoa",
+           "都灵":"Torino","普雷斯顿":"Preston North End","奥萨苏纳":"Osasuna","埃尔切":"Elche",
+           "前进之鹰":"Go Ahead Eagles","特温特":"FC Twente","纽卡斯尔":"Newcastle United",
+           "桑德兰":"Sunderland","拉齐奥":"Lazio","特鲁瓦":"Troyes","沙尔克04":"Schalke 04",
+           "阿马多拉":"Estrela","吉维森特":"Gil Vicente","热刺":"Tottenham Hotspur",
+           "埃沃斯堡":"SV Elversberg","斯图加特":"VfB Stuttgart","乌迪内斯":"Udinese",
+           "格雷米奥":"Grêmio","帕梅拉斯":"Palmeiras","帕尔马":"Parma","尼斯":"Nice",
+           "马竞":"Atlético Madrid","贝蒂斯":"Real Betis"}
+
+
+def fetch_events(league, day):
+    url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{LEAGUES[league]}/scoreboard"
+    response = requests.get(url, params={"dates": day.replace("-", "")}, timeout=10)
+    response.raise_for_status()
+    events = response.json()["events"]
+    if not isinstance(events, list):
+        raise ValueError("Unexpected scoreboard")
+    return events
+
+
+def match_result(row, events, observed_at):
+    kickoff = kickoff_time(row)
+    matches = []
+    if not kickoff:
+        return None
+    for event in events:
+        for competition in event.get("competitions", []):
+            status = competition.get("status", {}).get("type", {})
+            if (parse_time(competition.get("date") or event.get("date")) != kickoff or
+                status.get("completed") is not True or status.get("name") != "STATUS_FULL_TIME"):
+                continue
+            teams = {t.get("homeAway"): t for t in competition.get("competitors", [])}
+            if set(teams) != {"home", "away"}:
+                continue
+            names = {k: teams[k].get("team", {}).get("displayName") for k in teams}
+            if any(names[k] != ALIASES.get(row.get(k+"_team"), row.get(k+"_team")) for k in teams):
+                continue
+            scores = [str(teams[k].get("score")) for k in ("home","away")]
+            event_id = str(event.get("id", ""))
+            if not event_id.isdecimal() or not all(s.isdecimal() for s in scores):
+                continue
+            matches.append({**{k: row[k] for k in ("league", "home_team", "away_team")},
+                            "kickoff_at": kickoff.isoformat(),
+                            "period":"90min", "source":"espn", "espn_id":event_id,
+                            "provider_teams":names, "actual_score":"-".join(scores),
+                            "published_at":observed_at, "source_url":f"https://www.espn.com/soccer/match/_/gameId/{event_id}"})
+    return matches[0] if len(matches) == 1 else None

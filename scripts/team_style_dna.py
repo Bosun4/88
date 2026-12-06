@@ -7,7 +7,18 @@ Team Style DNA Database
 根据历史数据和战术风格，为每支球队建立比分偏好档案
 """
 
-from typing import Dict, List, Tuple, Any
+from collections import Counter
+from datetime import timedelta
+from typing import Dict, Any
+
+try:
+    from .fixture_identity import parse_time
+    from .metrics_ledger import normalize_score
+    from .research_data import valid_url
+except ImportError:
+    from fixture_identity import parse_time
+    from metrics_ledger import normalize_score
+    from research_data import valid_url
 
 # ============================================================================
 # 核心DNA数据库
@@ -354,82 +365,72 @@ def get_team_dna(team_name: str) -> Dict[str, Any]:
         team_name: 球队名称
 
     Returns:
-        球队DNA字典，如果未找到返回默认DNA
+        球队档案及来源标记。缺档时返回空比分列表。
     """
-    # 直接匹配
-    if team_name in TEAM_STYLE_DNA:
-        return TEAM_STYLE_DNA[team_name]
-
-    # 模糊匹配（部分名称）
-    for key in TEAM_STYLE_DNA:
-        if team_name in key or key in team_name:
-            return TEAM_STYLE_DNA[key]
-
-    # 返回默认DNA
-    return {
-        "signature_scores": ["2-1", "1-0", "1-1"],
-        "win_preference": "2-1",
-        "draw_preference": "1-1",
-        "loss_preference": "0-1",
-        "playstyle": "unknown",
-        "goal_range_home": (1, 2),
-        "goal_range_away": (0, 1),
-        "btts_baseline": 0.48,
-        "clean_sheet_rate": 0.35,
-        "big_win_rate": 0.15,
-        "traits": ["未知风格"],
-        "avoid_scores": [],
-    }
+    aliases = {"拜仁": "拜仁慕尼黑", "巴萨": "巴塞罗那", "皇马": "皇家马德里",
+               "马竞": "马德里竞技", "巴黎": "巴黎圣日耳曼", "莱红牛": "莱比锡"}
+    profile = TEAM_STYLE_DNA.get(aliases.get(team_name, team_name))
+    if profile:
+        return {**profile, "profile_source": "static_template"}
+    return {"signature_scores": [], "avoid_scores": [], "playstyle": "unknown",
+            "profile_source": "missing", "traits": [], "btts_baseline": None,
+            "big_win_rate": None, "win_preference": None, "draw_preference": None,
+            "loss_preference": None}
 
 
-def match_dna_score(team_dna: Dict[str, Any], direction: str, is_home: bool) -> str:
-    """
-    根据DNA和方向选择最匹配的比分
-
-    Args:
-        team_dna: 球队DNA
-        direction: 方向（home/draw/away）
-        is_home: 是否主场
-
-    Returns:
-        推荐比分
-    """
-    if direction == "home":
-        return team_dna["win_preference"]
-    elif direction == "draw":
-        return team_dna["draw_preference"]
-    else:
-        return team_dna["loss_preference"]
+def match_dna_score(team_dna, direction, is_home):
+    win = "home" if is_home else "away"
+    field = "draw_preference" if direction == "draw" else "win_preference" if direction == win else "loss_preference"
+    score = team_dna.get(field)
+    return score if is_home or not score else "-".join(reversed(score.split("-")))
 
 
-def calculate_dna_confidence(home_team: str, away_team: str, predicted_score: str) -> float:
-    """
-    计算比分与球队DNA的匹配度
+def profile_match(home_team, away_team, score):
+    """Template scores are stored from the named team's perspective."""
+    result = {}
+    for side, name in (("home", home_team), ("away", away_team)):
+        dna = get_team_dna(name)
+        oriented = score if side == "home" else "-".join(reversed(score.split("-")))
+        result[side] = ("missing" if dna["profile_source"] == "missing" else
+                        "avoid" if oriented in dna["avoid_scores"] else
+                        "signature" if oriented in dna["signature_scores"] else "unlisted")
+    return result
 
-    Args:
-        home_team: 主队名称
-        away_team: 客队名称
-        predicted_score: 预测比分
 
-    Returns:
-        匹配度（0-1）
-    """
-    home_dna = get_team_dna(home_team)
-    away_dna = get_team_dna(away_team)
+def calculate_dna_confidence(home_team, away_team, predicted_score):
+    """Legacy descriptive template index. Missing profiles add no votes."""
+    labels = profile_match(home_team, away_team, predicted_score).values()
+    weights = {"signature": 0.9, "unlisted": 0.5, "avoid": 0.1}
+    observed = [weights[label] for label in labels if label in weights]
+    return sum(observed) / len(observed) if observed else None
 
-    # 检查比分是否在主队的招牌比分中
-    home_match = predicted_score in home_dna["signature_scores"]
 
-    # 检查比分是否在主队的避免比分中
-    home_avoid = predicted_score in home_dna.get("avoid_scores", [])
-
-    # 计算匹配度
-    if home_avoid:
-        return 0.1  # 极低匹配度
-    elif home_match:
-        return 0.9  # 高匹配度
-    else:
-        return 0.5  # 中等匹配度
+def live_dna(team, side, form, score):
+    """Separate the static style from same-venue, observed regulation scores."""
+    template = get_team_dna(team)
+    form = form or {}
+    cutoff = parse_time(form.get('cutoff'))
+    fixtures, conflicts = {}, set()
+    for row in form.get('matches', []):
+        if not isinstance(row, dict) or row.get('venue_side') != side:
+            continue
+        fixture_id = row.get('fixture_id')
+        outcome = normalize_score(row.get('score'))
+        observed = parse_time(row.get('captured_at'))
+        kickoff = parse_time(row.get('kickoff_at'))
+        if (not fixture_id or not outcome or not valid_url(row.get('source_url')) or not row.get('source')
+                or not cutoff or not observed or not kickoff or not kickoff + timedelta(minutes=90) <= observed <= cutoff):
+            continue
+        if fixture_id in fixtures and fixtures[fixture_id] != outcome:
+            conflicts.add(fixture_id)
+        fixtures[fixture_id] = outcome
+    counts = Counter(value for key, value in fixtures.items() if key not in conflicts)
+    signatures = template["signature_scores"]
+    if side == "away":
+        signatures = ["-".join(reversed(s.split("-"))) for s in signatures]
+    return {"profile_source": template["profile_source"], "playstyle": template["playstyle"],
+            "template_scores_home_away": signatures, "recent_venue_samples": sum(counts.values()),
+            "recent_score_counts": counts, "observed_primary_count": counts.get(score, 0) if counts else None}
 
 
 def get_league_dna(league_name: str) -> Dict[str, Any]:
@@ -472,24 +473,16 @@ def analyze_match_dna(home_team: str, away_team: str, league: str) -> Dict[str, 
     away_dna = get_team_dna(away_team)
     league_dna = get_league_dna(league)
 
-    return {
-        "home_dna": home_dna,
-        "away_dna": away_dna,
-        "league_dna": league_dna,
-        "predicted_btts": (home_dna["btts_baseline"] + away_dna["btts_baseline"]) / 2,
-        "predicted_goals": league_dna["avg_goals"],
-        "predicted_total_goals": league_dna["avg_goals"],
-        "big_win_probability": home_dna["big_win_rate"],
-        "zero_zero_probability": league_dna["zero_zero_rate"] *
-                                (1 - home_dna["btts_baseline"]) *
-                                (1 - away_dna["btts_baseline"]),
-        "style_clash": home_dna["playstyle"] != away_dna["playstyle"],
-        "recommendations": {
-            "home_win": home_dna["win_preference"],
-            "draw": home_dna["draw_preference"],
-            "away_win": away_dna["win_preference"][::-1],  # 反转比分
-        }
-    }
+    both = all(d["profile_source"] == "static_template" for d in (home_dna, away_dna))
+    btts = (home_dna["btts_baseline"] + away_dna["btts_baseline"]) / 2 if both else None
+    return {"home_dna": home_dna, "away_dna": away_dna, "league_dna": league_dna,
+            "predicted_btts": btts, "predicted_goals": league_dna["avg_goals"],
+            "predicted_total_goals": league_dna["avg_goals"], "big_win_probability": home_dna["big_win_rate"],
+            "zero_zero_probability": league_dna["zero_zero_rate"] * (1-home_dna["btts_baseline"]) *
+                                     (1-away_dna["btts_baseline"]) if both else None,
+            "style_clash": home_dna["playstyle"] != away_dna["playstyle"] if both else None,
+            "recommendations": {"home_win": home_dna["win_preference"], "draw": home_dna["draw_preference"],
+                                "away_win": match_dna_score(away_dna, "away", False)}}
 
 
 # ============================================================================
@@ -515,6 +508,6 @@ if __name__ == "__main__":
     # 测试比赛DNA分析
     print("\n=== AC米兰 vs 卡利亚里 ===")
     match_analysis = analyze_match_dna("AC米兰", "卡利亚里", "意甲")
-    print(f"预测BTTS: {match_analysis['predicted_btts']:.2f}")
+    print(f"预测BTTS: {match_analysis['predicted_btts']}")
     print(f"推荐比分（主胜）: {match_analysis['recommendations']['home_win']}")
-    print(f"0-0概率: {match_analysis['zero_zero_probability']:.2%}")
+    print(f"0-0概率: {match_analysis['zero_zero_probability']}")

@@ -421,7 +421,7 @@ def main():
         final_output['runtime']['scenario_review'] = review
         for match in raw_data['matches']:
             match['forward_score_review'] = {key: review[key] for key in
-                ('policy', 'scope', 'as_of', 'samples', 'hits', 'pending', 'unpaired')}
+                ('policy', 'scope', 'as_of', 'samples', 'hits', 'settled', 'pending', 'unpaired', 'channels', 'direction_changes', 'high_goals')}
         from research_data import attach_research
         final_output['runtime']['history_coverage'] = attach_research(raw_data['matches'], data_dir)
 
