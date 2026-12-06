@@ -8,6 +8,8 @@ from scripts import auto_actuals, espn_results
 from scripts.team_names import TEAM_NAME_MAPPING
 from scripts.fixture_identity import kickoff_time, match_actual, parse_time
 from scripts.metrics_ledger import normalize_score, score_channels
+from scripts.linked_markets import prior_quotes, compare_quotes, linked_markets
+from scripts.research_data import markets
 from scripts.research_data import ResearchStore, valid_url
 
 POLICY = 'joint-refine-v30'
@@ -29,6 +31,8 @@ def summarize(entries, results, cutoff):
     shifts = dict.fromkeys(('samples', 'gpt_direction_only', 'final_direction_only',
                            'gpt_exact_only', 'final_exact_only'), 0)
     high_goals = dict.fromkeys(('samples', 'actual_four_plus', 'primary_four_plus', 'both_four_plus'), 0)
+    price_history = prior_quotes(entries)
+    tail_review = {}
     games, seen = [], set()
     pending = unpaired = paired_count = 0
     for entry in entries:
@@ -87,17 +91,34 @@ def summarize(entries, results, cutoff):
             shifts['final_direction_only'] += direction(primary) == actual_dir
             shifts['gpt_exact_only'] += gpt == score
             shifts['final_exact_only'] += primary == score
+        quotes = markets(row)
+        cross = linked_markets(quotes, row.get('give_ball'), compare_quotes(row, price_history, locked), locked)
+        total = sum(map(int, score.split('-')))
+        bands = quotes['total_goals']
+        for band, boundary in (('7+', 15), ('0', 9)):
+            if len(bands) != 8:
+                continue
+            low = bands[band] < boundary if band == '7+' else bands[band] <= boundary
+            counts = tail_review.setdefault(band, {}).setdefault('low' if low else 'other',
+                dict.fromkeys(('samples','actual_band','actual_draw','primary_band','risk_band'), 0))
+            def in_band(goals):
+                return goals >= 7 if band == '7+' else goals == 0
+            counts['samples'] += 1
+            counts['actual_band'] += in_band(total)
+            counts['actual_draw'] += actual_dir == 0
+            counts['primary_band'] += bool(primary and in_band(sum(map(int, primary.split('-')))))
+            counts['risk_band'] += any(in_band(sum(map(int, r.split('-')))) for r in risks)
         games.append({
             'fixture_key': key, 'lock_hash': entry['entry_sha256'], 'locked_at': locked.isoformat(),
             'league': row.get('league'), 'home_team': row.get('home_team'), 'away_team': row.get('away_team'),
             'kickoff_at': kickoff.isoformat(), **scores, 'paired': paired,
             'reviewed': alt.get('reviewed'), 'risk_scores': risks, 'outcomes': outcomes,
             'actual_score': score, 'period': '90min', 'observed_at': actual['published_at'],
-            'source_url': actual['source_url'],
+            'source_url': actual['source_url'], 'linked_markets': cross,
         })
     return {'policy': POLICY, 'scope': 'strict_forward', 'as_of': cutoff.isoformat(),
             'samples': paired_count, 'hits': hits, 'settled': len(games), 'pending': pending,
-            'unpaired': unpaired, 'channels': channels, 'direction_changes': shifts, 'high_goals': high_goals, 'games': games}
+            'unpaired': unpaired, 'channels': channels, 'direction_changes': shifts, 'high_goals': high_goals, 'tail_review': tail_review, 'games': games}
 
 
 def collect(data_dir):

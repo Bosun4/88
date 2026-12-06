@@ -17,6 +17,7 @@ INSTRUCTIONS = '''按以下五步给出简明、可核验的证据摘要，保�
    情报片段须核对来源、时间、样本数和语境；“落后时全败”等小样本描述不是必败定律，也不证明本场会落后。
 2. goal_band：先根据实际球队统计、阵容、休息/旅行建立节奏与进球区间，再选择区间内比分。
    样本不足不填造xG或实力差。审查总进球0至7+整条报价曲线、相邻档差异与高球尾部，不能只取最低赔一档。
+   用linked_markets的同源同联赛样本数、中位数和低于等于本场的次数解释7+与零球价格。observed_groups 按7+低于15、零球不高于9与其余盘分组，用有赛果的分母比较实际命中、平局、四球以上次数。7+涵盖多种比分及方向，两侧镜像和高比分平局须各自核验。0球与0-0是同一事件，比较1-1、2-2及让球结算，避免重复计票。检查各队同主客场真实比分和跨赛事下一场的对手与间隔，赛程紧密只能支持待证轮换假设。
    进球区间是待交叉核验的情景，不是固定上限；没有球队事实时说明只剩报价支持。
 3. market_alignment：用原始胜平负、正确比分、让球胜平负、总进球、半全场逐项核验情景，记录最强吻合和最大冲突。
    检查同总球不同比分、同净胜球相邻比分、主客镜像；最低比分赔率不能直接成为主线。
@@ -83,10 +84,14 @@ def build_evidence(engine, match, index):
     try:
         from .league_context import build_league_context
         from .research_data import markets, sourced_evidence
+        from .linked_markets import linked_markets
+        from .fixture_identity import parse_time
         from .published_history import release_evidence
     except ImportError:
         from league_context import build_league_context
         from research_data import markets, sourced_evidence
+        from linked_markets import linked_markets
+        from fixture_identity import parse_time
         from published_history import release_evidence
     m = engine._strip_output_fields(match)
     m = sourced_evidence(m)
@@ -116,12 +121,14 @@ def build_evidence(engine, match, index):
             'half_full_time_odds': half_full,
             'handicap': {'home_goal_adjustment': m.get('give_ball'), 'odds': handicap,
                          'settlement': '主队90分钟进球+让球值与客队进球比较；不是亚洲走盘规则。'},
+            'linked_markets': linked_markets(raw, m.get('give_ball'), m.get('league_quote_comparison'), parse_time(m['analysis_cutoff'])),
             'market_margin_audit': audit,
             'market_movements': {label: copy.deepcopy(m.get(key, {})) for label, key in
                                  [('correct_score', 'crs_change'), ('total_goals', 'ttg_change'),
                                   ('handicap', 'hhad_change'), ('half_full_time', 'hafu_change')]},
             'movement_limits': '变化码仅是供应商方向标记，缺少报价时间序列，不证明资金流或诱盘。',
             'league_context': build_league_context(m),
+            'next_schedule': copy.deepcopy(m.get('next_schedule', {})),
             'recent_form': copy.deepcopy(m.get('recent_form', {})),
             'fixture_details': copy.deepcopy(m.get('fixture_details', {})),
             'quote_timeline': copy.deepcopy(m.get('quote_timeline', {})),
@@ -192,8 +199,8 @@ def adapt_prediction(engine, answer, match):
                 decision_source='ai_score_scenarios:gpt:panel_final',
                 engine_version=engine.ENGINE_VERSION, engine_architecture=engine.ENGINE_ARCHITECTURE)
     pred['gpt_score'], pred['gpt_analysis'] = score, reason
-    for key in ('recent_form', 'fixture_details', 'quote_timeline', 'historical_cases', 'published_history',
-                'history_coverage', 'collection_diagnostics', 'result_odds', 'market_quotes', 'market_source', 'analysis_cutoff'):
+    for key in ('recent_form', 'next_schedule', 'fixture_details', 'quote_timeline', 'historical_cases', 'published_history',
+                'history_coverage', 'collection_diagnostics', 'result_odds', 'linked_markets', 'market_quotes', 'market_source', 'analysis_cutoff'):
         pred[key] = evidence[key]
     audit = pred.get('market_risk_audit')
     if not isinstance(audit, dict):

@@ -107,7 +107,10 @@ def _schedule_context(team, snapshot, rotation, match, side):
         seen.add(identifier)
         status = (fixture.get("status") or {}).get("short")
         info = {"fixture_id": identifier, "kickoff_at": when.isoformat(),
-                "league_id": (row.get("league") or {}).get("id"), "status": status}
+                "league_id": (row.get("league") or {}).get("id"), "status": status,
+                "competition": (row.get("league") or {}).get("name"),
+                "opponent": next((t.get("name") for t in (teams.get("home"), teams.get("away"))
+                                  if isinstance(t, dict) and t.get("id") != team_id), None)}
         if when < min(kickoff, captured) and status in ("FT", "AET", "PEN"):
             before.append((when, info))
         elif when > kickoff and status == "NS":

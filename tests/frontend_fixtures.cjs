@@ -270,3 +270,15 @@ test('settlement attributes each score to its first lock and labels legacy DNA',
     assert.ok(html.includes(label), label);
   }
 });
+
+test('a low 7+ price shows conditional scores separately from exact risk predictions', () => {
+  const m = clone(match);
+  m.prediction.linked_markets = {watch_bands:['7+'],seven_plus_paths:[
+    {score:'4-3', result:'home', handicap:'home_cover', score_odds:null},
+    {score:'2-5', result:'away', handicap:'away_cover', score_odds:55}
+  ]};
+  const html = ui.renderMatch(view(m));
+  assert.match(html, /4-3 · 主胜 · 让胜 · 比分报价 未取得/);
+  assert.match(html, /2-5 · 客胜 · 让负 · 比分报价 55/);
+  assert.ok(!view(m).risks.some(v=>v.score==='4-3' || v.score==='2-5'));
+});

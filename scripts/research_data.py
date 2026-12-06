@@ -300,6 +300,7 @@ def recent_form(fixtures, team_id, cutoff, provenance, target_kickoff=None):
         opponent = 'away' if side == 'home' else 'home'
         key = str(f['id'])
         record = {'fixture_id': f['id'], 'kickoff_at': when.isoformat(), 'venue_side': side,
+                               'competition': (raw.get('league') or {}).get('name'),
                                'opponent': teams.get(opponent), 'score': f"{score['home']}-{score['away']}",
                                'goals_for': score[side], 'goals_against': score[opponent],
                                'red_cards': raw.get('red_cards'), **provenance}
@@ -362,6 +363,10 @@ def sourced_evidence(match):
                         for v in form.get('matches', []))):
             forms[side] = form
     row['recent_form'] = forms
+    row['next_schedule'] = {side: item for side, item in (row.get('next_schedule') or {}).items()
+                            if side in ('home', 'away') and verified(item) and kickoff and
+                            parse_time(item.get('kickoff_at')) and parse_time(item['kickoff_at']) > kickoff
+                            and item.get('opponent')}
     details = row.get('fixture_details') or {}
     row['fixture_details'] = {k: v for k, v in details.items()
                               if k in ('injuries', 'lineups') and verified(v)}

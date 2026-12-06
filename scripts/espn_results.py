@@ -13,7 +13,15 @@ ALIASES = {**TEAM_NAME_MAPPING, "海伦芬":"Heerenveen","坎布尔":"SC Cambuur
            "阿马多拉":"Estrela","吉维森特":"Gil Vicente","热刺":"Tottenham Hotspur",
            "埃沃斯堡":"SV Elversberg","斯图加特":"VfB Stuttgart","乌迪内斯":"Udinese",
            "格雷米奥":"Grêmio","帕梅拉斯":"Palmeiras","帕尔马":"Parma","尼斯":"Nice",
-           "马竞":"Atlético Madrid","贝蒂斯":"Real Betis"}
+           "马竞":"Atlético Madrid","贝蒂斯":"Real Betis",
+           "罗马":"AS Roma", "国际米兰":"Internazionale", "塞尔塔":"Celta Vigo", "桑坦德":"Racing Santander",
+           "威尼斯":"Venezia", "佛罗伦萨":"Fiorentina", "赫塔费":"Getafe", "马拉加":"Málaga",
+           "弗洛西诺":"Frosinone", "科莫":"Como", "勒沃库森":"Bayer Leverkusen", "莱红牛":"RB Leipzig",
+           "比利亚雷":"Villarreal", "莱万特":"Levante", "拉科":"Deportivo", "帕德博恩":"SC Paderborn 07",
+           "霍芬海姆":"TSG Hoffenheim", "莱切":"Lecce", "巴伦西亚":"Valencia", "不来梅":"Werder Bremen",
+           "西班牙人":"Espanyol", "阿拉维斯":"Alavés", "法兰克福":"Eintracht Frankfurt", "毕尔巴鄂":"Athletic Club",
+           "伯恩茅斯":"AFC Bournemouth", "卡利亚里":"Cagliari", "蒙扎":"Monza", "美因茨":"Mainz", "奥格斯堡":"FC Augsburg",
+           "科隆":"FC Cologne", "柏林联合":"1. FC Union Berlin", "汉堡":"Hamburg SV", "弗赖堡":"SC Freiburg"}
 
 
 def fetch_events(league, day):

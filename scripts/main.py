@@ -10,6 +10,7 @@ import asyncio
 import time
 import math
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 # ============================================================
 # 自动安装依赖
@@ -421,7 +422,17 @@ def main():
         final_output['runtime']['scenario_review'] = review
         for match in raw_data['matches']:
             match['forward_score_review'] = {key: review[key] for key in
-                ('policy', 'scope', 'as_of', 'samples', 'hits', 'settled', 'pending', 'unpaired', 'channels', 'direction_changes', 'high_goals')}
+                ('policy', 'scope', 'as_of', 'samples', 'hits', 'settled', 'pending', 'unpaired', 'channels', 'direction_changes', 'high_goals', 'tail_review')}
+        from scripts.espn_context import fill_missing_context
+        from scripts.linked_markets import prior_quotes, compare_quotes, observed_results
+        from forward_ledger.ledger import read_verified_entries
+        fill_missing_context(raw_data['matches'])
+        history = prior_quotes(read_verified_entries(Path(data_dir) / 'forward_ledger.jsonl'))
+        backfill = Path(repo_dir) / 'reports' / 'market-comparison-2026-12-06.json'
+        observations = observed_results(json.loads(backfill.read_text(encoding='utf8')) + review['games'])
+        cutoff = datetime.now(timezone.utc)
+        for match in raw_data['matches']:
+            match['league_quote_comparison'] = compare_quotes(match, history, cutoff, observations)
         from research_data import attach_research
         final_output['runtime']['history_coverage'] = attach_research(raw_data['matches'], data_dir)
 
