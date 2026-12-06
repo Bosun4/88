@@ -175,7 +175,7 @@ def test_team_dna_analysis():
     print(f"  招牌比分: {result['away_dna']['signature_scores']}")
 
     print(f"\n对决预测:")
-    print(f"  预期BTTS: {result['predicted_btts']:.1%}")
+    assert result["predicted_btts"] is None
     print(f"  预期总进球: {result['predicted_total_goals']:.1f}")
     print(f"  风格优势: {result['style_clash']}")
 
@@ -369,3 +369,17 @@ def run_all_tests():
 if __name__ == "__main__":
     success = run_all_tests()
     sys.exit(0 if success else 1)
+
+
+def test_live_dna_requires_sourced_venue_results_and_orients_away_templates():
+    from team_style_dna import live_dna, profile_match
+    assert calculate_dna_confidence("拉齐奥", "无档案", "2-1") is None
+    assert profile_match("拉齐奥", "亚特兰大", "2-3") == {"home": "missing", "away": "signature"}
+    row = {"fixture_id": 1, "score":"2-2", "source": "api_football", "source_url":"https://example.org/fixture",
+           "kickoff_at":"2026-11-29T10:00:00Z", "captured_at":"2026-11-30T12:00:00Z", "venue_side":"away"}
+    form = {"cutoff":"2026-12-06T12:00:00Z", "matches":[row, row, {**row, "fixture_id":2, "source_url":""},
+            {**row, "fixture_id":3, "venue_side":"home"}, {**row, "fixture_id":4, "captured_at":"2026-12-07T00:00:00Z"}]}
+    dna = live_dna("亚特兰大","away",form,"2-2")
+    assert dna["recent_score_counts"] == {"2-2":1}
+    assert "2-3" in dna["template_scores_home_away"] and dna["observed_primary_count"] == 1
+    assert live_dna("拉齐奥","home",None,"2-1")["observed_primary_count"] is None

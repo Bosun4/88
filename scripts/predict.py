@@ -47,14 +47,14 @@ except ImportError:
 # v27新增：球队风格DNA
 try:
     from .team_style_dna import (
-        get_team_dna, analyze_match_dna, calculate_dna_confidence,
+        get_team_dna, analyze_match_dna, calculate_dna_confidence, live_dna,
         get_league_dna, TEAM_STYLE_DNA
     )
     TEAM_DNA_ENABLED = True
 except ImportError:
     try:
         from team_style_dna import (
-            get_team_dna, analyze_match_dna, calculate_dna_confidence,
+            get_team_dna, analyze_match_dna, calculate_dna_confidence, live_dna,
             get_league_dna, TEAM_STYLE_DNA
         )
         TEAM_DNA_ENABLED = True
@@ -6764,34 +6764,16 @@ def _enrich_v27(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> Dict[str, An
     # v27新增：集成新模块
     # ============================================================================
 
-    # 1. 球队DNA分析（增强比分匹配度）
+    # 1. 标注静态球队档案和有来源的同主客场比分样本。
     if TEAM_DNA_ENABLED and not pred.get("is_abstain"):
         try:
-            home_team = match_obj.get("home_team", "")
-            away_team = match_obj.get("away_team", "")
-            league = match_obj.get("league", "")
-
-            # 获取DNA分析
-            dna_analysis = analyze_match_dna(home_team, away_team, league)
-
-            # 计算比分与DNA的匹配度
-            predicted_score = pred.get("predicted_score", "")
-            dna_confidence = calculate_dna_confidence(home_team, away_team, predicted_score)
-
-            # 保存到预测结果
+            forms = pred.get("recent_form") or {}
             pred["team_dna_analysis"] = {
-                "home_dna": dna_analysis["home_dna"],
-                "away_dna": dna_analysis["away_dna"],
-                "dna_confidence": dna_confidence,
-                "predicted_btts": dna_analysis["predicted_btts"],
-                "style_clash": dna_analysis["style_clash"],
+                side + "_dna": live_dna(match_obj.get(side + "_team", ""), side, forms.get(side),
+                                       pred.get("predicted_score"))
+                for side in ("home", "away")
             }
-
-            # 记录到验证信息
-            pred.setdefault("validation_warnings", []).append(
-                f"dna_analysis:confidence={dna_confidence:.2f}|btts={dna_analysis['predicted_btts']:.2f}"
-            )
-
+            pred["team_dna_analysis"]["dna_confidence"] = None
         except Exception as e:
             pred.setdefault("validation_warnings", []).append(f"team_dna_error:{str(e)[:120]}")
 

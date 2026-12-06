@@ -4,13 +4,18 @@ import json
 from pathlib import Path
 
 from forward_ledger.ledger import read_verified_entries
-from scripts import auto_actuals
+from scripts import auto_actuals, espn_results
 from scripts.team_names import TEAM_NAME_MAPPING
 from scripts.fixture_identity import kickoff_time, match_actual, parse_time
-from scripts.metrics_ledger import normalize_score
+from scripts.metrics_ledger import normalize_score, score_channels
 from scripts.research_data import ResearchStore, valid_url
 
 POLICY = 'joint-refine-v30'
+
+
+def direction(score):
+    home, away = map(int, score.split('-'))
+    return (home > away) - (home < away)
 
 
 def summarize(entries, results, cutoff):
@@ -18,39 +23,81 @@ def summarize(entries, results, cutoff):
              and (observed := parse_time(r.get('published_at'))) and observed <= cutoff
              and normalize_score(r.get('actual_score'))]
     hits = dict.fromkeys(('primary', 'gpt', 'challenger'), 0)
-    games, pending, unpaired = [], 0, 0
-    seen = set()
+    channels = {name: {'samples': 0, 'hits': 0} for name in
+                ('primary', 'gpt', 'direction', 'gpt_direction', 'structured_risk',
+                 'reviewed_challenger', 'matrix_only_challenger')}
+    shifts = dict.fromkeys(('samples', 'gpt_direction_only', 'final_direction_only',
+                           'gpt_exact_only', 'final_exact_only'), 0)
+    high_goals = dict.fromkeys(('samples', 'actual_four_plus', 'primary_four_plus', 'both_four_plus'), 0)
+    games, seen = [], set()
+    pending = unpaired = paired_count = 0
     for entry in entries:
         key = entry.get('fixture_key')
-        if not key or key in seen or not entry.get('strict_forward'):
+        row = entry.get('prediction_snapshot') or {}
+        kickoff = kickoff_time(row)
+        locked = parse_time(entry.get('locked_at_utc'))
+        if (not key or key in seen or not entry.get('strict_forward') or not kickoff or
+                not locked or locked >= kickoff or locked > cutoff):
             continue
         seen.add(key)
-        row = entry.get('prediction_snapshot') or {}
         pred = row.get('prediction') or {}
         case = pred.get('score_scenarios') or {}
         if case.get('policy') != POLICY or pred.get('is_abstain'):
             continue
-        scores = {'primary': normalize_score(pred.get('predicted_score')),
-                  'gpt': normalize_score(case.get('gpt')),
-                  'challenger': normalize_score((case.get('challenger') or {}).get('score'))}
-        if not all(scores.values()):
-            unpaired += 1
-            continue
-        kickoff = kickoff_time(row)
-        actual = match_actual(row, [r for r in known if kickoff and
+        primary, risks = score_channels(pred)
+        gpt = normalize_score(case.get('gpt'))
+        alt = case.get('challenger') or {}
+        challenger = normalize_score(alt.get('score'))
+        paired = bool(primary and gpt and challenger)
+        unpaired += int(not paired)
+        actual = match_actual(row, [r for r in known if
                               parse_time(r['published_at']) >= kickoff + timedelta(minutes=90)])
         if not actual:
             pending += 1
             continue
         score = normalize_score(actual['actual_score'])
-        for name, value in scores.items():
-            hits[name] += (value == score)
-        games.append({'fixture_key': key, 'lock_hash': entry['entry_sha256'],
-                      **scores, 'actual_score': score, 'observed_at': actual['published_at'],
-                      'source_url': actual['source_url']})
+        actual_dir = direction(score)
+        scores = {'primary': primary, 'gpt': gpt, 'challenger': challenger}
+        if paired:
+            paired_count += 1
+            for name, value in scores.items():
+                hits[name] += value == score
+        outcomes = {}
+        if primary:
+            outcomes.update(primary=primary == score, direction=direction(primary) == actual_dir)
+            actual_high = sum(map(int, score.split('-'))) >= 4
+            primary_high = sum(map(int, primary.split('-'))) >= 4
+            high_goals['samples'] += 1
+            high_goals['actual_four_plus'] += actual_high
+            high_goals['primary_four_plus'] += primary_high
+            high_goals['both_four_plus'] += actual_high and primary_high
+        if gpt:
+            outcomes.update(gpt=gpt == score, gpt_direction=direction(gpt) == actual_dir)
+        if risks:
+            outcomes['structured_risk'] = score in risks
+        if challenger and isinstance(alt.get('reviewed'), bool):
+            kind = 'reviewed_challenger' if alt['reviewed'] else 'matrix_only_challenger'
+            outcomes[kind] = challenger == score
+        for name, hit in outcomes.items():
+            channels[name]['samples'] += 1
+            channels[name]['hits'] += hit
+        if primary and gpt and direction(gpt) != direction(primary):
+            shifts['samples'] += 1
+            shifts['gpt_direction_only'] += direction(gpt) == actual_dir
+            shifts['final_direction_only'] += direction(primary) == actual_dir
+            shifts['gpt_exact_only'] += gpt == score
+            shifts['final_exact_only'] += primary == score
+        games.append({
+            'fixture_key': key, 'lock_hash': entry['entry_sha256'], 'locked_at': locked.isoformat(),
+            'league': row.get('league'), 'home_team': row.get('home_team'), 'away_team': row.get('away_team'),
+            'kickoff_at': kickoff.isoformat(), **scores, 'paired': paired,
+            'reviewed': alt.get('reviewed'), 'risk_scores': risks, 'outcomes': outcomes,
+            'actual_score': score, 'period': '90min', 'observed_at': actual['published_at'],
+            'source_url': actual['source_url'],
+        })
     return {'policy': POLICY, 'scope': 'strict_forward', 'as_of': cutoff.isoformat(),
-            'samples': len(games), 'hits': hits, 'pending': pending, 'unpaired': unpaired,
-            'games': games}
+            'samples': paired_count, 'hits': hits, 'settled': len(games), 'pending': pending,
+            'unpaired': unpaired, 'channels': channels, 'direction_changes': shifts, 'high_goals': high_goals, 'games': games}
 
 
 def collect(data_dir):
@@ -59,8 +106,15 @@ def collect(data_dir):
     entries = read_verified_entries(root / 'forward_ledger.jsonl')
     previous = root / 'predictions.json'
     old = json.loads(previous.read_text(encoding='utf8')) if previous.exists() else {}
-    observed = {(g.get('fixture_key'), g.get('lock_hash')): g
-                for g in old.get('runtime', {}).get('scenario_review', {}).get('games', [])}
+    reports = [old.get('runtime', {}).get('scenario_review', {})]
+    snapshot = root / 'forward_review.json'
+    if snapshot.exists():
+        reports.append(json.loads(snapshot.read_text(encoding='utf8')))
+    observations = {}
+    for report in reports:
+        if report.get('policy') == POLICY and report.get('scope') == 'strict_forward':
+            for game in report.get('games', []):
+                observations.setdefault((game.get('fixture_key'), game.get('lock_hash')), []).append(game)
     results = []
     aliases = dict(TEAM_NAME_MAPPING)
     for name in ('team_aliases', 'team_aliases_big5'):
@@ -84,15 +138,20 @@ def collect(data_dir):
         row = entry.get('prediction_snapshot') or {}
         prediction = row.get('prediction') or {}
         scenario = prediction.get('score_scenarios') or {}
-        if not entry.get('strict_forward') or scenario.get('policy') != POLICY or not scenario.get('challenger'):
+        if not entry.get('strict_forward') or scenario.get('policy') != POLICY:
             continue
-        prior = observed.get((entry['fixture_key'], entry['entry_sha256']))
-        if prior:
-            results.append({**entry, 'period': '90min', 'actual_score': prior['actual_score'],
-                            'published_at': prior['observed_at'], 'source_url': prior['source_url']})
         kickoff = kickoff_time(row)
         league = row.get('league')
-        if prior or not kickoff or kickoff + timedelta(minutes=90) > now:
+        if not kickoff or kickoff + timedelta(minutes=90) > now:
+            continue
+        for game in observations.get((entry['fixture_key'], entry['entry_sha256']), []):
+            observed_at = parse_time(game.get('observed_at'))
+            if (observed_at and kickoff + timedelta(minutes=90) <= observed_at <= now
+                    and valid_url(game.get('source_url')) and normalize_score(game.get('actual_score'))
+                    and game.get('period', '90min') == '90min'):
+                results.append({**entry, 'period': '90min', 'actual_score': game['actual_score'],
+                                'published_at': game['observed_at'], 'source_url': game['source_url']})
+        if match_actual(row, results):
             continue
         if API_FOOTBALL_KEY and row.get('api_football_fixture_id'):
             api_days.add(event_date(row))
@@ -125,6 +184,27 @@ def collect(data_dir):
             if actual:
                 results.append({**actual, 'period': '90min', 'published_at': datetime.now(timezone.utc).isoformat(),
                                 'source_url': f"{API_FOOTBALL_BASE}/fixtures?id={actual['fixture_id']}"})
+    scoreboards = {}
+    for entry in entries:
+        row = entry.get("prediction_snapshot") or {}
+        pred = row.get("prediction") or {}
+        kickoff = kickoff_time(row)
+        league = row.get("league")
+        if (not entry.get("strict_forward") or (pred.get("score_scenarios") or {}).get("policy") != POLICY
+                or league not in espn_results.LEAGUES or pred.get("is_abstain") or not kickoff
+                or not now - timedelta(days=7) <= kickoff <= now - timedelta(minutes=90)
+                or match_actual(row, results)):
+            continue
+        slot = league, kickoff.date().isoformat()
+        if slot not in scoreboards:
+            try:
+                scoreboards[slot] = espn_results.fetch_events(*slot)
+            except (OSError, ValueError, KeyError) as exc:
+                unavailable.append({"league": league, "day": slot[1], "source": "espn", "error": type(exc).__name__})
+                scoreboards[slot] = []
+        actual = espn_results.match_result(row, scoreboards[slot], datetime.now(timezone.utc).isoformat())
+        if actual:
+            results.append(actual)
     review = summarize(entries, results, datetime.now(timezone.utc))
     review['source_errors'] = unavailable
     return review

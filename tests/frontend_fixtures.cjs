@@ -258,3 +258,15 @@ test('v30 renders the priced alternative and a common settled denominator safely
   const run = ui.renderRun({runtime:{scenario_review:{samples:3,hits:{primary:1,gpt:0,challenger:1},pending:2,unpaired:0}}}, []);
   assert.match(run, /同组已结算 3 场/);
 });
+
+test('settlement attributes each score to its first lock and labels legacy DNA', () => {
+  const m = clone(match);
+  const g = {primary:'2-1', gpt:'2-1', challenger:'2-2', risk_scores:['1-2','2-2'], actual_score:'2-2',
+    source_url:'https://example.org/result', observed_at:'2025-01-02T00:00:00Z'};
+  m.prediction.team_dna_analysis = {home_dna:{playstyle:'unknown',signature_scores:['2-1']},
+    away_dna:{playstyle:'attacking',signature_scores:['3-2','2-2']}};
+  const html = ui.renderMatch({...view(m),settled:g});
+  for (const label of ['首次锁档主线 2-1 未命中','正式备选 2-2 命中','结构化风险 1-2、2-2 命中','缺球队档案','静态模板','旧版未记录同主客场样本数']) {
+    assert.ok(html.includes(label), label);
+  }
+});
