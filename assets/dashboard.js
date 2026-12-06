@@ -168,13 +168,33 @@ var Dashboard = (() => {
       <p class="muted bm-note">${esc(a.note || '')}</p>
     </section>`;
   }
+  function renderMarketWatch(p, settled) {
+    const audit = p.linked_markets || settled?.linked_markets;
+    if (!audit?.watch_bands?.length) return '';
+    const direction = {home:'主胜',away:'客胜',draw:'平局'};
+    const handicap = {home_cover:'让胜',away_cover:'让负',draw:'让平'};
+    const lines = audit.watch_bands.map(band => {
+      const paths = band === '7+' ? audit.seven_plus_paths : audit.draw_paths;
+      return '<p><strong>' + esc(band === '7+' ? '7+ 球尾部' : '零球与平局') + '</strong> · ' +
+        esc(band === '7+' ? '总球报价低于 15' : '零球报价不高于 9') + '</p><ul>' +
+        paths.map(s => '<li>' + esc(s.score) + ' · ' + esc(direction[s.result]) + ' · ' +
+          esc(handicap[s.handicap] || '让球未知') + ' · 比分报价 ' + esc(s.score_odds ?? '未取得') + '</li>').join('') + '</ul>';
+    }).join('');
+    return '<details class="evidence-section"><summary>跨玩法核对 · 报价观察</summary>' + lines + '</details>';
+  }
+
   function renderSettlement(g) {
     if (!g) return '';
     const verdict = (score, hit) => score ? esc(score) + (hit ? ' 命中' : ' 未命中') : '缺失';
     const risks = g.risk_scores || [];
+    const ranges = g.linked_markets?.previous_league_quotes?.bands || {};
+    const priceNotes = Object.entries(ranges).map(([band,r]) =>
+      esc(band) + ' 球 ' + esc(r.odds) + (r.sample_count ? ' · 同联赛中位 ' + esc(r.median) +
+      ' · 同价或更低 ' + esc(r.at_or_below) + '/' + esc(r.sample_count) : ' · 缺同联赛历史报价')).join('<br>');
     return `<section class="evidence-section"><h3>赛后复盘 · 90 分钟 ${esc(g.actual_score)}</h3>
       <p>首次锁档主线 ${verdict(g.primary, g.primary === g.actual_score)} · GPT 原判 ${verdict(g.gpt, g.gpt === g.actual_score)}</p>
       <p>正式备选 ${verdict(g.challenger, g.challenger === g.actual_score)} · 结构化风险 ${verdict(risks.join('、'), risks.includes(g.actual_score))}</p>
+      ${priceNotes ? `<p>${priceNotes}</p>` : ''}
       <small>赛果核验于 ${esc(dateTime(awareTime(g.observed_at)))} · ${sourceLink(g.source_url)}</small></section>`;
   }
 
@@ -278,7 +298,7 @@ var Dashboard = (() => {
       ['风险评估',p.team_dna_analysis && p.elite_frontend?.risk_radar ? {risk_level:p.elite_frontend.risk_radar.risk_level,bookmaker_risk:p.elite_frontend.risk_radar.bookmaker_risk} : p.elite_frontend?.risk_radar],['候选比分及理由',candidates],['盘口尾部观察（赔率推导，并非 AI 推荐）',p.all_tail_scores],['锚点审计',p.anchor_audit],['公司交叉审计',p.bookmaker_cross_audit],
       ['盘口解读',p.market_interpretation],['盘口与市场来源',scorePolicy ? null : r.global_odds || r.international_odds || r.odds_movement],
       ['报价成本核验',p.market_margin_audit],['盘口风险假设与反证',p.market_risk_audit],
-      ['五玩法原始报价',p.market_quotes || {result:p.result_odds}],['报价来源与截止时间',{...(p.market_source || {}),analysis_cutoff:p.analysis_cutoff}],['近期赛况',p.recent_form || r.recent_form],
+      ['五玩法原始报价',p.market_quotes || {result:p.result_odds}],['报价来源与截止时间',{...(p.market_source || {}),analysis_cutoff:p.analysis_cutoff}],['近期赛况',p.recent_form || r.recent_form],['跨赛事下场赛程',p.next_schedule],['比分及跨玩法报价',p.linked_markets || m.settled?.linked_markets],
       ['伤停与首发来源',p.fixture_details || r.fixture_details],['报价时间线',p.quote_timeline || r.quote_timeline],
       ['历史相似与反向案例',p.historical_cases || r.historical_cases],
       ['截至 5 月 1 日的线上版本对照',p.published_history ? {
@@ -315,6 +335,7 @@ var Dashboard = (() => {
       <div class="reason-preview"><span>${p.score_refine_audit || p.score_selector_v2_used ? 'GPT 终审依据' : '核心判断'}</span><p>${esc(statusText(reasonText))}</p></div>
       ${renderScenarios(p)}
       ${renderSettlement(m.settled)}
+      ${renderMarketWatch(p,m.settled)}
       ${renderDNA(p)}
       ${renderBookmakerPanel(p)}
       ${renderJointMatrix(p)}
