@@ -38,7 +38,7 @@ def normalize_score(value):
 
 def score_channels(pred):
     """Main exact score vs structured side-risk coverage; no prose mining."""
-    main = normalize_score(pred.get('final_ai_score') or pred.get('predicted_score'))
+    main = normalize_score(pred.get('predicted_score')) or normalize_score(pred.get('final_ai_score'))
     raw = pred.get('risk_score_candidates') or []
     side = []
     if isinstance(raw, list):

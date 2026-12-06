@@ -335,6 +335,10 @@ def sourced_evidence(match):
     cutoff = parse_time(row.get('analysis_cutoff')) or datetime.now(timezone.utc)
     if kickoff:
         cutoff = min(cutoff, kickoff)
+    feedback = row.get('forward_score_review') or {}
+    observed = parse_time(feedback.get('as_of')) if isinstance(feedback, dict) else None
+    if not observed or observed > cutoff or feedback.get('scope') != 'strict_forward':
+        row.pop('forward_score_review', None)
     diagnostics = row.setdefault('collection_diagnostics', [])
 
     def verified(value):

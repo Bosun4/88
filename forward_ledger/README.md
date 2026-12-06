@@ -40,7 +40,7 @@ ledger.strict_forward             同ROI账本结构，仅有效锁档与赛前�
 unresolved                        未结算记录与原因
 ```
 
-主比分读取 `final_ai_score/predicted_score`；副风险比分只读取 `risk_score_candidates` 中字符串或 `{score: ...}`，同场候选去重，以每个有候选的比赛计一次覆盖率分母，不把正文任意比分、Top3、主比分命中合并。D级保留方向与比分分析，不作为有效推荐；缺预测不入对应分母。
+主比分读取 页面发布的 `predicted_score`，旧记录缺失时读取 `final_ai_score`；副风险比分只读取 `risk_score_candidates` 中字符串或 `{score: ...}`，同场候选去重，以每个有候选的比赛计一次覆盖率分母，不把正文任意比分、Top3、主比分命中合并。D级保留方向与比分分析，不作为有效推荐；缺预测不入对应分母。
 
 收益是单位本金的**存储报价模拟**，不是宣称真实成交。选择匹配的报价依次来自 recommendation.odds/bet_odds、外层 sp_home/sp_draw/sp_away、嵌套 odds 方向；无赔率不能补2.0，也不把缺报价的输单单独计-1。严格前向还要求 `quoted_at/odds_captured_at/captured_at <= locked_at_utc < kickoff_at`。回顾入口不自行声称 strict_forward。
 

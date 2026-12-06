@@ -28,7 +28,7 @@ def generate_elite_frontend_data(pred: Dict[str, Any], match_obj: Dict[str, Any]
     confidence = pred.get("confidence")
     if confidence is not None and ("confidence_meaning" in pred or confidence > 1):
         pred = {**pred, "confidence": confidence / 100}
-    if pred.get("analysis_policy") in {"score-first-v27", "score-first-v29"}:
+    if pred.get("analysis_policy") in {"score-first-v27", "score-first-v29", "score-first-v30"}:
         # The live view uses current evidence. Demo history and sample live signals stay offline.
         dna = pred.get("team_dna_analysis", {})
         card = _build_recommendation_card(pred)

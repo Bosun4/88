@@ -108,12 +108,20 @@ def publish_prediction_outputs(data_dir: str, target_date: str, session: str, pa
     rows = payload.get("matches", {}).get("today", [])
     for row in rows:
         enforce_publication_gate(row, now_time)
-    # top4 条目与 matches.today 共享同一行对象（已被上面的循环完整 gate 过）。
-    # 避免对同一行二次调用 enforce_publication_gate 重复写入 prematch_status/published_at。
-    # 只按已写入的 prediction.prematch_status 过滤，不再重复 enforce。
-    def _is_eligible(row):
-        return row.get("prediction", {}).get("prematch_status") == "eligible"
-    payload["top4"] = [row for row in payload.get("top4", []) if _is_eligible(row)]
+    # Top4 is serialized separately upstream. Use the final gated match by identity.
+    try:
+        from .fixture_identity import fixture_key
+    except ImportError:
+        from fixture_identity import fixture_key
+    eligible = {fixture_key(row): row for row in rows if
+                row['prediction']['prematch_status'] == 'eligible' and
+                row['prediction'].get('recommend_gate_pass') and fixture_key(row)}
+    selected = []
+    for candidate in payload.get("top4", []):
+        current = eligible.pop(fixture_key(candidate), None)
+        if current is not None:
+            selected.append({**candidate, **current})
+    payload["top4"] = selected
     payload["published_at"] = now_time.isoformat()
     payload["target_date"] = target_date
     runtime = payload.setdefault("runtime", {})
@@ -331,7 +339,7 @@ def main():
 
         final_output = {
             "update_time": now_time.strftime("%Y-%m-%d %H:%M:%S"),
-            "version": "MAX-v29-GPT-RESEARCH",
+            "version": "MAX-v30-GPT-RESEARCH",
             "scope": "today_only",
             "top4": [],
             "matches": {
@@ -406,6 +414,14 @@ def main():
             print(f"✅ 已落盘空 today 结构，快照: {paths['snapshot']}")
             return
 
+        if repo_dir not in sys.path:
+            sys.path.insert(0, repo_dir)
+        from forward_ledger.scenarios import collect as review_locked_scenarios
+        review = review_locked_scenarios(data_dir)
+        final_output['runtime']['scenario_review'] = review
+        for match in raw_data['matches']:
+            match['forward_score_review'] = {key: review[key] for key in
+                ('policy', 'scope', 'as_of', 'samples', 'hits', 'pending', 'unpaired')}
         from research_data import attach_research
         final_output['runtime']['history_coverage'] = attach_research(raw_data['matches'], data_dir)
 

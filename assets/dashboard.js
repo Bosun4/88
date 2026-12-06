@@ -156,14 +156,24 @@ var Dashboard = (() => {
       <div class="bm-grid">
         <div class="bm-curve"><span class="column-label">总进球报价曲线 <small>条宽=倒数权重</small></span>${curveRows || '<span class="muted">未取得总进球报价</span>'}</div>
         <div class="bm-crs">
-          <span class="column-label">正确比分市场视图 <small>幂次去水</small></span>
+          <span class="column-label">正确比分市场视图 <small>已报价比分内的相对权重</small></span>
           <div class="crs-chips">${tops || '<span class="muted">报价不足，无法去水</span>'}</div>
           <dl class="readable-fields bm-mass">${massRow}</dl>
-          ${num(a.expected_goals) !== null ? `<p class="muted">市场期望总球 ${esc(a.expected_goals)} · 众数 ${esc(a.mode_goals)} 球${num(a.ai_score_market_prob) !== null ? ` · 本场主线比分市场概率 ${esc((a.ai_score_market_prob*100).toFixed(1))}%` : ''}</p>` : ''}
+          ${num(a.expected_goals) !== null ? `<p class="muted">总球均值下限（7+ 按 7） ${esc(a.expected_goals)} · 众数 ${esc(a.mode_goals)} 球${num(a.ai_score_market_prob) !== null ? ` · GPT 原比分在报价集中的权重 ${esc((a.ai_score_market_prob*100).toFixed(1))}%` : ''}</p>` : ''}
         </div>
       </div>
       <p class="muted bm-note">${esc(a.note || '')}</p>
     </section>`;
+  }
+  function renderScenarios(p) {
+    const s = p.score_scenarios;
+    if (!s || p.is_abstain) return '';
+    const c = s.challenger;
+    const origin = {gpt:'GPT 终审',matrix_mode:'矩阵首选',reviewed_challenger:'逆向或高球候选升为主线'};
+    return `<section class="evidence-section"><h3>赛前比分情景</h3>
+      <p>主线 <strong>${esc(s.primary)}</strong> · ${esc(origin[s.selection] || 'GPT 终审')}</p>
+      ${c ? `<p>${esc(c.kind)}备选 <strong>${esc(c.score)}</strong> · 体彩比分报价 ${esc(c.quoted_odds)}</p>
+        <p>${esc(c.trigger)}</p><small>${esc(c.invalidation)}</small>` : '<p>可核实报价不足，暂缺备选。</p>'}</section>`;
   }
   function renderJointMatrix(p) {
     const j = p.joint_matrix_audit;
@@ -196,14 +206,14 @@ var Dashboard = (() => {
     const snipe = ref.changed === true
       ? '<p class="jm-snipe">⚡ <strong>矩阵接管</strong>：AI 原给 <s>'+esc(ref.ai_score)+'</s>'
         + (p.ai_original_direction ? '（'+esc(cn[p.ai_original_direction]||'')+'）' : '')
-        + '，属证据不足的兜底比分；联合反解矩阵首选 <strong>'+esc(ref.final_score)+'</strong>'
+        + '，属证据不足的兜底比分；综合定稿 <strong>'+esc(ref.final_score)+'</strong>'
         + (num(ref.market_prob)!==null ? ' · 矩阵概率 '+esc((ref.market_prob*100).toFixed(1))+'%' : '')
         + (ref.direction_shift ? '<br><small>方向随矩阵改写，已降级不推荐</small>' : '')
-        + '<br><small>回测：精确命中 10.0%→16.7%（Bootstrap P=99.8%）</small></p>'
+        + '</p>'
       : '';
     return '<section class="evidence-section joint-panel'+(low?' jm-lowcoh':'')+'">'
       + '<h3>庄家联合比分矩阵 <small>'+esc(j.matrix_policy||'')+'</small></h3>'
-      + '<p class="jm-lead">把 '+esc((j.markets_used||[]).join(' / '))+' 当作同一张比分表的不同投影，迭代反解出庄家心里的完整概率分布。</p>'
+      + '<p class="jm-lead">把 '+esc((j.markets_used||[]).join(' / '))+' 合并拟合为 8×8 比分分布。缺少“其他”报价时，未报价的比分仍保留模型权重。</p>'
       + snipe
       + '<p class="jm-coh'+(low?' jm-warn':'')+'">'+(low?'⚠ ':'✓ ')
       + '玩法自洽度 <strong>'+esc(j.coherence_grade==='low'?'高度一致':'存在张力')+'</strong>'
@@ -269,6 +279,7 @@ var Dashboard = (() => {
         <section class="prose-summary"><span class="column-label">副文提及 <small>不等于推荐</small></span><div class="score-chips">${scoreChips(prose) || '<span class="muted">无额外比分</span>'}</div></section>
       </div>
       <div class="reason-preview"><span>${p.score_refine_audit || p.score_selector_v2_used ? 'GPT 终审依据' : '核心判断'}</span><p>${esc(statusText(reasonText))}</p></div>
+      ${renderScenarios(p)}
       ${renderBookmakerPanel(p)}
       ${renderJointMatrix(p)}
       <div class="match-bottom"><span class="probabilities">${scorePolicy ? '比分情景分析 · 不作概率定价' : probs ? probs.map((v,i)=>`${['主','平','客'][i]} ${v}%`).join('　') : '胜平负概率未提供'}</span><span class="availability">${m.eligible ? '赛前可关注' : m.state === 'stale' ? '保留原判断 · 不作当前推荐' : '仅供分析'}</span></div>
@@ -300,11 +311,13 @@ var Dashboard = (() => {
     const good = run.successful_matches ?? rows.filter(m=>!m.abstain).length;
     const panel = run.run_mode === 'panel';
     const gptRoles = run.provider === 'gpt' && Array.isArray(run.roles);
+    const review = d.runtime?.scenario_review;
+    const reviewText = review ? `<p class="pipeline-note">赛前锁档复盘 · 同组已结算 ${esc(review.samples)} 场 · 主线命中 ${esc(review.hits?.primary)} · GPT 原判 ${esc(review.hits?.gpt)} · 备选 ${esc(review.hits?.challenger)} · 待赛果 ${esc(review.pending)} · 缺备选 ${esc(review.unpaired)}</p>` : '';
     const state = !total ? '等待数据' : good === total ? '分析完成' : good ? '部分完成' : '暂无有效终审';
     const failed = (run.batches || []).filter(b=>!b.ok).length;
     return `<div class="run-heading"><div><span class="eyebrow">ANALYSIS PIPELINE</span><h2>${state} <strong>${esc(good)} / ${esc(total)}</strong></h2></div><p>${esc(run.request_count ?? '—')} 次请求 · ${esc(run.cache_hits ?? 0)} 次缓存${failed ? ` · ${failed} 次请求失败` : ''}</p></div>
       <div class="pipeline">${gptRoles ? '<span><b>01</b> GPT · 盘口与历史</span><span><b>02</b> GPT · 近况与风险</span><span class="referee"><b>03</b> GPT · 终审</span>' : panel ? '<span><b>01</b> GPT · 盘口主线</span><span><b>02</b> Grok · 独立反证</span><span class="referee"><b>03</b> Gemini · 终审裁决</span>' : '<span><b>01</b> 赛前证据</span><span><b>02</b> '+esc(run.primary_model?.toUpperCase() || '历史模型')+' · 分析</span><span><b>03</b> 协议与时间核验</span>'}</div>
-      <p class="pipeline-note">${gptRoles ? '同一 GPT 的两组初审并行，再由 GPT 终审；观点一致不等于独立证据。' : '历史快照按生成时的模型流程展示。'} ${good < total ? '缺失结果保留失败状态，已有初审可在完整分析中查看。' : '主线、风险与评级分别呈现。'}</p>`;
+      <p class="pipeline-note">${gptRoles ? '同一 GPT 的两组初审并行，再由 GPT 终审；观点一致不等于独立证据。' : '历史快照按生成时的模型流程展示。'} ${good < total ? '缺失结果保留失败状态，已有初审可在完整分析中查看。' : '主线、风险与评级分别呈现。'}</p>${reviewText}`;
   }
   async function start() {
     const $ = id => document.getElementById(id);
@@ -324,7 +337,7 @@ var Dashboard = (() => {
       const stamp = snapshotTime(data), stale = !Number.isFinite(stamp) || Date.now()-stamp>86400000 || stamp>Date.now()+300000;
       $('snapshot-status').className = 'snapshot-banner'+(stale?' stale':'');
       $('snapshot-status').innerHTML = `<strong>${stale ? '历史快照' : '赛前快照'}</strong><p>${esc(dateTime(stamp))} 更新${stale ? ' · 仅回看原判断，暂无当前推荐' : ' · 北京时间'}</p>`;
-      $('version').textContent = '页面 v29 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
+      $('version').textContent = '页面 v30 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
       $('watchlist').hidden = false;
       $('watchlist').innerHTML = renderWatchlist(filtered);
     }
