@@ -72,3 +72,31 @@ def test_dec06_settlement_matches_first_locks_and_price_examples():
     assert german["actual_score"] == "5-2"
     seven=german["linked_markets"]["previous_league_quotes"]["bands"]["7+"]
     assert (seven["odds"],seven["median"],seven["sample_count"],seven["at_or_below"]) == (9.75,12,14,4)
+
+
+def test_deployed_price_rules_keep_boundaries_and_missing_quotes_distinct():
+    from scripts.linked_markets import historical_tail, price_group
+    from scripts.published_history import release_evidence
+    assert [price_group("7+", n) for n in [14.99,15,22.99,23,23.01]] == ["<15","15≤价<23","15≤价<23","=23",">23"]
+    assert [price_group("0", n) for n in [7.49,7.5,8.99,9,9.01,9.5,9.51]] == [
+        "<7.5","7.5≤价<9","7.5≤价<9","=9","9<价≤9.5","9<价≤9.5",">9.5"]
+    exact = historical_tail({"5":8,"6":13,"7+":23})
+    assert exact["prompt_matches"] == [] and exact["code_matches"] == ["5","6","7+"]
+    assert historical_tail({"7+":17})["complete"] is False
+    raw = {"total_goals":{"0":9,"7+":17}, "correct_score":{"0-0":9}, "result":{}}
+    data = release_evidence({"analysis_cutoff":"2026-12-06T09:30:00Z"}, raw)
+    assert data["goal_rules"]["may01"]["g10_secondary"]
+    assert data["goal_rules"]["apr19"]["code_matches"] == ["7+"]
+    assert all(x["rule"] != "G08" for x in data["observations"])
+
+
+def test_complete_dec06_review_pairs_final_four_and_counts_each_game_once_per_band():
+    root = Path(__file__).resolve().parents[1]
+    review = json.loads((root/"data/forward_review.json").read_text(encoding="utf8"))
+    by_home = {g["home_team"]: g for g in review["games"] if g["kickoff_at"].startswith("2026-12-06")}
+    assert {k:by_home[k]["actual_score"] for k in ("格雷米奥","AC米兰","马赛","马竞")} == {
+        "格雷米奥":"1-2","AC米兰":"1-0","马赛":"1-0","马竞":"5-6"}
+    for league_group in review["historical_price_review"].values():
+        assert sum(group["samples"] for group in league_group.values()) == review["settled"]
+    assert by_home["马竞"]["linked_markets"]["historical_tail"]["prices"] == {"5":7.3,"6":12,"7+":17}
+    assert by_home["AC米兰"]["paired"] is False

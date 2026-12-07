@@ -8,7 +8,7 @@ from scripts import auto_actuals, espn_results
 from scripts.team_names import TEAM_NAME_MAPPING
 from scripts.fixture_identity import kickoff_time, match_actual, parse_time
 from scripts.metrics_ledger import normalize_score, score_channels
-from scripts.linked_markets import prior_quotes, compare_quotes, linked_markets
+from scripts.linked_markets import prior_quotes, compare_quotes, linked_markets, price_group
 from scripts.research_data import markets
 from scripts.research_data import ResearchStore, valid_url
 
@@ -32,7 +32,7 @@ def summarize(entries, results, cutoff):
                            'gpt_exact_only', 'final_exact_only'), 0)
     high_goals = dict.fromkeys(('samples', 'actual_four_plus', 'primary_four_plus', 'both_four_plus'), 0)
     price_history = prior_quotes(entries)
-    tail_review = {}
+    tail_review, price_review = {}, {}
     games, seen = [], set()
     pending = unpaired = paired_count = 0
     for entry in entries:
@@ -95,12 +95,26 @@ def summarize(entries, results, cutoff):
         cross = linked_markets(quotes, row.get('give_ball'), compare_quotes(row, price_history, locked), locked)
         total = sum(map(int, score.split('-')))
         bands = quotes['total_goals']
+        if len(bands) == 8:
+            n = len(cross['historical_tail']['code_matches'])
+            overlap = price_review.setdefault('5/6/7+', {}).setdefault(str(n),
+                dict.fromkeys(('samples','four_plus','seven_plus'), 0))
+            overlap['samples'] += 1
+            overlap['four_plus'] += total >= 4
+            overlap['seven_plus'] += total >= 7
         for band, boundary in (('7+', 15), ('0', 9)):
             if len(bands) != 8:
                 continue
             low = bands[band] < boundary if band == '7+' else bands[band] <= boundary
             counts = tail_review.setdefault(band, {}).setdefault('low' if low else 'other',
                 dict.fromkeys(('samples','actual_band','actual_draw','primary_band','risk_band'), 0))
+            price_counts = price_review.setdefault(band, {}).setdefault(price_group(band, bands[band]),
+                dict.fromkeys(('samples', 'four_plus', 'seven_plus', 'draw', 'zero'), 0))
+            price_counts['samples'] += 1
+            price_counts['four_plus'] += total >= 4
+            price_counts['seven_plus'] += total >= 7
+            price_counts['draw'] += actual_dir == 0
+            price_counts['zero'] += total == 0
             def in_band(goals):
                 return goals >= 7 if band == '7+' else goals == 0
             counts['samples'] += 1
@@ -118,7 +132,7 @@ def summarize(entries, results, cutoff):
         })
     return {'policy': POLICY, 'scope': 'strict_forward', 'as_of': cutoff.isoformat(),
             'samples': paired_count, 'hits': hits, 'settled': len(games), 'pending': pending,
-            'unpaired': unpaired, 'channels': channels, 'direction_changes': shifts, 'high_goals': high_goals, 'tail_review': tail_review, 'games': games}
+            'unpaired': unpaired, 'channels': channels, 'direction_changes': shifts, 'high_goals': high_goals, 'tail_review': tail_review, 'historical_price_review': price_review, 'games': games}
 
 
 def collect(data_dir):
