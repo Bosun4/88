@@ -12,6 +12,32 @@ except ImportError:
     from research_data import markets, handicap_value, valid_url
 
 
+def price_group(band, price):
+    """Exclusive strata retain both deployed inequalities at the exact boundary."""
+    if band == "7+":
+        if price < 15:
+            return "<15"
+        if price < 23:
+            return "15≤价<23"
+        return "=23" if price == 23 else ">23"
+    if price < 7.5:
+        return "<7.5"
+    if price < 9:
+        return "7.5≤价<9"
+    if price == 9:
+        return "=9"
+    return "9<价≤9.5" if price <= 9.5 else ">9.5"
+
+
+def historical_tail(totals):
+    """The Apr 19 code uses <= and its prompt uses < for each of the three quotes."""
+    limits = {"5": 8, "6": 13, "7+": 23}
+    strict = [k for k, limit in limits.items() if k in totals and totals[k] < limit]
+    inclusive = [k for k, limit in limits.items() if k in totals and totals[k] <= limit]
+    return {"prices": {k:totals.get(k) for k in limits}, "prompt_matches": strict,
+            "code_matches": inclusive, "complete": all(k in totals for k in limits)}
+
+
 def prior_quotes(entries):
     rows = []
     seen = set()
@@ -57,19 +83,22 @@ def compare_quotes(match, history, cutoff, observations=None):
                             "median": median(prices) if prices else None,
                             "at_or_below": sum(v <= totals[band] for v in prices)}
             if observations is not None:
-                groups = {}
+                groups, historical = {}, {}
                 for _, values, digest in prior:
                     finals = {score for stamp, score in observations.get(digest, ()) if stamp <= end}
                     if len(finals) != 1:
                         continue
                     h, a = map(int, finals.pop().split("-"))
                     low = values[band] < 15 if band == "7+" else values[band] <= 9
-                    counts = groups.setdefault("low" if low else "other", {"n":0,"band_hits":0,"draws":0,"four_plus":0})
-                    counts["n"] += 1
-                    counts["band_hits"] += h+a >= 7 if band == "7+" else h+a == 0
-                    counts["draws"] += h == a
-                    counts["four_plus"] += h+a >= 4
+                    for table, key in ((groups, "low" if low else "other"),
+                                       (historical, price_group(band, values[band]))):
+                        counts = table.setdefault(key, {"n":0,"band_hits":0,"draws":0,"four_plus":0})
+                        counts["n"] += 1
+                        counts["band_hits"] += h+a >= 7 if band == "7+" else h+a == 0
+                        counts["draws"] += h == a
+                        counts["four_plus"] += h+a >= 4
                 fields[band]["observed_groups"] = groups
+                fields[band]["historical_price_groups"] = historical
     dates = sorted(t.date().isoformat() for t, _, _ in prior)
     return {"as_of": end.isoformat(), "source": match.get("source"), "league": match.get("league"),
             "from": dates[0] if dates else None, "to": dates[-1] if dates else None, "bands": fields}
@@ -91,11 +120,13 @@ def linked_markets(quotes, line, comparison, cutoff):
     cross = {"home_handicap": line, "draw_paths": [scenario(s) for s in ("0-0","1-1","2-2")],
              "seven_plus_paths": [scenario(s) for s in ("5-2","4-3","3-4","2-5","4-4")],
              "seven_to_six_price_ratio": round(total["7+"] / total["6"], 3) if "7+" in total and "6" in total else None}
+    cross["historical_tail"] = historical_tail(total)
+    cross["price_groups"] = {b:price_group(b, total[b]) for b in ("7+", "0") if b in total}
     cross["watch_bands"] = []
     if len(total) == 8:
-        if total["7+"] < 15:
+        if cross["historical_tail"]["code_matches"]:
             cross["watch_bands"].append("7+")
-        if total["0"] <= 9:
+        if total["0"] <= 9.5:
             cross["watch_bands"].append("0")
     as_of = parse_time((comparison or {}).get("as_of"))
     if as_of and cutoff and as_of <= cutoff:

@@ -282,3 +282,13 @@ test('a low 7+ price shows conditional scores separately from exact risk predict
   assert.match(html, /2-5 · 客胜 · 让负 · 比分报价 55/);
   assert.ok(!view(m).risks.some(v=>v.score==='4-3' || v.score==='2-5'));
 });
+
+test('settled historical tiers use original quotes and retain fixtures absent from the live list', () => {
+  const m=clone(match);
+  m.prediction.linked_markets={watch_bands:[]};
+  const game={home_team:'马竞',away_team:'贝蒂斯',actual_score:'5-6',primary:'2-1',challenger:'3-1',
+    source_url:'https://example.org/result',linked_markets:{watch_bands:['7+'],seven_plus_paths:[],
+      price_groups:{'7+':'15≤价<23'},historical_tail:{code_matches:['5','6','7+'],prices:{'5':7.3,'6':12,'7+':17}}}};
+  assert.match(ui.renderMatch({...view(m),settled:game}),/15≤价&lt;23.*7\+ 球 @17/);
+  assert.match(ui.renderRun({runtime:{scenario_review:{games:[game]}}},[]),/马竞 · 贝蒂斯.*5-6/);
+});

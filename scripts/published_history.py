@@ -6,9 +6,11 @@ from pathlib import Path
 
 try:
     from .fixture_identity import parse_time
+    from .linked_markets import historical_tail
     from .research_data import handicap_value
 except ImportError:
     from fixture_identity import parse_time
+    from linked_markets import historical_tail
     from research_data import handicap_value
 
 CUTOFF = "2026-05-01T23:59:59+08:00"
@@ -36,6 +38,21 @@ def release_evidence(match, quotes):
         if price is not None and price < threshold:
             evidence["observations"].append({"rule": code, "market": label, "odds": price,
                                              "historical_threshold": threshold})
+    # These are price observations. Historic score/rating overrides are not replayed.
+    tail = historical_tail(totals)
+    evidence["goal_rules"] = {
+        "apr19": {"commit": "0736f9d2d76449664b95a70b8bfcb072feb610de", **tail},
+        "apr16": {"commit": "62d99e8fe8d3492674e2d533849059ff23883122",
+                  "context": "历史提示在强弱悬殊且预期进球大于2.8时举例；以下为报价对照",
+                  "four_4_3_to_5_25": 4.3 <= totals["4"] <= 5.25 if "4" in totals else None,
+                  "five_6_to_7_5": 6 <= totals["5"] <= 7.5 if "5" in totals else None,
+                  "zero_at_most_9_5": totals["0"] <= 9.5 if "0" in totals else None},
+        "may01": {"commit": "43492416ef0aaeaf8e84234f83de034233895804",
+                  "g08_below_7_5": totals["0"] < 7.5 if "0" in totals else None,
+                  "g09_high_tail_low_zero": (totals["7+"] > 30 and totals["0"] < 12)
+                  if "7+" in totals and "0" in totals else None,
+                  "g10_secondary": (8 <= scores["0-0"] < 10 and totals["0"] < 10)
+                  if "0-0" in scores and "0" in totals else None}}
     direction = quotes["result"]
     line = handicap_value(match.get("give_ball"))
     if len(direction) != 3 or line is None or not match.get("league"):
