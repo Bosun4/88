@@ -5,7 +5,7 @@ from .fixture_identity import kickoff_time, parse_time
 from .team_names import TEAM_NAME_MAPPING
 
 LEAGUES = {"英超":"eng.1", "英冠":"eng.2", "意甲":"ita.1", "西甲":"esp.1", "荷甲":"ned.1",
-           "德甲":"ger.1", "法甲":"fra.1", "葡超":"por.1", "巴甲":"bra.1", "巴西杯":"bra.copa_do_brazil"}
+           "德甲":"ger.1", "法甲":"fra.1", "法乙":"fra.2", "葡超":"por.1", "巴甲":"bra.1", "巴西杯":"bra.copa_do_brazil"}
 ALIASES = {**TEAM_NAME_MAPPING, "海伦芬":"Heerenveen","坎布尔":"SC Cambuur","热那亚":"Genoa",
            "都灵":"Torino","普雷斯顿":"Preston North End","奥萨苏纳":"Osasuna","埃尔切":"Elche",
            "前进之鹰":"Go Ahead Eagles","特温特":"FC Twente","纽卡斯尔":"Newcastle United",
@@ -14,6 +14,7 @@ ALIASES = {**TEAM_NAME_MAPPING, "海伦芬":"Heerenveen","坎布尔":"SC Cambuur
            "埃沃斯堡":"SV Elversberg","斯图加特":"VfB Stuttgart","乌迪内斯":"Udinese",
            "格雷米奥":"Grêmio","帕梅拉斯":"Palmeiras","帕尔马":"Parma","尼斯":"Nice",
            "马竞":"Atlético Madrid","贝蒂斯":"Real Betis",
+           "罗德兹":"Rodez Aveyron", "兰斯":"Stade de Reims", "阿尔维卡":"Alverca", "摩雷伦斯":"Moreirense",
            "罗马":"AS Roma", "国际米兰":"Internazionale", "塞尔塔":"Celta Vigo", "桑坦德":"Racing Santander",
            "威尼斯":"Venezia", "佛罗伦萨":"Fiorentina", "赫塔费":"Getafe", "马拉加":"Málaga",
            "弗洛西诺":"Frosinone", "科莫":"Como", "勒沃库森":"Bayer Leverkusen", "莱红牛":"RB Leipzig",
