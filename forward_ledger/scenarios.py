@@ -27,7 +27,7 @@ def summarize(entries, results, cutoff):
     hits = dict.fromkeys(('primary', 'gpt', 'challenger'), 0)
     channels = {name: {'samples': 0, 'hits': 0} for name in
                 ('primary', 'gpt', 'direction', 'gpt_direction', 'structured_risk',
-                 'reviewed_challenger', 'matrix_only_challenger')}
+                 'reviewed_challenger', 'matrix_only_challenger', 'ranked_alternatives')}
     shifts = dict.fromkeys(('samples', 'gpt_direction_only', 'final_direction_only',
                            'gpt_exact_only', 'final_exact_only'), 0)
     high_goals = dict.fromkeys(('samples', 'actual_four_plus', 'primary_four_plus', 'both_four_plus'), 0)
@@ -62,11 +62,20 @@ def summarize(entries, results, cutoff):
         score = normalize_score(actual['actual_score'])
         actual_dir = direction(score)
         scores = {'primary': primary, 'gpt': gpt, 'challenger': challenger}
+        ranked = []
+        top3 = pred.get('top3')
+        if isinstance(top3, list):
+            for item in top3[:3]:
+                candidate = normalize_score(item.get('score') if isinstance(item, dict) else item)
+                if candidate and candidate != primary and candidate not in ranked:
+                    ranked.append(candidate)
         if paired:
             paired_count += 1
             for name, value in scores.items():
                 hits[name] += value == score
         outcomes = {}
+        if ranked:
+            outcomes['ranked_alternatives'] = score in ranked
         if primary:
             outcomes.update(primary=primary == score, direction=direction(primary) == actual_dir)
             actual_high = sum(map(int, score.split('-'))) >= 4
@@ -126,7 +135,7 @@ def summarize(entries, results, cutoff):
             'fixture_key': key, 'lock_hash': entry['entry_sha256'], 'locked_at': locked.isoformat(),
             'league': row.get('league'), 'home_team': row.get('home_team'), 'away_team': row.get('away_team'),
             'kickoff_at': kickoff.isoformat(), **scores, 'paired': paired,
-            'reviewed': alt.get('reviewed'), 'risk_scores': risks, 'outcomes': outcomes,
+            'reviewed': alt.get('reviewed'), 'risk_scores': risks, 'ranked_alternatives': ranked, 'outcomes': outcomes,
             'actual_score': score, 'period': '90min', 'observed_at': actual['published_at'],
             'source_url': actual['source_url'], 'linked_markets': cross,
         })

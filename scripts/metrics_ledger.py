@@ -32,7 +32,7 @@ def is_upset_bet(action, risk_tags, reason=''):
 
 def normalize_score(value):
     text = str(value or '').strip()
-    m = re.fullmatch(r'(\d+)\s*[-:]\s*(\d+)', text)
+    m = re.fullmatch(r'(\d+)\s*[-:：]\s*(\d+)', text)
     return f'{int(m[1])}-{int(m[2])}' if m else None
 
 
