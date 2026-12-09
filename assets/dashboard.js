@@ -23,18 +23,22 @@ var Dashboard = (() => {
     const sum = a.reduce((s,v) => s + v, 0);
     return sum >= 98 && sum <= 102 ? a : null;
   }
+  function canonicalScore(value) {
+    const m = String(value ?? '').trim().match(/^(\d{1,2})\s*[-:：]\s*(\d{1,2})$/);
+    return m ? Number(m[1]) + '-' + Number(m[2]) : '';
+  }
   function riskScores(p) {
     const result = [];
     const add = (score, reason, label) => {
-      if (!/^\d{1,2}[-:]\d{1,2}$/.test(String(score || ''))) return;
-      score = score.replace(':','-');
+      score = canonicalScore(score);
+      if (!score) return;
       if (!result.some(r => r.score === score && (r.label === '副文比分') === (label === '副文比分'))) result.push({score, reason:text(reason), label});
     };
     const candidates = p.risk_score_candidates || [];
     for (const r of Array.isArray(candidates) ? candidates : []) add(typeof r === 'string' ? r : r.score, r.reason || r.logic || '', r.risk_type || '风险 D');
     // Market-implied tails are shown separately from model risk predictions.
     const prose = [p.reason,p.ai_native_reason,p.final_ai_analysis,p.contextual_logic,p.tail_risk,p.grok_analysis].map(text).join('\n');
-    for (const hit of prose.matchAll(/\b(\d{1,2}[-:]\d{1,2})\b/g)) if (hit[1] !== p.predicted_score) add(hit[1], '来自原文提及；未必是明确推荐', '副文比分');
+    for (const hit of prose.matchAll(/\b(\d{1,2}[-:：]\d{1,2})\b/g)) if (canonicalScore(hit[1]) !== canonicalScore(p.predicted_score)) add(hit[1], '来自原文提及；未必是明确推荐', '副文比分');
     return result;
   }
   function normalizeMatch(m, d, now, index) {
@@ -200,6 +204,7 @@ var Dashboard = (() => {
     return `<section class="evidence-section"><h3>赛后复盘 · 90 分钟 ${esc(g.actual_score)}</h3>
       <p>首次锁档主线 ${verdict(g.primary, g.primary === g.actual_score)} · GPT 原判 ${verdict(g.gpt, g.gpt === g.actual_score)}</p>
       <p>正式备选 ${verdict(g.challenger, g.challenger === g.actual_score)} · 结构化风险 ${verdict(risks.join('、'), risks.includes(g.actual_score))}</p>
+      ${g.ranked_alternatives?.length ? '<p>前三候选中的次选 ' + verdict(g.ranked_alternatives.join('、'), g.ranked_alternatives.includes(g.actual_score)) + '</p>' : ''}
       ${priceNotes ? `<p>${priceNotes}</p>` : ''}
       <small>赛果核验于 ${esc(dateTime(awareTime(g.observed_at)))} · ${sourceLink(g.source_url)}</small></section>`;
   }
@@ -323,6 +328,11 @@ var Dashboard = (() => {
     const scoreChips = items => items.map(x=>`<span class="score-chip" title="${esc(x.label+' · '+x.reason)}">${esc(x.score)}</span>`).join('');
     const risk = m.risks.filter(x=>x.label !== '副文比分');
     const prose = m.risks.filter(x=>x.label === '副文比分');
+    const secondary = (Array.isArray(p.top3) ? p.top3.slice(0,3) : []).map(c => ({
+      score:canonicalScore(typeof c === 'string' ? c : c?.score), logic:c?.logic
+    })).filter((c,i,all) => c.score && c.score !== canonicalScore(p.predicted_score) && all.findIndex(x => x.score === c.score) === i);
+    const zeroRoles = [canonicalScore(p.predicted_score) === '0-0' && '主线', canonicalScore(p.score_scenarios?.challenger?.score) === '0-0' && '正式备选',
+      secondary.some(c=>c.score === '0-0') && '前三次选', risk.some(c=>c.score === '0-0') && '风险比分'].filter(Boolean);
     const reasonText = typeof reason === 'string' ? reason : Object.values(reason).filter(v=>typeof v==='string').join('；');
     const timeLabel = Number.isFinite(m.kickoff) ? dateTime(m.kickoff) : /^\d{4}-\d\d-\d\d$/.test(r.date || '') ? r.date+' · 时间待核验' : '时间待核验';
     const direction = {home:'主胜',draw:'平局',away:'客胜'}[p.final_direction] || '';
@@ -338,6 +348,8 @@ var Dashboard = (() => {
         <section class="risk-summary"><span class="column-label">风险比分 <small>独立于评级</small></span><div class="score-chips">${scoreChips(risk) || '<span class="muted">未提供</span>'}</div></section>
         <section class="prose-summary"><span class="column-label">副文提及 <small>不等于推荐</small></span><div class="score-chips">${scoreChips(prose) || '<span class="muted">无额外比分</span>'}</div></section>
       </div>
+      ${secondary.length ? '<p class="pipeline-note">前三候选中的次选 · ' + secondary.map(c => esc(c.score) + (c.logic ? '（' + esc(c.logic) + '）' : '')).join('、') + '</p>' : ''}
+      ${scorePolicy ? '<p class="pipeline-note"><strong>0-0 核对 · ' + esc(zeroRoles.join('、') || '未入选') + '</strong> · ' + esc(p.anchor_audit?.zero_zero || '缺少赛前说明') + '</p>' : ''}
       <div class="reason-preview"><span>${p.score_refine_audit || p.score_selector_v2_used ? 'GPT 终审依据' : '核心判断'}</span><p>${esc(statusText(reasonText))}</p></div>
       ${renderScenarios(p)}
       ${renderSettlement(m.settled)}
@@ -390,7 +402,7 @@ var Dashboard = (() => {
       const counts = review?.channels?.[key];
       return counts ? label + ' ' + esc(counts.hits) + '/' + esc(counts.samples) : '';
     };
-    const channels = [channel('structured_risk','结构化风险覆盖'), channel('reviewed_challenger','终审提出的备选'),
+    const channels = [channel('structured_risk','结构化风险覆盖'), channel('ranked_alternatives','前三次选覆盖'), channel('reviewed_challenger','终审提出的备选'),
       channel('matrix_only_challenger','仅矩阵选出的备选')].filter(Boolean).join(' · ');
     const reviewText = review ? `<p class="pipeline-note">赛前锁档复盘 · 同组已结算 ${esc(review.samples)} 场 · 主线命中 ${esc(review.hits?.primary)} · GPT 原判 ${esc(review.hits?.gpt)} · 备选 ${esc(review.hits?.challenger)} · 待赛果 ${esc(review.pending)} · 缺完整配对 ${esc(review.unpaired)}${channels ? '<br>' + channels : ''}</p>` : '';
     const state = !total ? '等待数据' : good === total ? '分析完成' : good ? '部分完成' : '暂无有效终审';

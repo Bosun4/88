@@ -109,6 +109,12 @@ def test_structured_scores_and_unpaired_games_use_real_denominators():
     assert review['hits'] == {'primary': 0, 'gpt': 0, 'challenger': 1}
     assert review['channels']['structured_risk'] == {'hits': 0, 'samples': 1}
     assert review['channels']['reviewed_challenger'] == {'hits': 1, 'samples': 1}
+    assert review['channels']['ranked_alternatives'] == {'hits': 0, 'samples': 0}
+    pred['top3'] = ['2-1', {'score':'0：0'}, {'score':'0-0'}, {'score':'2-2'}]
+    zero = scenarios.summarize([entry], [{**result, 'actual_score':'0-0'}], cutoff)
+    assert zero['games'][0]['ranked_alternatives'] == ['0-0']
+    assert zero['channels']['ranked_alternatives'] == {'hits': 1, 'samples': 1}
+    assert zero['channels']['structured_risk']['hits'] == zero['channels']['primary']['hits'] == 0
     pred['risk_score_candidates'].append({'score': '2-2'})
     other_result = {**result, 'away_team': '都灵', 'actual_score': '2-1'}
     review = scenarios.summarize([entry, missing], [result, other_result], cutoff)

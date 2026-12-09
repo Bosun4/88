@@ -283,6 +283,17 @@ test('a low 7+ price shows conditional scores separately from exact risk predict
   assert.ok(!view(m).risks.some(v=>v.score==='4-3' || v.score==='2-5'));
 });
 
+test('zero is visible as an audited score and earns a secondary slot only when selected', () => {
+  const m = clone(match);
+  m.prediction.analysis_policy = 'score-first-v30';
+  m.prediction.anchor_audit = {zero_zero:'弱留 <观察>'};
+  assert.match(ui.renderMatch(view(m)), /0-0 核对 · 未入选<\/strong> · 弱留 &lt;观察&gt;/);
+  m.prediction.top3 = [{score:'2-1'},{score:'0：0',logic:'双方受限'},{score:'0-0'}];
+  const html = ui.renderMatch(view(m));
+  assert.match(html, /0-0 核对 · 前三次选/);
+  assert.match(html, /前三候选中的次选 · 0-0（双方受限）<\/p>/);
+});
+
 test('settled historical tiers use original quotes and retain fixtures absent from the live list', () => {
   const m=clone(match);
   m.prediction.linked_markets={watch_bands:[]};
