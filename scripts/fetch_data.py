@@ -301,6 +301,7 @@ async def scrape_wencai_jczq_async(session, date_str, diagnostics=None):
                               "s00","s11","s22","s33",
                               "w10","w20","w21","w30","w31","w32","w40","w41","w42","w50","w51","w52",
                               "l01","l02","l12","l03","l13","l23","l04","l14","l24","l05","l15","l25",
+                              "crs_win","crs_same","crs_lose",
                               "hhad_win","hhad_same","hhad_lose",
                               "ss","sp","sf","ps","pp","pf","fs","fp","ff"]:
                         val = item.get(k)

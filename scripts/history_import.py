@@ -13,9 +13,9 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 try:
-    from .research_data import ResearchStore, MARKETS
+    from .research_data import ResearchStore, MARKETS, SCORES
 except ImportError:
-    from research_data import ResearchStore, MARKETS
+    from research_data import ResearchStore, MARKETS, SCORES
 
 BASE = 'https://webapi.sporttery.cn/gateway/uniform/football/'
 BJ = timezone(timedelta(hours=8))
@@ -53,7 +53,7 @@ def normalize_official(match, bonus, captured):
                 prices = {k: item.get(v) for k, v in zip(labels, ('h','d','a'))}
             else:
                 if market == 'correct_score':
-                    mapping = {k: {'w':'h','s':'d','l':'a'}[v[0]] + v[1:] for k, v in MARKETS[market].items()}
+                    mapping = {k: {'w':'h','s':'d','l':'a'}[v[0]] + v[1:] for k, v in SCORES.items()}
                 elif market == 'total_goals':
                     mapping = {k: 's' + str(i) for i, k in enumerate(MARKETS[market])}
                 else:

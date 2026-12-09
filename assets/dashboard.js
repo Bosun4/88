@@ -172,6 +172,25 @@ var Dashboard = (() => {
       <p class="muted bm-note">${esc(a.note || '')}</p>
     </section>`;
   }
+  function renderCandidateMarkets(p) {
+    if (!Array.isArray(p.candidate_market_paths) || !p.candidate_market_paths.length) return '';
+    const labels = {home:'主胜',draw:'平',away:'客胜',home_cover:'让胜',away_cover:'让负'};
+    const period = {s:'胜',p:'平',f:'负'};
+    const price = n => esc(n ?? '缺报价');
+    const rows = p.candidate_market_paths.map(s => {
+      const halves = Object.entries(s.possible_half_full_time || {}).map(([key, n]) =>
+        esc((period[key[0]] || '?') + '/' + (period[key[1]] || '?')) + ' ' + price(n));
+      return '<li><strong>' + esc(s.score) + '</strong> · ' + esc((s.roles || []).join('、')) + ' · ' + esc(s.score_selection) + ' ' + price(s.selection_odds) +
+        ' · ' + esc(labels[s.result]) + ' ' + price(s.result_odds) + ' · ' + esc(s.total) + ' 球 ' + price(s.total_odds) +
+        ' · ' + esc(s.handicap === 'draw' ? '让平' : labels[s.handicap] || '让球未知') + ' ' + price(s.handicap_odds) +
+        '<br>可行半全场 ' + halves.join('、') + '</li>';
+    }).join('');
+    const comparison = p.score_comparison || {};
+    const shortlist = comparison.shortest_quoted_scores || [];
+    return '<details class="evidence-section"><summary>候选比分 · 五玩法对照</summary>' +
+      (shortlist.length ? '<p>具体比分报价最低的前五项（含并列） · ' + esc(shortlist.join('、')) + '，共取得 ' +
+        esc(comparison.exact_scores_quoted) + ' 项具体报价</p>' : '') + '<ul>' + rows + '</ul></details>';
+  }
   function renderMarketWatch(p, settled) {
     const audit = settled?.linked_markets || p.linked_markets;
     if (!audit?.watch_bands?.length) return '';
@@ -352,6 +371,7 @@ var Dashboard = (() => {
       ${scorePolicy ? '<p class="pipeline-note"><strong>0-0 核对 · ' + esc(zeroRoles.join('、') || '未入选') + '</strong> · ' + esc(p.anchor_audit?.zero_zero || '缺少赛前说明') + '</p>' : ''}
       <div class="reason-preview"><span>${p.score_refine_audit || p.score_selector_v2_used ? 'GPT 终审依据' : '核心判断'}</span><p>${esc(statusText(reasonText))}</p></div>
       ${renderScenarios(p)}
+      ${renderCandidateMarkets(p)}
       ${renderSettlement(m.settled)}
       ${renderMarketWatch(p,m.settled)}
       ${renderDNA(p)}

@@ -23,7 +23,7 @@ SCORES = {f'{h}-{a}': ('s' if h == a else 'w' if h > a else 'l') + str(h) + str(
 MARKETS = {
     'result': {'home': 'sp_home', 'draw': 'sp_draw', 'away': 'sp_away'},
     'handicap': {'home_cover': 'hhad_win', 'draw': 'hhad_same', 'away_cover': 'hhad_lose'},
-    'correct_score': SCORES,
+    'correct_score': {**SCORES, '胜其他': 'crs_win', '平其他': 'crs_same', '负其他': 'crs_lose'},
     'total_goals': {str(i) if i < 7 else '7+': f'a{i}' for i in range(8)},
     'half_full_time': {k: k for k in ('ss','sp','sf','ps','pp','pf','fs','fp','ff')},
 }
@@ -64,10 +64,10 @@ def markets(row):
     merged = {**(row.get('v2_odds_dict') or {}), **row}
     output = {market: {label: odds(merged.get(key)) for label, key in mapping.items()
                        if odds(merged.get(key)) is not None} for market, mapping in MARKETS.items()}
-    # Explicit normalized imports may contain the three aggregate score outcomes.
+    # Explicit normalized imports use the same market selections as the feed.
     for market, quotes in (row.get('market_quotes') or {}).items():
         if market in output and isinstance(quotes, dict):
-            allowed = set(MARKETS[market]) | ({'胜其他', '平其他', '负其他'} if market == 'correct_score' else set())
+            allowed = MARKETS[market]
             output[market].update({k: odds(v) for k, v in quotes.items() if k in allowed and odds(v) is not None})
     return output
 
