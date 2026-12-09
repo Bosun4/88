@@ -90,6 +90,30 @@ def test_deployed_price_rules_keep_boundaries_and_missing_quotes_distinct():
     assert all(x["rule"] != "G08" for x in data["observations"])
 
 
+def test_selected_history_compares_ties_zero_and_other_without_fabricating_prices():
+    from scripts.linked_markets import candidate_market_paths, score_comparison, score_path
+    raw = markets(dict(w10=6, w21=8, s11=9, l01=10, w20=11, l02=11, w30=15,
+                       crs_win=18, crs_lose=20, crs_same=80, s00=27, pp=9, hhad_lose=3,
+                       a0=10, a1=5, a7=12))
+    form = {'home':{'home':{'sample_count':2,'goals_for':1,'goals_against':3}},
+            'away':{'away':{'sample_count':0}}}
+    comp = score_comparison(raw,-1,form)
+    assert len(comp['shortest_quoted_scores']) == 6 and '0-0' not in comp['shortest_quoted_scores']
+    assert comp['low_goal_price_checks'] == {'0':True,'1':True,'2':None}
+    assert comp['venue_form_last_30_days'] == {'home':form['home']['home']}
+    zero = comp['zero_zero_path']
+    assert zero['possible_half_full_time'] == {'pp':9} and zero['handicap'] == 'away_cover'
+    assert zero['score_odds'] == zero['selection_odds'] == 27
+    for score,other,odds in [('3-5','负其他',20),('6-1','胜其他',18),('4-4','平其他',80)]:
+        path = score_path(score,raw,-1)
+        assert path['score_odds'] is None and path['score_selection'] == other and path['selection_odds'] == odds
+        assert path['total'] == '7+'
+    assert score_path('4-2',raw,-1)['selection_odds'] is None
+    assert set(score_path('0-1',raw,None)['possible_half_full_time']) == {'pf','ff'}
+    paths = candidate_market_paths({'predicted_score':'0：0','gpt_score':'0-0','top3':[{'score':'0-0'}]},raw,None)
+    assert len(paths) == 1 and paths[0]['roles'] == ['主线','GPT 原判','前三候选']
+
+
 def test_complete_dec06_review_pairs_final_four_and_counts_each_game_once_per_band():
     root = Path(__file__).resolve().parents[1]
     review = json.loads((root/"data/forward_review.json").read_text(encoding="utf8"))

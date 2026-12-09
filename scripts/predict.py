@@ -6614,8 +6614,10 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
     if str(ai_r.get('analysis_policy', '')).startswith('score-first-') and ai_r.get('final_direction') != 'abstain':
         try:
             from .score_policy import adapt_prediction
+            from .linked_markets import candidate_market_paths
         except ImportError:
             from score_policy import adapt_prediction
+            from linked_markets import candidate_market_paths
         pred = adapt_prediction(sys.modules[__name__], ai_r, match_obj)
         quotes = pred["market_quotes"]
         inputs = dict(match_obj)
@@ -6642,6 +6644,7 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
             pred["goal_band"] = _score_goal_band(score)
         pred["top3"] = ([first or {"score": score, "prob": None, "logic": "GPT 终审"}] +
                         [c for c in candidates if c.get("score") != score])[:3]
+        pred["candidate_market_paths"] = candidate_market_paths(pred, quotes, pred["linked_markets"]["home_handicap"])
         pred["top_score_candidates"] = [(c["score"], None) for c in pred["top3"]]
         pred["recommendation_grade"] = pred["recommendation_tier"]
         return _enrich_v27(pred, inputs)

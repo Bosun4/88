@@ -81,6 +81,10 @@ def test_panel_output_does_not_restore_probabilities_or_legacy_score_hints(monke
     assert pred['market_margin_audit']['result_market']['overround_pct'] == 0
     assert all('lottery_market_1x2' not in p and 'home_fair_prob' not in p for p in prompts)
     assert 'market_risk_audit' in prompts[-1]
+    assert all('shortest_quoted_scores' in p and 'low_goal_price_checks' in p for p in prompts)
+    paths = {p['score']:p for p in pred['candidate_market_paths']}
+    assert '主线' in paths[pred['predicted_score']]['roles']
+    assert all('前三候选' in paths[c['score']]['roles'] for c in pred['top3'])
 
 
 @pytest.mark.parametrize('claim_field', ['reason', 'reading_summary'])

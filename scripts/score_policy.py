@@ -4,6 +4,11 @@ from __future__ import annotations
 import copy
 import math
 
+try:
+    from .linked_markets import score_comparison
+except ImportError:
+    from linked_markets import score_comparison
+
 VERSION = 'score-first-v30'
 READING_FIELDS = ('context', 'goal_band', 'market_alignment', 'candidate_comparison', 'verdict')
 SYSTEM = '''你是足球赛前比分情景分析师，只使用提供的证据，输出严格JSON。
@@ -25,6 +30,8 @@ INSTRUCTIONS = '''按以下五步给出简明、可核验的证据摘要，保�
    竞彩让球先加到主队90分钟进球数再比较，home_cover/draw/away_cover是让球后的胜平负。
    总进球7选项是7+；不从有限比分报价拼出真实概率，也不从总进球选项合成可交易大小球盘。
 4. candidate_comparison：同等审查0-0、1-1、一球小胜、反向小胜与高比分镜像，给出相邻候选取舍的证据。
+   score_comparison列出已报价的最低五个具体比分（含并列）。先独立提出主线、次选，再用原始报价复核，名单外比分也可保留。对照总球与让球结算、可行的半全场路径。胜其他、平其他、负其他各自覆盖多个比分，其报价不能分摊给一个比分。
+   用low_goal_price_checks检查0、1、2球是否分别≤10、≤5、≤3.5，再查两队近30天同主客场各有几场、进失几球。只有赔率而缺球队样本时标为待证。把这些比较纳入已有五步摘要，交代原主比分与最强反证的取舍。
    每场在anchor_audit.zero_zero写清0-0的支持、反证和取舍；零球价高也保留检查。副文明确选用的次选按顺序写入top3，条件风险写入risk_score_candidates；只作报价比较或已排除的比分留在审计原文。
    强队深让且7+低价时，单独检查强队先得分却被追平反超、追分中再次失球这条客胜路径，注明阵容、转换防守的证据与缺口。
    零封、安慰球、大胜都不预设；不因少数旧赛果机械加球/减球。风险候选须有明确触发条件。高球路径如只支持一方领先，补查其镜像和双方追平的证据，注明取舍。
@@ -119,6 +126,7 @@ def build_evidence(engine, match, index):
             'market_source': {k: m.get(k) for k in ('source', 'source_url', 'captured_at')},
             'result_odds': raw['result'],
             'market_quotes': raw,
+            'score_comparison': score_comparison(raw, m.get('give_ball'), m.get('recent_form') or {}),
             'correct_score_odds': scores, 'total_goals_odds': totals,
             'half_full_time_odds': half_full,
             'handicap': {'home_goal_adjustment': m.get('give_ball'), 'odds': handicap,
@@ -202,7 +210,7 @@ def adapt_prediction(engine, answer, match):
                 engine_version=engine.ENGINE_VERSION, engine_architecture=engine.ENGINE_ARCHITECTURE)
     pred['gpt_score'], pred['gpt_analysis'] = score, reason
     for key in ('recent_form', 'next_schedule', 'fixture_details', 'quote_timeline', 'historical_cases', 'published_history',
-                'history_coverage', 'collection_diagnostics', 'result_odds', 'linked_markets', 'market_quotes', 'market_source', 'analysis_cutoff'):
+                'history_coverage', 'collection_diagnostics', 'result_odds', 'linked_markets', 'market_quotes', 'market_source', 'analysis_cutoff', 'score_comparison'):
         pred[key] = evidence[key]
     audit = pred.get('market_risk_audit')
     if not isinstance(audit, dict):

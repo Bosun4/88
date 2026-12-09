@@ -5,11 +5,11 @@ from datetime import timedelta
 try:
     from .fixture_identity import kickoff_time, parse_time, fixture_key
     from .metrics_ledger import normalize_score
-    from .research_data import markets, handicap_value, valid_url
+    from .research_data import SCORES, markets, handicap_value, valid_url
 except ImportError:
     from fixture_identity import kickoff_time, parse_time, fixture_key
     from metrics_ledger import normalize_score
-    from research_data import markets, handicap_value, valid_url
+    from research_data import SCORES, markets, handicap_value, valid_url
 
 
 def price_group(band, price):
@@ -104,21 +104,63 @@ def compare_quotes(match, history, cutoff, observations=None):
             "from": dates[0] if dates else None, "to": dates[-1] if dates else None, "bands": fields}
 
 
-def linked_markets(quotes, line, comparison, cutoff):
-    total, scores, result, handicap = (quotes[k] for k in ("total_goals","correct_score","result","handicap"))
+def score_path(score, quotes, line):
+    """Map one regulation score to the five quoted markets, including feasible half-time results."""
+    h, a = map(int, score.split("-"))
+    result = "home" if h > a else "away" if h < a else "draw"
+    selection = score if score in SCORES else {"home":"胜其他", "draw":"平其他", "away":"负其他"}[result]
+    total = str(h + a) if h + a < 7 else "7+"
     line = handicap_value(line)
-    def scenario(score):
-        h, a = map(int, score.split("-"))
-        result_key = "home" if h > a else "away" if h < a else "draw"
-        handicap_key = None
-        if line is not None:
-            handicap_key = "home_cover" if h + line > a else "away_cover" if h + line < a else "draw"
-        band = str(h+a) if h+a < 7 else "7+"
-        return {"score": score, "score_odds": scores.get(score), "total": band, "total_odds": total.get(band),
-                "result": result_key, "result_odds": result.get(result_key), "handicap": handicap_key,
-                "handicap_odds": handicap.get(handicap_key)}
-    cross = {"home_handicap": line, "draw_paths": [scenario(s) for s in ("0-0","1-1","2-2")],
-             "seven_plus_paths": [scenario(s) for s in ("5-2","4-3","3-4","2-5","4-4")],
+    handicap = None
+    if line is not None:
+        handicap = "home_cover" if h + line > a else "away_cover" if h + line < a else "draw"
+    ft = {"home":"s", "draw":"p", "away":"f"}[result]
+    half_full = quotes.get("half_full_time", {})
+    feasible = {ht + ft: half_full.get(ht + ft) for ht, possible in
+                (("s", h > 0), ("p", True), ("f", a > 0)) if possible}
+    scores = quotes["correct_score"]
+    return {"score":score, "score_odds":scores.get(score), "score_selection":selection,
+            "selection_odds":scores.get(selection), "result":result, "result_odds":quotes["result"].get(result),
+            "total":total, "total_odds":quotes["total_goals"].get(total), "handicap":handicap,
+            "handicap_odds":quotes["handicap"].get(handicap), "possible_half_full_time":feasible}
+
+
+def candidate_market_paths(pred, quotes, line):
+    groups = [("主线", [pred.get("predicted_score")]), ("GPT 原判", [pred.get("gpt_score")]),
+              ("正式备选", [(pred.get("score_scenarios") or {}).get("challenger")]),
+              ("前三候选", pred.get("top3") or []), ("风险比分", pred.get("risk_score_candidates") or [])]
+    roles = {}
+    for label, candidates in groups:
+        for item in candidates:
+            score = normalize_score(item.get("score") if isinstance(item, dict) else item)
+            if score and label not in roles.setdefault(score, []):
+                roles[score].append(label)
+    return [{**score_path(score, quotes, line), "roles":labels} for score, labels in roles.items()]
+
+
+def score_comparison(quotes, line, form):
+    """Historical price and low-draw checks using only the supplied prematch packet."""
+    exact = sorted((price, score) for score, price in quotes["correct_score"].items() if score in SCORES)
+    # Include every tie at position five.
+    shortest = [score for price, score in exact if len(exact) <= 5 or price <= exact[4][0]]
+    venues = {}
+    for side in ("home", "away"):
+        sample = (form.get(side) or {}).get(side) or {}
+        if isinstance(sample, dict) and isinstance(sample.get("sample_count"), int) and sample["sample_count"] > 0:
+            venues[side] = {k:sample.get(k) for k in ("sample_count", "goals_for", "goals_against")}
+    limits = {"0":10, "1":5, "2":3.5}
+    prices = quotes["total_goals"]
+    return {"exact_scores_quoted":len(exact), "shortest_quoted_scores":shortest,
+            "low_goal_price_checks":{k:prices[k] <= limit if k in prices else None for k,limit in limits.items()},
+            "venue_form_last_30_days":venues,
+            "zero_zero_path":score_path("0-0", quotes, line)}
+
+
+def linked_markets(quotes, line, comparison, cutoff):
+    total = quotes["total_goals"]
+    line = handicap_value(line)
+    cross = {"home_handicap": line, "draw_paths": [score_path(s, quotes, line) for s in ("0-0","1-1","2-2")],
+             "seven_plus_paths": [score_path(s, quotes, line) for s in ("5-2","4-3","3-4","2-5","4-4")],
              "seven_to_six_price_ratio": round(total["7+"] / total["6"], 3) if "7+" in total and "6" in total else None}
     cross["historical_tail"] = historical_tail(total)
     cross["price_groups"] = {b:price_group(b, total[b]) for b in ("7+", "0") if b in total}

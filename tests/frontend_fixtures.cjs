@@ -283,6 +283,15 @@ test('a low 7+ price shows conditional scores separately from exact risk predict
   assert.ok(!view(m).risks.some(v=>v.score==='4-3' || v.score==='2-5'));
 });
 
+test('five-market comparison labels aggregate odds and missing half-time quotes', () => {
+  const m=clone(match);
+  m.prediction.candidate_market_paths=[{score:'3-5',score_selection:'负其他',selection_odds:60,
+    result:'away',total:'7+',handicap:'away_cover',possible_half_full_time:{sf:65,pf:null,ff:23},roles:['风险比分']}];
+  const html=ui.renderMatch(view(m));
+  assert.match(html,/3-5<\/strong> · 风险比分 · 负其他 60/);
+  assert.match(html,/胜\/负 65、平\/负 缺报价、负\/负 23/);
+});
+
 test('zero is visible as an audited score and earns a secondary slot only when selected', () => {
   const m = clone(match);
   m.prediction.analysis_policy = 'score-first-v30';
