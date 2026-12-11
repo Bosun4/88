@@ -232,6 +232,16 @@ test('score policy shows market costs and falsifiable risk without result probab
   assert.doesNotMatch(html, /主 60%|legacy-direction-hint|<script>/);
 });
 
+test('company observations expose their source and dated prices only when available', () => {
+  const m = clone(match);
+  assert.ok(!ui.renderMatch(view(m)).includes('球探公司胜平负观测'));
+  m.prediction.titan_1x2 = {source:'titan007', source_url:'https://txt.titan007.com/1x2/123.js',
+    schedule_url:'https://bf.titan007.com/football/Next_20261211.htm',
+    quotes:[{bookmaker:'Bet 365',home:1.45,draw:4.2,away:8,history:[{quoted_at:'2026-12-10T08:52:00Z',draw:4.25}]}]};
+  const html = ui.renderMatch(view(m)).split('<details class="technical-details">')[0];
+  for (const text of ['球探公司胜平负观测','Bet 365','4.25','2026-12-10T08:52:00Z','href="https://txt.titan007.com','href="https://bf.titan007.com']) assert.ok(html.includes(text), text);
+});
+
 test('v29 matrix shows all 64 published cells and preserves GPT attribution', () => {
   const m = clone(match);
   m.prediction.joint_matrix_audit = {

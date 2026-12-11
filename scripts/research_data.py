@@ -349,6 +349,29 @@ def sourced_evidence(match):
                     and (not value.get('published_at') or
                          (parse_time(value['published_at']) and parse_time(value['published_at']) <= captured)))
 
+    comparison = row.get('titan_1x2')
+    if not (kickoff and verified(comparison) and parse_time(comparison.get('kickoff_at')) == kickoff
+            and all(comparison.get(k) == row.get(k) for k in ('league', 'home_team', 'away_team'))
+            and comparison.get('source') == 'titan007' and comparison.get('kind') == 'observation'
+            and comparison.get('source_url') == f"https://txt.titan007.com/1x2/{comparison.get('fixture_id')}.js"
+            and str(comparison.get('fixture_id', '')).isdigit()):
+        row.pop('titan_1x2', None)
+    else:
+        captured = parse_time(comparison['captured_at'])
+        def complete_prices(item):
+            return isinstance(item, dict) and all(odds(item.get(k)) is not None for k in ('home', 'draw', 'away'))
+        quotes = []
+        for company in comparison.get('quotes') or []:
+            if not complete_prices(company) or not company.get('bookmaker'):
+                continue
+            company['history'] = [point for point in company.get('history') or []
+                                  if complete_prices(point) and (stamp := parse_time(point.get('quoted_at')))
+                                  and stamp <= captured]
+            quotes.append(company)
+        if quotes:
+            comparison['quotes'] = quotes
+        else:
+            row.pop('titan_1x2')
     for key in ('home_stats', 'away_stats', 'intelligence'):
         value = row.get(key)
         row[key] = value if verified(value) else {'available': False, 'reason': 'missing_source_or_time'}
@@ -398,6 +421,9 @@ def attach_research(matches, data_dir, cutoff=None):
     store = ResearchStore(Path(data_dir) / 'research' / 'history.sqlite')
     try:
         import_archives(store, data_dir)
+        june_results = Path(data_dir).parent / 'reports' / 'june-2026-verified-fixtures.json'
+        if june_results.is_file():
+            store.import_file(june_results)
         store.ingest(matches)
         coverage = store.coverage()
         for row in matches:

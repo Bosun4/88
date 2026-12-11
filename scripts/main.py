@@ -427,6 +427,8 @@ def main():
         from scripts.linked_markets import prior_quotes, compare_quotes, observed_results
         from forward_ledger.ledger import read_verified_entries
         fill_missing_context(raw_data['matches'])
+        from scripts.titan007 import attach_titan
+        attach_titan(raw_data['matches'])
         history = prior_quotes(read_verified_entries(Path(data_dir) / 'forward_ledger.jsonl'))
         backfill = Path(repo_dir) / 'reports' / 'market-comparison-2026-12-06.json'
         observations = observed_results(json.loads(backfill.read_text(encoding='utf8')) + review['games'])
