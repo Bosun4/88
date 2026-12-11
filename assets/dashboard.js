@@ -115,10 +115,12 @@ var Dashboard = (() => {
       return `<a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${esc(url.hostname)} ↗</a>`;
     } catch { return readable(String(value)); }
   }
+  Object.assign(fieldLabels, {bookmaker:'公司', quotes:'三项报价', history:'该公司历史报价', schedule_url:'赛程来源', fixture_id:'来源赛事编号'});
+  Object.assign(valueLabels, {titan007:'球探', observation:'采集时观测', fixture_unmatched:'赛事未匹配', ambiguous_fixture:'赛事匹配不唯一', odds_unavailable:'公司报价未取得', unsupported_league:'尚未核对该联赛'});
   function readable(value) {
     if (!present(value)) return '<span class="muted">未提供</span>';
     if (Array.isArray(value)) return value.length ? '<ul class="readable-list">'+value.map(v=>'<li>'+readable(v)+'</li>').join('')+'</ul>' : '<span class="muted">未记录</span>';
-    if (typeof value === 'object') return '<dl class="readable-fields">'+Object.entries(value).map(([k,v])=>`<div><dt>${esc(fieldLabels[k] || k)}</dt><dd>${k === 'source_url' && typeof v === 'string' ? sourceLink(v) : readable(v)}</dd></div>`).join('')+'</dl>';
+    if (typeof value === 'object') return '<dl class="readable-fields">'+Object.entries(value).map(([k,v])=>`<div><dt>${esc(fieldLabels[k] || k)}</dt><dd>${['source_url','schedule_url'].includes(k) && typeof v === 'string' ? sourceLink(v) : readable(v)}</dd></div>`).join('')+'</dl>';
     return `<span class="analysis-text">${esc(typeof value === 'boolean' ? (value ? '是' : '否') : valueLabels[value] || String(value))}</span>`;
   }
   function detail(title, value) {
@@ -327,7 +329,7 @@ var Dashboard = (() => {
       ['比分分布',p.elite_frontend?.score_heatmap?.heatmap?.flat().filter(c=>c.label).map(c=>c.score+' · '+c.label)],
       ['风险评估',p.team_dna_analysis && p.elite_frontend?.risk_radar ? {risk_level:p.elite_frontend.risk_radar.risk_level,bookmaker_risk:p.elite_frontend.risk_radar.bookmaker_risk} : p.elite_frontend?.risk_radar],['候选比分及理由',candidates],['盘口尾部观察（赔率推导，并非 AI 推荐）',p.all_tail_scores],['锚点审计',p.anchor_audit],['公司交叉审计',p.bookmaker_cross_audit],
       ['盘口解读',p.market_interpretation],['盘口与市场来源',scorePolicy ? null : r.global_odds || r.international_odds || r.odds_movement],
-      ['报价成本核验',p.market_margin_audit],['盘口风险假设与反证',p.market_risk_audit],
+      ['球探公司胜平负观测',p.titan_1x2],['报价成本核验',p.market_margin_audit],['盘口风险假设与反证',p.market_risk_audit],
       ['五玩法原始报价',p.market_quotes || {result:p.result_odds}],['报价来源与截止时间',{...(p.market_source || {}),analysis_cutoff:p.analysis_cutoff}],['近期赛况',p.recent_form || r.recent_form],['跨赛事下场赛程',p.next_schedule],['比分及跨玩法报价',p.linked_markets || m.settled?.linked_markets],
       ['伤停与首发来源',p.fixture_details || r.fixture_details],['报价时间线',p.quote_timeline || r.quote_timeline],
       ['历史相似与反向案例',p.historical_cases || r.historical_cases],

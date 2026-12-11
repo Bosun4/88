@@ -229,15 +229,19 @@ def collect(data_dir):
                 results.append({**actual, 'period': '90min', 'published_at': datetime.now(timezone.utc).isoformat(),
                                 'source_url': f"{API_FOOTBALL_BASE}/fixtures?id={actual['fixture_id']}"})
     scoreboards = {}
+    unresolved = []
     for entry in entries:
         row = entry.get("prediction_snapshot") or {}
         pred = row.get("prediction") or {}
         kickoff = kickoff_time(row)
         league = row.get("league")
         if (not entry.get("strict_forward") or (pred.get("score_scenarios") or {}).get("policy") != POLICY
-                or league not in espn_results.LEAGUES or pred.get("is_abstain") or not kickoff
+                or pred.get("is_abstain") or not kickoff
                 or not now - timedelta(days=7) <= kickoff <= now - timedelta(minutes=90)
                 or match_actual(row, results)):
+            continue
+        if league not in espn_results.LEAGUES:
+            unresolved.append(row)
             continue
         slot = league, kickoff.date().isoformat()
         if slot not in scoreboards:
@@ -249,6 +253,13 @@ def collect(data_dir):
         actual = espn_results.match_result(row, scoreboards[slot], datetime.now(timezone.utc).isoformat())
         if actual:
             results.append(actual)
+        else:
+            unresolved.append(row)
+    if unresolved:
+        from scripts.titan007 import completed_results
+        extra, errors = completed_results(unresolved)
+        results.extend(extra)
+        unavailable.extend(errors)
     review = summarize(entries, results, datetime.now(timezone.utc))
     review['source_errors'] = unavailable
     return review

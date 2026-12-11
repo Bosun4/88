@@ -25,6 +25,7 @@ INSTRUCTIONS = '''按以下五步给出简明、可核验的证据摘要，保�
    用linked_markets的同源同联赛样本数、中位数和低于等于本场的次数解释7+与零球价格。historical_price_groups 保留7+低于15、15至不足23、恰23和高于23；零球注意恰9与9.5。对照4月19日5/6/7+任一触发、三档同时触发及5月1日G08–G10；同一曲线多档相关，检验早球后两侧互攻与强队一球小胜两条路径，用有赛果的分母比较实际命中、平局、四球以上次数。7+涵盖多种比分及方向，两侧镜像和高比分平局须各自核验。0球与0-0是同一事件，比较1-1、2-2及让球结算，避免重复计票。检查各队同主客场真实比分和跨赛事下一场的对手与间隔，赛程紧密只能支持待证轮换假设。
    进球区间是待交叉核验的情景，不是固定上限；没有球队事实时说明只剩报价支持。
 3. market_alignment：用原始胜平负、正确比分、让球胜平负、总进球、半全场逐项核验情景，记录最强吻合和最大冲突。
+   titan_1x2 有数据时，对照同场各公司的胜平负与竞彩分项，引用公司名和观测时间。热门一致时，用平局报价、让球和球队事实检查热门被逼平的反证。缺报价时标缺口，不能将旧版信心档的历史命中率赋给本场。
    检查同总球不同比分、同净胜球相邻比分、主客镜像；最低比分赔率不能直接成为主线。
    同一机构多个玩法属于相关证据，不得算成多家独立确认；盘口快照不能冒充资金流或连续变盘。
    竞彩让球先加到主队90分钟进球数再比较，home_cover/draw/away_cover是让球后的胜平负。
@@ -125,6 +126,7 @@ def build_evidence(engine, match, index):
             'published_history': release_evidence(m, raw),
             'market_source': {k: m.get(k) for k in ('source', 'source_url', 'captured_at')},
             'result_odds': raw['result'],
+            'titan_1x2': copy.deepcopy(m.get('titan_1x2')),
             'market_quotes': raw,
             'score_comparison': score_comparison(raw, m.get('give_ball'), m.get('recent_form') or {}),
             'correct_score_odds': scores, 'total_goals_odds': totals,
@@ -209,7 +211,7 @@ def adapt_prediction(engine, answer, match):
                 decision_source='ai_score_scenarios:gpt:panel_final',
                 engine_version=engine.ENGINE_VERSION, engine_architecture=engine.ENGINE_ARCHITECTURE)
     pred['gpt_score'], pred['gpt_analysis'] = score, reason
-    for key in ('recent_form', 'next_schedule', 'fixture_details', 'quote_timeline', 'historical_cases', 'published_history',
+    for key in ('recent_form', 'next_schedule', 'fixture_details', 'quote_timeline', 'historical_cases', 'published_history', 'titan_1x2',
                 'history_coverage', 'collection_diagnostics', 'result_odds', 'linked_markets', 'market_quotes', 'market_source', 'analysis_cutoff', 'score_comparison'):
         pred[key] = evidence[key]
     audit = pred.get('market_risk_audit')
