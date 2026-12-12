@@ -14,6 +14,23 @@ const match = { id: 1, league: '英超', home_team: '主队', away_team: '客队
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const view = (m = match, d = snapshot, at = now) => ui.normalizeMatch(m, d, at, 0);
 
+test('low zero quote shows distinct sample denominators and missing scoring evidence', () => {
+  const m = clone(match), p = m.prediction;
+  p.score_comparison = {zero_below_11:true,one_one_evidence:{home:{n:1,scored:0,conceded:1},away:{n:0}}};
+  p.candidate_market_paths = [{score:'1-0',roles:['备选']}];
+  p.linked_markets = {watch_bands:['0'],draw_paths:[],historical_tail:{},price_groups:{'0':'>9.5'},
+    previous_league_quotes:{bands:{'0':{zero_price_review:{'<11':{n:3,under_2_5:2,nil_nil:1}}}}}};
+  const html = ui.renderMatch(view(m));
+  assert.match(html,/主队在主场：1 场，进过球 0 场/);
+  assert.match(html,/客队在客场：无可核实样本/);
+  assert.match(html,/零球 &lt;11：总球≤2 2\/3，0–0 1\/3/);
+  assert.match(html,/零球 =10.5：无样本/);
+  p.linked_markets.zero_below_11 = {price:10.5,under_2_5_paths:[{score:'1-0',result:'home'}]};
+  const low = ui.renderMatch(view(m));
+  assert.match(low,/零球 10.5 倍（低于 11）/);
+  assert.match(low,/1-0 · 主胜/);
+});
+
 test('GPT roles retain separate reports, failures, gaps and escaped sources', () => {
   const m = clone(match);
   m.prediction.analysis_policy = 'score-first-v25';

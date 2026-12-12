@@ -3,10 +3,12 @@ from statistics import median
 from datetime import timedelta
 
 try:
+    from .draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence
     from .fixture_identity import kickoff_time, parse_time, fixture_key
     from .metrics_ledger import normalize_score
     from .research_data import SCORES, markets, handicap_value, valid_url
 except ImportError:
+    from draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence
     from fixture_identity import kickoff_time, parse_time, fixture_key
     from metrics_ledger import normalize_score
     from research_data import SCORES, markets, handicap_value, valid_url
@@ -84,11 +86,15 @@ def compare_quotes(match, history, cutoff, observations=None):
                             "at_or_below": sum(v <= totals[band] for v in prices)}
             if observations is not None:
                 groups, historical = {}, {}
+                zero = zero_counts() if band == "0" else None
                 for _, values, digest in prior:
                     finals = {score for stamp, score in observations.get(digest, ()) if stamp <= end}
                     if len(finals) != 1:
                         continue
-                    h, a = map(int, finals.pop().split("-"))
+                    score = finals.pop()
+                    h, a = map(int, score.split("-"))
+                    if zero is not None:
+                        count_zero(zero, values[band], score)
                     low = values[band] < 15 if band == "7+" else values[band] <= 9
                     for table, key in ((groups, "low" if low else "other"),
                                        (historical, price_group(band, values[band]))):
@@ -99,6 +105,8 @@ def compare_quotes(match, history, cutoff, observations=None):
                         counts["four_plus"] += h+a >= 4
                 fields[band]["observed_groups"] = groups
                 fields[band]["historical_price_groups"] = historical
+                if zero is not None:
+                    fields[band]["zero_price_review"] = zero
     dates = sorted(t.date().isoformat() for t, _, _ in prior)
     return {"as_of": end.isoformat(), "source": match.get("source"), "league": match.get("league"),
             "from": dates[0] if dates else None, "to": dates[-1] if dates else None, "bands": fields}
@@ -138,7 +146,7 @@ def candidate_market_paths(pred, quotes, line):
     return [{**score_path(score, quotes, line), "roles":labels} for score, labels in roles.items()]
 
 
-def score_comparison(quotes, line, form):
+def score_comparison(quotes, line, form, cutoff=None):
     """Historical price and low-draw checks using only the supplied prematch packet."""
     exact = sorted((price, score) for score, price in quotes["correct_score"].items() if score in SCORES)
     # Include every tie at position five.
@@ -153,6 +161,8 @@ def score_comparison(quotes, line, form):
     return {"exact_scores_quoted":len(exact), "shortest_quoted_scores":shortest,
             "low_goal_price_checks":{k:prices[k] <= limit if k in prices else None for k,limit in limits.items()},
             "venue_form_last_30_days":venues,
+            "zero_below_11":low_zero(prices.get("0")),
+            "one_one_evidence":one_one_evidence(form, cutoff),
             "zero_zero_path":score_path("0-0", quotes, line)}
 
 
@@ -168,8 +178,10 @@ def linked_markets(quotes, line, comparison, cutoff):
     if len(total) == 8:
         if cross["historical_tail"]["code_matches"]:
             cross["watch_bands"].append("7+")
-        if total["0"] <= 9.5:
-            cross["watch_bands"].append("0")
+    if low_zero(total.get("0")):
+        cross["watch_bands"].append("0")
+        cross["zero_below_11"] = {"price": total["0"], "under_2_5_paths": [
+            score_path(s, quotes, line) for s in ("0-0", "1-0", "0-1", "1-1", "2-0", "0-2")]}
     as_of = parse_time((comparison or {}).get("as_of"))
     if as_of and cutoff and as_of <= cutoff:
         cross["previous_league_quotes"] = {**comparison, "bands": {
