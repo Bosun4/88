@@ -242,6 +242,17 @@ test('company observations expose their source and dated prices only when availa
   for (const text of ['球探公司胜平负观测','Bet 365','4.25','2026-12-10T08:52:00Z','href="https://txt.titan007.com','href="https://bf.titan007.com']) assert.ok(html.includes(text), text);
 });
 
+test('a promoted secondary score exposes its original primary and paired history', () => {
+  const m = clone(match);
+  m.prediction.score_scenarios = {primary:'1-1',gpt:'2-0',selection:'referee_text',status:'promoted_challenger',
+    secondary_review:{baseline:'2-0',selected_method:'referee_text',
+      candidates:{referee_text:{score:'1-1',reason:'压上后失位 <script>bad</script>'}},
+      counts:{referee_text:{samples:18,gained:6,lost:0}}}};
+  const html = ui.renderMatch(view(m)).split('<details class="technical-details">')[0];
+  for (const text of ['终审副选升为主线','原主线 2-0 → 1-1','同场比较 18 场','换对 6、换错 0','原备选已列为主线']) assert.ok(html.includes(text), text);
+  assert.ok(!html.includes('<script>bad</script>'));
+});
+
 test('v29 matrix shows all 64 published cells and preserves GPT attribution', () => {
   const m = clone(match);
   m.prediction.joint_matrix_audit = {

@@ -154,7 +154,7 @@ var Dashboard = (() => {
     const massRow = ['home','draw','away'].filter(k => num(mass[k]) !== null).map(k =>
       `<div><dt>${esc(valueLabels[k])}</dt><dd>${esc((mass[k]*100).toFixed(1))}%</dd></div>`).join('');
     const conflict = a.direction_conflict === true;
-    const ref = p.score_refine_audit || {};
+    const ref = p.score_refine_audit?.before_secondary || p.score_refine_audit || {};
     const cnDir = {home:'主胜',draw:'平局',away:'客胜'};
     const snipe = !p.joint_matrix_audit && ref.changed === true ? `<p class="bm-snipe">⚡ <strong>市场接管</strong>：AI 原给 <s>${esc(ref.ai_score)}</s>${p.ai_original_direction ? `（${esc(cnDir[p.ai_original_direction] || '')}）` : ''}，属低置信兜底比分，已替换为市场最看好的 <strong>${esc(ref.final_score)}</strong>${num(ref.market_prob) !== null ? ` · 市场概率 ${esc((ref.market_prob*100).toFixed(1))}%` : ''}${num(ref.ai_score_market_prob) !== null ? ` vs 原比分 ${esc((ref.ai_score_market_prob*100).toFixed(1))}%` : ''}${ref.direction_shift ? '<br><small>方向随市场改写，已降级不推荐</small>' : ''}</p>` : '';
     return `<section class="evidence-section bookmaker-panel${conflict || ref.direction_shift ? ' bm-conflict' : ''}">
@@ -250,11 +250,21 @@ var Dashboard = (() => {
     const s = p.score_scenarios;
     if (!s || p.is_abstain) return '';
     const c = s.challenger;
-    const origin = {gpt:'GPT 终审',matrix_mode:'矩阵首选',reviewed_challenger:'逆向或高球候选升为主线'};
+    const origin = {gpt:'GPT 终审',matrix_mode:'矩阵首选',reviewed_challenger:'逆向或高球候选升为主线',referee_text:'终审副选升为主线',reviewed_risk:'风险备选升为主线'};
+    const review = s.secondary_review;
+    const methods = {referee_text:'终审点名的次选',reviewed_risk:'终审与矩阵都保留的风险比分'};
+    const comparisons = Object.entries(review?.candidates || {}).map(([key,candidate]) => {
+      const counts = review.counts?.[key];
+      const track = counts ? `同场比较 ${esc(counts.samples)} 场，换对 ${esc(counts.gained)}、换错 ${esc(counts.lost)}` : '缺少可比较的已结算锁档';
+      return `<p>${esc(methods[key] || key)} <strong>${esc(candidate.score)}</strong> · ${esc(candidate.reason)}<br><small>${track}</small></p>`;
+    }).join('');
+    const selected = review?.candidates?.[review.selected_method];
     return `<section class="evidence-section"><h3>赛前比分情景</h3>
       <p>主线 <strong>${esc(s.primary)}</strong> · ${esc(origin[s.selection] || 'GPT 终审')}${s.gpt ? ' · GPT 原判 ' + esc(s.gpt) : ''}</p>
+      ${selected ? `<p>原主线 ${esc(review.baseline)} → ${esc(selected.score)} · ${esc(selected.reason)}</p>` : ''}
+      ${comparisons ? `<details><summary>副选升主线核验</summary>${comparisons}</details>` : ''}
       ${c ? `<p>${esc(c.kind)}备选 <strong>${esc(c.score)}</strong> · 体彩比分报价 ${esc(c.quoted_odds)}</p>
-        <p>${c.reviewed === true ? '终审风险候选' : c.reviewed === false ? '仅矩阵选出' : '备选依据'} · ${esc(c.trigger)}</p><small>${esc(c.invalidation)}</small>` : '<p>可核实报价不足，暂缺备选。</p>'}</section>`;
+        <p>${c.reviewed === true ? '终审风险候选' : c.reviewed === false ? '仅矩阵选出' : '备选依据'} · ${esc(c.trigger)}</p><small>${esc(c.invalidation)}</small>` : s.status === 'promoted_challenger' ? '<p>原备选已列为主线。</p>' : '<p>可核实报价不足，暂缺备选。</p>'}</section>`;
   }
   function renderJointMatrix(p) {
     const j = p.joint_matrix_audit;
@@ -283,11 +293,11 @@ var Dashboard = (() => {
     const low = j.coherence_grade === 'low';
     const resid = j.residuals || {};
     const residTxt = Object.keys(resid).map(k => esc(k)+' '+esc(Number(resid[k]).toFixed(3))).join(' · ');
-    const ref = p.score_refine_audit || {};
+    const ref = p.score_refine_audit?.before_secondary || p.score_refine_audit || {};
     const snipe = ref.changed === true
       ? '<p class="jm-snipe">⚡ <strong>矩阵接管</strong>：AI 原给 <s>'+esc(ref.ai_score)+'</s>'
         + (p.ai_original_direction ? '（'+esc(cn[p.ai_original_direction]||'')+'）' : '')
-        + '，属证据不足的兜底比分；综合定稿 <strong>'+esc(ref.final_score)+'</strong>'
+        + '，矩阵选出 <strong>'+esc(ref.final_score)+'</strong>'
         + (num(ref.market_prob)!==null ? ' · 矩阵概率 '+esc((ref.market_prob*100).toFixed(1))+'%' : '')
         + (ref.direction_shift ? '<br><small>方向随矩阵改写，已降级不推荐</small>' : '')
         + '</p>'
@@ -420,6 +430,8 @@ var Dashboard = (() => {
     const panel = run.run_mode === 'panel';
     const gptRoles = run.provider === 'gpt' && Array.isArray(run.roles);
     const review = d.runtime?.scenario_review;
+    const decisions = review?.secondary_comparison?.locked_decisions;
+    const changes = decisions ? `<p class="pipeline-note">副选升主线 · 新规则赛前锁档已结算 ${esc(decisions.samples)} 场 · 实际替换 ${esc(decisions.promoted)} 场 · 换对 ${esc(decisions.gained)} · 换错 ${esc(decisions.lost)}</p>` : '';
     const channel = (key, label) => {
       const counts = review?.channels?.[key];
       return counts ? label + ' ' + esc(counts.hits) + '/' + esc(counts.samples) : '';
@@ -431,7 +443,7 @@ var Dashboard = (() => {
     const failed = (run.batches || []).filter(b=>!b.ok).length;
     return `<div class="run-heading"><div><span class="eyebrow">ANALYSIS PIPELINE</span><h2>${state} <strong>${esc(good)} / ${esc(total)}</strong></h2></div><p>${esc(run.request_count ?? '—')} 次请求 · ${esc(run.cache_hits ?? 0)} 次缓存${failed ? ` · ${failed} 次请求失败` : ''}</p></div>
       <div class="pipeline">${gptRoles ? '<span><b>01</b> GPT · 盘口与历史</span><span><b>02</b> GPT · 近况与风险</span><span class="referee"><b>03</b> GPT · 终审</span>' : panel ? '<span><b>01</b> GPT · 盘口主线</span><span><b>02</b> Grok · 独立反证</span><span class="referee"><b>03</b> Gemini · 终审裁决</span>' : '<span><b>01</b> 赛前证据</span><span><b>02</b> '+esc(run.primary_model?.toUpperCase() || '历史模型')+' · 分析</span><span><b>03</b> 协议与时间核验</span>'}</div>
-      <p class="pipeline-note">${gptRoles ? '同一 GPT 的两组初审并行，再由 GPT 终审；观点一致不等于独立证据。' : '历史快照按生成时的模型流程展示。'} ${good < total ? '缺失结果保留失败状态，已有初审可在完整分析中查看。' : '主线、风险与评级分别呈现。'}</p>${reviewText}${renderLockedResults(review)}`;
+      <p class="pipeline-note">${gptRoles ? '同一 GPT 的两组初审并行，再由 GPT 终审；观点一致不等于独立证据。' : '历史快照按生成时的模型流程展示。'} ${good < total ? '缺失结果保留失败状态，已有初审可在完整分析中查看。' : '主线、风险与评级分别呈现。'}</p>${reviewText}${changes}${renderLockedResults(review)}`;
   }
   async function start() {
     const $ = id => document.getElementById(id);

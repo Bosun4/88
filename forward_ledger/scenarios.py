@@ -11,6 +11,7 @@ from scripts.metrics_ledger import normalize_score, score_channels
 from scripts.linked_markets import prior_quotes, compare_quotes, linked_markets, price_group
 from scripts.research_data import markets
 from scripts.research_data import ResearchStore, valid_url
+from scripts import secondary_score
 
 POLICY = 'joint-refine-v30'
 
@@ -33,6 +34,8 @@ def summarize(entries, results, cutoff):
     high_goals = dict.fromkeys(('samples', 'actual_four_plus', 'primary_four_plus', 'both_four_plus'), 0)
     price_history = prior_quotes(entries)
     tail_review, price_review = {}, {}
+    secondary_counts = secondary_score.empty_counts()
+    locked_decisions = dict.fromkeys(('samples', 'promoted', 'gained', 'lost'), 0)
     games, seen = [], set()
     pending = unpaired = paired_count = 0
     for entry in entries:
@@ -101,6 +104,18 @@ def summarize(entries, results, cutoff):
             shifts['gpt_exact_only'] += gpt == score
             shifts['final_exact_only'] += primary == score
         quotes = markets(row)
+        if primary:
+            audit = case.get('secondary_review') or {}
+            if audit.get('version') == secondary_score.VERSION:
+                baseline, candidates = audit['baseline'], audit['candidates']
+                locked_decisions['samples'] += 1
+                if primary != baseline:
+                    locked_decisions['promoted'] += 1
+                    locked_decisions['gained'] += primary == score
+                    locked_decisions['lost'] += baseline == score
+            else:
+                baseline, candidates = primary, secondary_score.side_candidates(pred, quotes)
+            secondary_score.count_case(secondary_counts, baseline, candidates, score)
         cross = linked_markets(quotes, row.get('give_ball'), compare_quotes(row, price_history, locked), locked)
         total = sum(map(int, score.split('-')))
         bands = quotes['total_goals']
@@ -141,6 +156,8 @@ def summarize(entries, results, cutoff):
         })
     return {'policy': POLICY, 'scope': 'strict_forward', 'as_of': cutoff.isoformat(),
             'samples': paired_count, 'hits': hits, 'settled': len(games), 'pending': pending,
+            'secondary_comparison': {'version': secondary_score.VERSION, 'counts': secondary_counts,
+                                     'locked_decisions': locked_decisions},
             'unpaired': unpaired, 'channels': channels, 'direction_changes': shifts, 'high_goals': high_goals, 'tail_review': tail_review, 'historical_price_review': price_review, 'games': games}
 
 
