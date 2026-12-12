@@ -12,6 +12,7 @@ from scripts.linked_markets import prior_quotes, compare_quotes, linked_markets,
 from scripts.research_data import markets
 from scripts.research_data import ResearchStore, valid_url
 from scripts import secondary_score
+from scripts.draw_evidence import matrix_to_draw, rewrite_counts, count_rewrite, count_one_one
 
 POLICY = 'joint-refine-v30'
 
@@ -35,6 +36,8 @@ def summarize(entries, results, cutoff):
     price_history = prior_quotes(entries)
     tail_review, price_review = {}, {}
     secondary_counts = secondary_score.empty_counts()
+    draw_shifts = rewrite_counts()
+    one_one = {}
     locked_decisions = dict.fromkeys(('samples', 'promoted', 'gained', 'lost'), 0)
     games, seen = [], set()
     pending = unpaired = paired_count = 0
@@ -64,6 +67,9 @@ def summarize(entries, results, cutoff):
             continue
         score = normalize_score(actual['actual_score'])
         actual_dir = direction(score)
+        draw_change = matrix_to_draw(case)
+        count_rewrite(draw_shifts, draw_change, score)
+        count_one_one(one_one, row, locked, score)
         scores = {'primary': primary, 'gpt': gpt, 'challenger': challenger}
         ranked = []
         top3 = pred.get('top3')
@@ -150,12 +156,15 @@ def summarize(entries, results, cutoff):
             'fixture_key': key, 'lock_hash': entry['entry_sha256'], 'locked_at': locked.isoformat(),
             'league': row.get('league'), 'home_team': row.get('home_team'), 'away_team': row.get('away_team'),
             'kickoff_at': kickoff.isoformat(), **scores, 'paired': paired,
+            'matrix_to_draw': draw_change,
             'reviewed': alt.get('reviewed'), 'risk_scores': risks, 'ranked_alternatives': ranked, 'outcomes': outcomes,
             'actual_score': score, 'period': '90min', 'observed_at': actual['published_at'],
             'source_url': actual['source_url'], 'linked_markets': cross,
         })
     return {'policy': POLICY, 'scope': 'strict_forward', 'as_of': cutoff.isoformat(),
             'samples': paired_count, 'hits': hits, 'settled': len(games), 'pending': pending,
+            'matrix_to_draw': draw_shifts,
+            'published_one_one': one_one,
             'secondary_comparison': {'version': secondary_score.VERSION, 'counts': secondary_counts,
                                      'locked_decisions': locked_decisions},
             'unpaired': unpaired, 'channels': channels, 'direction_changes': shifts, 'high_goals': high_goals, 'tail_review': tail_review, 'historical_price_review': price_review, 'games': games}
@@ -172,6 +181,10 @@ def collect(data_dir):
     if snapshot.exists():
         reports.append(json.loads(snapshot.read_text(encoding='utf8')))
     observations = {}
+    supplement = root.parent / 'reports' / 'market-comparison-2026-12-12.json'
+    if supplement.exists():
+        for game in json.loads(supplement.read_bytes()):
+            observations.setdefault((game['fixture_key'], game['lock_hash']), []).append(game)
     for report in reports:
         if report.get('policy') == POLICY and report.get('scope') == 'strict_forward':
             for game in report.get('games', []):

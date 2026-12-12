@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 try:
+    from .draw_evidence import scoring_paths
     from .joint_score_matrix import solve_matrix, N, VERSION as MATRIX_VERSION
 except ImportError:
+    from draw_evidence import scoring_paths
     from joint_score_matrix import solve_matrix, N, VERSION as MATRIX_VERSION
 
 VERSION = "joint-refine-v30"
@@ -125,6 +127,12 @@ def apply_joint_refine(pred, match):
             new = alt["score"]
             scenarios["promoted_candidate"] = alt
         scenarios["selection"] = "reviewed_challenger" if promote else "matrix_mode"
+        if new == "1-1":
+            samples = (pred.get("score_comparison") or {}).get("one_one_evidence") or {}
+            checks = scoring_paths(samples)
+            scenarios["one_one_check"] = {"before_matrix": ai, "at_matrix": new, "scoring_paths": checks}
+            if any(v != "observed_in_both_samples" for v in checks.values()):
+                warnings.append("one_one_team_scoring_evidence_incomplete")
         nd = _dir(new)
         pred["predicted_score"] = new
         pred["predicted_label"] = new

@@ -34,7 +34,8 @@ INSTRUCTIONS = '''按以下五步给出简明、可核验的证据摘要，保�
    score_comparison列出已报价的最低五个具体比分（含并列）。先独立提出主线、次选，再用原始报价复核，名单外比分也可保留。对照总球与让球结算、可行的半全场路径。胜其他、平其他、负其他各自覆盖多个比分，其报价不能分摊给一个比分。
    用low_goal_price_checks检查0、1、2球是否分别≤10、≤5、≤3.5，再查两队近30天同主客场各有几场、进失几球。只有赔率而缺球队样本时标为待证。把这些比较纳入已有五步摘要，交代原主比分与最强反证的取舍。
    每场在anchor_audit.zero_zero写清0-0的支持、反证和取舍；零球价高也保留检查。副文明确选用的次选按顺序写入top3，条件风险写入risk_score_candidates；只作报价比较或已排除的比分留在审计原文。
-   比较0-0和1-1时，分开核查双方进球的依据。若近期客场样本混有杯赛大比分，列出剔除该场后仍可核实的场数和进球；样本不足时写明缺口。
+   零球严格低于11倍（包括10.5和9）触发小球复核；恰11不触发。zero_price_review 分开统计总球≤2和精确0-0，恰9与10.5是低价组的子集，不叠加。用可见分母对照≥11组；缺样本不声称提高概率。小球也可能是1-0、0-1或2-0等，逐项比较，零球价本身不能选主比分。
+   要把1-1放在第一，分别核对one_one_evidence：主队同场地几场进球、客队几场失球；再反向检查客队进球与主队失球。引用分母和反证（含0-0或单边零封），无记录写未知，不把发生过当作本场进球证明。按赛事查看杯赛大比分，剔除后说明仍有几场。matrix_to_draw 仅衡量过往矩阵将原胜负改平的得失，不是本场平局证据。
    强队深让且7+低价时，单独检查强队先得分却被追平反超、追分中再次失球这条客胜路径，注明阵容、转换防守的证据与缺口。
    零封、安慰球、大胜都不预设；不因少数旧赛果机械加球/减球。风险候选须有明确触发条件。高球路径如只支持一方领先，补查其镜像和双方追平的证据，注明取舍。
 5. verdict：选一个主比分，说明关键依据、最强反证和失效条件；允许证据推翻初始进球区间但须解释。
@@ -131,7 +132,7 @@ def build_evidence(engine, match, index):
             'result_odds': raw['result'],
             'titan_1x2': copy.deepcopy(m.get('titan_1x2')),
             'market_quotes': raw,
-            'score_comparison': score_comparison(raw, m.get('give_ball'), m.get('recent_form') or {}),
+            'score_comparison': score_comparison(raw, m.get('give_ball'), m.get('recent_form') or {}, m['analysis_cutoff']),
             'correct_score_odds': scores, 'total_goals_odds': totals,
             'half_full_time_odds': half_full,
             'handicap': {'home_goal_adjustment': m.get('give_ball'), 'odds': handicap,

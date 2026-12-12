@@ -189,9 +189,15 @@ var Dashboard = (() => {
     }).join('');
     const comparison = p.score_comparison || {};
     const shortlist = comparison.shortest_quoted_scores || [];
+    const sides = comparison.one_one_evidence;
+    const audit11 = sides && (p.predicted_score === '1-1' || p.gpt_score === '1-1' || comparison.zero_below_11) ?
+      '<p>1–1 的进球依据（近 30 天，最近十场中同主客场） · ' + ['home','away'].map(side => {
+        const s = sides[side], label = side === 'home' ? '主队在主场' : '客队在客场';
+        return label + (s?.n ? '：' + esc(s.n) + ' 场，进过球 ' + esc(s.scored) + ' 场、失过球 ' + esc(s.conceded) + ' 场' : '：无可核实样本');
+      }).join('；') + '。分别核查两队的进球条件。</p>' : '';
     return '<details class="evidence-section"><summary>候选比分 · 五玩法对照</summary>' +
       (shortlist.length ? '<p>具体比分报价最低的前五项（含并列） · ' + esc(shortlist.join('、')) + '，共取得 ' +
-        esc(comparison.exact_scores_quoted) + ' 项具体报价</p>' : '') + '<ul>' + rows + '</ul></details>';
+        esc(comparison.exact_scores_quoted) + ' 项具体报价</p>' : '') + audit11 + '<ul>' + rows + '</ul></details>';
   }
   function renderMarketWatch(p, settled) {
     const audit = settled?.linked_markets || p.linked_markets;
@@ -199,15 +205,24 @@ var Dashboard = (() => {
     const direction = {home:'主胜',away:'客胜',draw:'平局'};
     const handicap = {home_cover:'让胜',away_cover:'让负',draw:'让平'};
     const lines = audit.watch_bands.map(band => {
-      const paths = band === '7+' ? audit.seven_plus_paths : audit.draw_paths;
+      const low = band === '0' && audit.zero_below_11;
+      const paths = band === '7+' ? audit.seven_plus_paths : low?.under_2_5_paths || audit.draw_paths;
+      const zero = band === '0' && (audit.previous_league_quotes?.bands?.['0']?.zero_price_review ??
+        p.linked_markets?.previous_league_quotes?.bands?.['0']?.zero_price_review);
+      const samples = !zero ? '' : '<p>同来源同联赛已结算 · ' + ['<11','>=11','=9','=10.5'].map(key => {
+        const g = zero[key];
+        return '零球 ' + esc(key) + (g?.n ? '：总球≤2 ' + esc(g.under_2_5) + '/' + esc(g.n) +
+          '，0–0 ' + esc(g.nil_nil) + '/' + esc(g.n) : '：无样本');
+      }).join('；') + '。恰 9 和 10.5 是低于 11 组的子集。</p>';
       let label = band === '7+' ? '总球报价低于 15' : '零球报价不高于 9';
       if (audit.historical_tail && audit.price_groups) {
         const tail = audit.historical_tail;
         label = band === '7+' ? '7+ 价档 ' + audit.price_groups[band] + ' · 4 月 19 日程序触发档 ' +
           tail.code_matches.map(k => k + ' 球 @' + tail.prices[k]).join('、') : '零球价档 ' + audit.price_groups[band];
       }
+      if (low) label = '零球 ' + low.price + ' 倍（低于 11）· 下列为总球不超过 2 的六种比分；0–0 与零球是同一结果';
       return '<p><strong>' + esc(band === '7+' ? '7+ 球尾部' : '零球与平局') + '</strong> · ' +
-        esc(label) + '</p><ul>' +
+        esc(label) + '</p>' + samples + '<ul>' +
         paths.map(s => '<li>' + esc(s.score) + ' · ' + esc(direction[s.result]) + ' · ' +
           esc(handicap[s.handicap] || '让球未知') + ' · 比分报价 ' + esc(s.score_odds ?? '未取得') + '</li>').join('') + '</ul>';
     }).join('');
@@ -431,6 +446,10 @@ var Dashboard = (() => {
     const gptRoles = run.provider === 'gpt' && Array.isArray(run.roles);
     const review = d.runtime?.scenario_review;
     const decisions = review?.secondary_comparison?.locked_decisions;
+    const draw = review?.matrix_to_draw;
+    const drawChanges = draw ? '<p class="pipeline-note">矩阵把胜负改为平局 ' + esc(draw.n) +
+      ' 场：方向救回 ' + esc(draw.direction_gained) + '、损失 ' + esc(draw.direction_lost) +
+      '、两边都错 ' + esc(draw.direction_neither) + '；精确比分救回 ' + esc(draw.exact_gained) + '、损失 ' + esc(draw.exact_lost) + '。</p>' : '';
     const changes = decisions ? `<p class="pipeline-note">副选升主线 · 新规则赛前锁档已结算 ${esc(decisions.samples)} 场 · 实际替换 ${esc(decisions.promoted)} 场 · 换对 ${esc(decisions.gained)} · 换错 ${esc(decisions.lost)}</p>` : '';
     const channel = (key, label) => {
       const counts = review?.channels?.[key];
@@ -443,7 +462,7 @@ var Dashboard = (() => {
     const failed = (run.batches || []).filter(b=>!b.ok).length;
     return `<div class="run-heading"><div><span class="eyebrow">ANALYSIS PIPELINE</span><h2>${state} <strong>${esc(good)} / ${esc(total)}</strong></h2></div><p>${esc(run.request_count ?? '—')} 次请求 · ${esc(run.cache_hits ?? 0)} 次缓存${failed ? ` · ${failed} 次请求失败` : ''}</p></div>
       <div class="pipeline">${gptRoles ? '<span><b>01</b> GPT · 盘口与历史</span><span><b>02</b> GPT · 近况与风险</span><span class="referee"><b>03</b> GPT · 终审</span>' : panel ? '<span><b>01</b> GPT · 盘口主线</span><span><b>02</b> Grok · 独立反证</span><span class="referee"><b>03</b> Gemini · 终审裁决</span>' : '<span><b>01</b> 赛前证据</span><span><b>02</b> '+esc(run.primary_model?.toUpperCase() || '历史模型')+' · 分析</span><span><b>03</b> 协议与时间核验</span>'}</div>
-      <p class="pipeline-note">${gptRoles ? '同一 GPT 的两组初审并行，再由 GPT 终审；观点一致不等于独立证据。' : '历史快照按生成时的模型流程展示。'} ${good < total ? '缺失结果保留失败状态，已有初审可在完整分析中查看。' : '主线、风险与评级分别呈现。'}</p>${reviewText}${changes}${renderLockedResults(review)}`;
+      <p class="pipeline-note">${gptRoles ? '同一 GPT 的两组初审并行，再由 GPT 终审；观点一致不等于独立证据。' : '历史快照按生成时的模型流程展示。'} ${good < total ? '缺失结果保留失败状态，已有初审可在完整分析中查看。' : '主线、风险与评级分别呈现。'}</p>${reviewText}${drawChanges}${changes}${renderLockedResults(review)}`;
   }
   async function start() {
     const $ = id => document.getElementById(id);
