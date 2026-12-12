@@ -6644,6 +6644,10 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
             pred["goal_band"] = _score_goal_band(score)
         pred["top3"] = ([first or {"score": score, "prob": None, "logic": "GPT 终审"}] +
                         [c for c in candidates if c.get("score") != score])[:3]
+        from scripts.secondary_score import register_comparison
+        register_comparison(pred, quotes, match_obj.get('forward_score_review') or {})
+        if pred["predicted_score"] != score:
+            pred["goal_band"] = _score_goal_band(pred["predicted_score"])
         pred["candidate_market_paths"] = candidate_market_paths(pred, quotes, pred["linked_markets"]["home_handicap"])
         pred["top_score_candidates"] = [(c["score"], None) for c in pred["top3"]]
         pred["recommendation_grade"] = pred["recommendation_tier"]

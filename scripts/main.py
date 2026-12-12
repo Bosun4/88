@@ -422,7 +422,7 @@ def main():
         final_output['runtime']['scenario_review'] = review
         for match in raw_data['matches']:
             match['forward_score_review'] = {key: review[key] for key in
-                ('policy', 'scope', 'as_of', 'samples', 'hits', 'settled', 'pending', 'unpaired', 'channels', 'direction_changes', 'high_goals', 'tail_review', 'historical_price_review')}
+                ('policy', 'scope', 'as_of', 'samples', 'hits', 'settled', 'pending', 'unpaired', 'channels', 'direction_changes', 'high_goals', 'tail_review', 'historical_price_review', 'secondary_comparison')}
         from scripts.espn_context import fill_missing_context
         from scripts.linked_markets import prior_quotes, compare_quotes, observed_results
         from forward_ledger.ledger import read_verified_entries
