@@ -8,12 +8,17 @@ from .draw_evidence import count_one_one, count_rewrite, count_zero, matrix_to_d
 from .fixture_identity import kickoff_time, parse_time
 from .linked_markets import verified_observations, prior_quotes
 from .goal_anchors import summarize_anchors
+from .league_patterns import LEAGUES, compare_league, league_rows
 
 
 def review(entries, games, cutoff, since=None, before=None, league=None):
     locks = {e['entry_sha256']: e for e in entries if e.get('strict_forward') and e.get('entry_sha256')}
     observations = verified_observations(entries, games)
-    prices = {digest: totals for _, _, _, _, totals, digest in prior_quotes(entries)}
+    history = prior_quotes(entries)
+    prices = {digest: totals for _, _, _, _, totals, digest in history}
+    rows = league_rows(entries, history, observations, cutoff, since, before)
+    comparisons = [compare_league(rows, source, name) for source in sorted({row[1] for row in rows})
+                   for name in LEAGUES if not league or name == league]
     samples, published = [], 0
     zero, shifts, one_one, seen = zero_counts(), rewrite_counts(), {}, set()
     for digest, e in locks.items():
@@ -38,7 +43,7 @@ def review(entries, games, cutoff, since=None, before=None, league=None):
         if not e.get('is_abstain') and case.get('policy') == 'joint-refine-v30':
             count_rewrite(shifts, matrix_to_draw(case), actual)
             count_one_one(one_one, r, locked, actual)
-    return {'zero_price_review': zero, 'matrix_to_draw': shifts, 'published_one_one': one_one,
+    return {'league_reviews': comparisons, 'zero_price_review': zero, 'matrix_to_draw': shifts, 'published_one_one': one_one,
             'anchor_review': summarize_anchors(samples), 'published_anchor_samples': published}
 
 

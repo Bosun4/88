@@ -217,4 +217,8 @@ def linked_markets(quotes, line, comparison, cutoff):
     if as_of and cutoff and as_of <= cutoff:
         cross["previous_league_quotes"] = {**comparison, "bands": {
             k:v for k,v in comparison["bands"].items() if v["odds"] == total.get(k)}}
+        review = comparison.get('league_review')
+        if review and review['combination'] != cross['goal_anchors']['combination']:
+            cross['previous_league_quotes']['league_review'] = {**review, 'combination': None,
+                                                               'same_combination': None}
     return cross
