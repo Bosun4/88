@@ -14,6 +14,27 @@ const match = { id: 1, league: '英超', home_team: '主队', away_team: '客队
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const view = (m = match, d = snapshot, at = now) => ui.normalizeMatch(m, d, at, 0);
 
+test('four anchors keep strict boundaries, replay labels, missing prices and denominators distinct', () => {
+  const m = clone(match), p = m.prediction;
+  const limits = {'0':11,'4':5.25,'6':13,'7+':23};
+  p.market_quotes = {total_goals:limits};
+  const original = ui.renderMatch(view(m));
+  assert.match(original,/四锚点 · 均未触发/);
+  assert.match(original,/按原报价回看/);
+  const prices = {'0':15,'4':5,'6':12,'7+':17};
+  p.linked_markets = {watch_bands:[],goal_anchors:{prices,limits},previous_league_quotes:{anchor_review:{
+    bands:{'4':{on:{n:3,exact:1,range:2},off:{n:0}}},combinations:{'4/6/7+':{n:3,under_2_5:0,four_plus:2,six_plus:1,seven_plus:0}}
+  }}};
+  const html = ui.renderMatch(view(m));
+  assert.match(html,/4、6、7\+ 触发/);
+  assert.match(html,/总球≥4：2\/3 对 无样本；恰好 4 球：1\/3 对 无样本/);
+  assert.match(html,/同组合 3 场/);
+  prices['6'] = '<img onerror=1>';
+  const partial = ui.renderMatch(view(m));
+  assert.match(partial,/报价不全/);
+  assert.doesNotMatch(partial,/同组合 3 场|<img|按原报价回看/);
+});
+
 test('low zero quote shows distinct sample denominators and missing scoring evidence', () => {
   const m = clone(match), p = m.prediction;
   p.score_comparison = {zero_below_11:true,one_one_evidence:{home:{n:1,scored:0,conceded:1},away:{n:0}}};

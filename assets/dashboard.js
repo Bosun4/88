@@ -199,6 +199,41 @@ var Dashboard = (() => {
       (shortlist.length ? '<p>具体比分报价最低的前五项（含并列） · ' + esc(shortlist.join('、')) + '，共取得 ' +
         esc(comparison.exact_scores_quoted) + ' 项具体报价</p>' : '') + audit11 + '<ul>' + rows + '</ul></details>';
   }
+  function renderGoalAnchors(p, settled) {
+    const saved = p.linked_markets?.goal_anchors;
+    const audit = saved || settled?.linked_markets?.goal_anchors;
+    const prices = audit?.prices || p.market_quotes?.total_goals;
+    if (!prices) return '';
+    const limits = audit?.limits || {'0':11,'4':5.25,'6':13,'7+':23};
+    const history = p.linked_markets?.previous_league_quotes?.anchor_review;
+    const ranges = {'0':'≤2','4':'≥4','6':'≥6','7+':'≥7'};
+    const active = [], missing = [];
+    const rows = Object.keys(ranges).map(band => {
+      const price = prices[band], limit = limits[band];
+      const valid = Number.isFinite(price) && price > 1 && Number.isFinite(limit);
+      const on = valid && price < limit;
+      if (!valid) missing.push(band);
+      if (on) active.push(band);
+      const pair = history?.bands?.[band];
+      const rate = (arm, field) => arm?.n ? esc(arm[field]) + '/' + esc(arm.n) : '无样本';
+      const comparison = field => rate(pair.on,field) + ' 对 ' + rate(pair.off,field);
+      const detail = !pair ? '' : '<br>总球' + ranges[band] + '：' + comparison('range') +
+        (band === '7+' ? '' : '；恰好 ' + band + ' 球：' + comparison('exact'));
+      return '<li><strong>' + band + ' 球</strong> · ' + (valid ? esc(price) + ' 倍，' +
+        (on ? '低于 ' : '不低于 ') + esc(limit) : '缺报价') + detail + '</li>';
+    }).join('');
+    const key = active.join('/') || 'none';
+    const group = !missing.length && history?.combinations?.[key];
+    const label = missing.length ? '报价不全' : active.length ? active.join('、') + ' 触发' : '均未触发';
+    const note = group?.n ? '同组合 ' + esc(group.n) + ' 场，≤2 球 ' + esc(group.under_2_5) +
+      ' 场，≥4 球 ' + esc(group.four_plus) + ' 场，≥6 球 ' + esc(group.six_plus) +
+      ' 场，7+ 球 ' + esc(group.seven_plus) + ' 场。' : '';
+    return '<details class="evidence-section"><summary>总进球四锚点 · ' + label + '</summary>' +
+      (!saved ? '<p>按原报价回看，原预测未使用本规则。</p>' : '') +
+      (history ? '<p>同来源同联赛 · 触发组 对 未触发组（命中场次/已结算场次）</p>' : '') +
+      '<ul>' + rows + '</ul><p>' + note + '同一报价曲线只计一次。7+ 包含所有至少 7 球的比分。</p></details>';
+  }
+
   function renderMarketWatch(p, settled) {
     const audit = settled?.linked_markets || p.linked_markets;
     if (!audit?.watch_bands?.length) return '';
@@ -400,6 +435,7 @@ var Dashboard = (() => {
       ${renderScenarios(p)}
       ${renderCandidateMarkets(p)}
       ${renderSettlement(m.settled)}
+      ${renderGoalAnchors(p,m.settled)}
       ${renderMarketWatch(p,m.settled)}
       ${renderDNA(p)}
       ${renderBookmakerPanel(p)}
