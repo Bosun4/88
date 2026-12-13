@@ -199,6 +199,30 @@ var Dashboard = (() => {
       (shortlist.length ? '<p>具体比分报价最低的前五项（含并列） · ' + esc(shortlist.join('、')) + '，共取得 ' +
         esc(comparison.exact_scores_quoted) + ' 项具体报价</p>' : '') + audit11 + '<ul>' + rows + '</ul></details>';
   }
+  function renderLeagueReview(p) {
+    const context = p.linked_markets?.previous_league_quotes;
+    const profile = context?.league_review;
+    if (!profile?.local || !profile.peers) return '';
+    const metrics = {
+      '英超': [['热门输球','lost','favorites'],['热门被逼平','held','favorites']],
+      '意甲': [['平局','draw'],['0–0','nil_nil'],['1–1','one_one']],
+      '西甲': [['≤2 球','small'],['0–0','nil_nil'],['≥4 球','four_plus']],
+      '德甲': [['≥3 球','three_plus'],['≥4 球','four_plus'],['7+ 球','seven_plus']],
+      '法甲': [['平局','draw'],['≤2 球','small'],['≥4 球','four_plus']]
+    };
+    if (!Object.hasOwn(metrics, profile.league)) return '';
+    const lines = metrics[profile.league].map(([label, field, base = 'n']) => {
+      const rate = g => g[base] && Number.isInteger(g[field]) ? esc(g[field]) + '/' + esc(g[base]) : '无样本';
+      const same = profile.same_combination ? ' · 本联赛同组合 ' + rate(profile.same_combination) : '';
+      return '<li><strong>' + label + '</strong> · 本联赛 ' + rate(profile.local) +
+        ' · 其余四联赛 ' + rate(profile.peers) + same + '</li>';
+    }).join('');
+    const favorite = profile.league === '英超' ? '热门限胜平负三项齐全、主胜或客胜独占最低价的比赛。' : '';
+    return '<details class="evidence-section"><summary>' + esc(profile.league) + ' · 近 90 天联赛对照</summary>' +
+      '<ul>' + lines + '</ul><small>' + favorite + '同来源已结算首锁 · 同组合是本联赛的子集。截止 ' +
+      esc(dateTime(awareTime(context.as_of))) + '</small></details>';
+  }
+
   function renderGoalAnchors(p, settled) {
     const saved = p.linked_markets?.goal_anchors;
     const audit = saved || settled?.linked_markets?.goal_anchors;
@@ -436,6 +460,7 @@ var Dashboard = (() => {
       ${renderCandidateMarkets(p)}
       ${renderSettlement(m.settled)}
       ${renderGoalAnchors(p,m.settled)}
+      ${renderLeagueReview(p)}
       ${renderMarketWatch(p,m.settled)}
       ${renderDNA(p)}
       ${renderBookmakerPanel(p)}

@@ -14,6 +14,18 @@ const match = { id: 1, league: '英超', home_team: '主队', away_team: '客队
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const view = (m = match, d = snapshot, at = now) => ui.normalizeMatch(m, d, at, 0);
 
+test('league evidence keeps the correct denominators for favorites and goal ranges', () => {
+  const m = clone(match);
+  const profile = {league:'英超',local:{n:5,favorites:3,lost:0,held:1},peers:{n:7,favorites:0}};
+  m.prediction.linked_markets = {previous_league_quotes:{league_review:profile,as_of:'2026-09-19T07:00:00Z'}};
+  const html = ui.renderMatch(view(m));
+  assert.match(html,/热门输球<\/strong> · 本联赛 0\/3 · 其余四联赛 无样本/);
+  assert.match(html,/热门被逼平<\/strong> · 本联赛 1\/3/);
+  profile.league='德甲'; profile.local.three_plus=4; profile.peers.three_plus=3;
+  profile.same_combination={n:2,three_plus:1};
+  assert.match(ui.renderMatch(view(m)),/≥3 球<\/strong> · 本联赛 4\/5 · 其余四联赛 3\/7 · 本联赛同组合 1\/2/);
+});
+
 test('four anchors keep strict boundaries, replay labels, missing prices and denominators distinct', () => {
   const m = clone(match), p = m.prediction;
   const limits = {'0':11,'4':5.25,'6':13,'7+':23};

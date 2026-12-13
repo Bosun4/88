@@ -425,6 +425,7 @@ def main():
                 ('policy', 'scope', 'as_of', 'samples', 'hits', 'settled', 'pending', 'unpaired', 'channels', 'direction_changes', 'matrix_to_draw', 'published_one_one', 'high_goals', 'tail_review', 'historical_price_review', 'secondary_comparison')}
         from scripts.espn_context import fill_missing_context
         from scripts.linked_markets import prior_quotes, compare_quotes, verified_observations
+        from scripts.league_patterns import league_rows, attach_league_review
         from forward_ledger.ledger import read_verified_entries
         fill_missing_context(raw_data['matches'])
         from scripts.titan007 import attach_titan
@@ -435,8 +436,10 @@ def main():
                     for g in json.loads(file.read_bytes())]
         observations = verified_observations(entries, backfill + review['games'])
         cutoff = datetime.now(timezone.utc)
+        league_sample = league_rows(entries, history, observations, cutoff)
         for match in raw_data['matches']:
             match['league_quote_comparison'] = compare_quotes(match, history, cutoff, observations)
+            attach_league_review(match, league_sample, cutoff)
         from research_data import attach_research
         final_output['runtime']['history_coverage'] = attach_research(raw_data['matches'], data_dir)
 
