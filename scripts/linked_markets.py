@@ -3,11 +3,13 @@ from statistics import median
 from datetime import timedelta
 
 try:
+    from .goal_anchors import classify, summarize_anchors
     from .draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence
     from .fixture_identity import kickoff_time, parse_time, fixture_key
     from .metrics_ledger import normalize_score
     from .research_data import SCORES, markets, handicap_value, valid_url
 except ImportError:
+    from goal_anchors import classify, summarize_anchors
     from draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence
     from fixture_identity import kickoff_time, parse_time, fixture_key
     from metrics_ledger import normalize_score
@@ -54,7 +56,8 @@ def prior_quotes(entries):
             continue
         seen.add(key)
         totals = markets(row)["total_goals"]
-        if len(totals) == 8:
+        quoted = parse_time(row.get('quoted_at'))
+        if len(totals) == 8 and (not row.get('quoted_at') or (quoted and quoted <= captured)):
             rows.append((key, row.get("source"), row.get("league"), kickoff, totals, entry["entry_sha256"]))
     return rows
 
@@ -71,6 +74,33 @@ def observed_results(rows):
     return observations
 
 
+def verified_observations(entries, games):
+    """Join older short field names and newer result reports to the same lock."""
+    locks = {e['entry_sha256']: e for e in entries if e.get('strict_forward') and e.get('entry_sha256')}
+    matched = []
+    for g in games:
+        entry = locks.get(g.get('lock_hash'))
+        if not entry:
+            continue
+        row = entry['prediction_snapshot']
+        if kickoff_time(row) != (kickoff_time(g) or parse_time(g.get('kickoff'))):
+            continue
+        if any(g.get(k) is not None and g[k] != v for k, v in (
+                ('fixture_key', entry['fixture_key']), ('league', row.get('league')),
+                ('home_team', row.get('home_team')), ('home', row.get('home_team')),
+                ('away_team', row.get('away_team')), ('away', row.get('away_team')))):
+            continue
+        matched.append(g)
+    return observed_results(matched)
+
+
+def settled_quotes(prior, observations, end):
+    for when, values, digest in prior:
+        finals = {score for stamp, score in observations.get(digest, ()) if stamp <= end}
+        if when < end and len(finals) == 1:
+            yield values, finals.pop()
+
+
 def compare_quotes(match, history, cutoff, observations=None):
     end = min(cutoff, kickoff_time(match) or cutoff)
     prior = [(when, values, digest) for key, source, league, when, values, digest in history
@@ -78,6 +108,7 @@ def compare_quotes(match, history, cutoff, observations=None):
              and when < end]
     totals = markets(match)["total_goals"]
     fields = {}
+    settled = list(settled_quotes(prior, observations, end)) if observations is not None else []
     for band in ("7+", "0"):
         if band in totals:
             prices = [values[band] for _, values, _ in prior]
@@ -87,11 +118,7 @@ def compare_quotes(match, history, cutoff, observations=None):
             if observations is not None:
                 groups, historical = {}, {}
                 zero = zero_counts() if band == "0" else None
-                for _, values, digest in prior:
-                    finals = {score for stamp, score in observations.get(digest, ()) if stamp <= end}
-                    if len(finals) != 1:
-                        continue
-                    score = finals.pop()
+                for values, score in settled:
                     h, a = map(int, score.split("-"))
                     if zero is not None:
                         count_zero(zero, values[band], score)
@@ -108,8 +135,11 @@ def compare_quotes(match, history, cutoff, observations=None):
                 if zero is not None:
                     fields[band]["zero_price_review"] = zero
     dates = sorted(t.date().isoformat() for t, _, _ in prior)
-    return {"as_of": end.isoformat(), "source": match.get("source"), "league": match.get("league"),
+    context = {"as_of": end.isoformat(), "source": match.get("source"), "league": match.get("league"),
             "from": dates[0] if dates else None, "to": dates[-1] if dates else None, "bands": fields}
+    if observations is not None:
+        context['anchor_review'] = summarize_anchors(settled)
+    return context
 
 
 def score_path(score, quotes, line):
@@ -172,6 +202,7 @@ def linked_markets(quotes, line, comparison, cutoff):
     cross = {"home_handicap": line, "draw_paths": [score_path(s, quotes, line) for s in ("0-0","1-1","2-2")],
              "seven_plus_paths": [score_path(s, quotes, line) for s in ("5-2","4-3","3-4","2-5","4-4")],
              "seven_to_six_price_ratio": round(total["7+"] / total["6"], 3) if "7+" in total and "6" in total else None}
+    cross['goal_anchors'] = classify(total)
     cross["historical_tail"] = historical_tail(total)
     cross["price_groups"] = {b:price_group(b, total[b]) for b in ("7+", "0") if b in total}
     cross["watch_bands"] = []

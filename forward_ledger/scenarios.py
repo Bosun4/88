@@ -10,6 +10,7 @@ from scripts.fixture_identity import kickoff_time, match_actual, parse_time
 from scripts.metrics_ledger import normalize_score, score_channels
 from scripts.linked_markets import prior_quotes, compare_quotes, linked_markets, price_group
 from scripts.research_data import markets
+from scripts.goal_anchors import summarize_anchors
 from scripts.research_data import ResearchStore, valid_url
 from scripts import secondary_score
 from scripts.draw_evidence import matrix_to_draw, rewrite_counts, count_rewrite, count_one_one
@@ -34,6 +35,8 @@ def summarize(entries, results, cutoff):
                            'gpt_exact_only', 'final_exact_only'), 0)
     high_goals = dict.fromkeys(('samples', 'actual_four_plus', 'primary_four_plus', 'both_four_plus'), 0)
     price_history = prior_quotes(entries)
+    eligible = {digest for *_, digest in price_history}
+    anchor_samples = []
     tail_review, price_review = {}, {}
     secondary_counts = secondary_score.empty_counts()
     draw_shifts = rewrite_counts()
@@ -125,6 +128,8 @@ def summarize(entries, results, cutoff):
         cross = linked_markets(quotes, row.get('give_ball'), compare_quotes(row, price_history, locked), locked)
         total = sum(map(int, score.split('-')))
         bands = quotes['total_goals']
+        if entry['entry_sha256'] in eligible:
+            anchor_samples.append((bands, score))
         if len(bands) == 8:
             n = len(cross['historical_tail']['code_matches'])
             overlap = price_review.setdefault('5/6/7+', {}).setdefault(str(n),
@@ -164,6 +169,7 @@ def summarize(entries, results, cutoff):
     return {'policy': POLICY, 'scope': 'strict_forward', 'as_of': cutoff.isoformat(),
             'samples': paired_count, 'hits': hits, 'settled': len(games), 'pending': pending,
             'matrix_to_draw': draw_shifts,
+            'anchor_review': summarize_anchors(anchor_samples),
             'published_one_one': one_one,
             'secondary_comparison': {'version': secondary_score.VERSION, 'counts': secondary_counts,
                                      'locked_decisions': locked_decisions},
@@ -181,10 +187,10 @@ def collect(data_dir):
     if snapshot.exists():
         reports.append(json.loads(snapshot.read_text(encoding='utf8')))
     observations = {}
-    supplement = root.parent / 'reports' / 'market-comparison-2026-12-12.json'
-    if supplement.exists():
+    for supplement in sorted((root.parent / 'reports').glob('market-comparison-*.json')):
         for game in json.loads(supplement.read_bytes()):
-            observations.setdefault((game['fixture_key'], game['lock_hash']), []).append(game)
+            if game.get('fixture_key') and game.get('lock_hash'):
+                observations.setdefault((game['fixture_key'], game['lock_hash']), []).append(game)
     for report in reports:
         if report.get('policy') == POLICY and report.get('scope') == 'strict_forward':
             for game in report.get('games', []):
@@ -221,6 +227,8 @@ def collect(data_dir):
         for game in observations.get((entry['fixture_key'], entry['entry_sha256']), []):
             observed_at = parse_time(game.get('observed_at'))
             if (observed_at and kickoff + timedelta(minutes=90) <= observed_at <= now
+                    and kickoff_time(game) == kickoff
+                    and all(game.get(k) == row.get(k) for k in ('league', 'home_team', 'away_team'))
                     and valid_url(game.get('source_url')) and normalize_score(game.get('actual_score'))
                     and game.get('period', '90min') == '90min'):
                 results.append({**entry, 'period': '90min', 'actual_score': game['actual_score'],

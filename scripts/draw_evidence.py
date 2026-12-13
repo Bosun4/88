@@ -2,10 +2,12 @@
 from datetime import timedelta
 
 try:
+    from .goal_anchors import LIMITS
     from .fixture_identity import parse_time
     from .metrics_ledger import normalize_score
     from .research_data import odds, valid_url
 except ImportError:
+    from goal_anchors import LIMITS
     from fixture_identity import parse_time
     from metrics_ledger import normalize_score
     from research_data import odds, valid_url
@@ -13,7 +15,7 @@ except ImportError:
 
 def low_zero(price):
     value = odds(price)
-    return value < 11 if value is not None else None
+    return value < LIMITS['0'] if value is not None else None
 
 
 def zero_counts():

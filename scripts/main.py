@@ -424,15 +424,16 @@ def main():
             match['forward_score_review'] = {key: review[key] for key in
                 ('policy', 'scope', 'as_of', 'samples', 'hits', 'settled', 'pending', 'unpaired', 'channels', 'direction_changes', 'matrix_to_draw', 'published_one_one', 'high_goals', 'tail_review', 'historical_price_review', 'secondary_comparison')}
         from scripts.espn_context import fill_missing_context
-        from scripts.linked_markets import prior_quotes, compare_quotes, observed_results
+        from scripts.linked_markets import prior_quotes, compare_quotes, verified_observations
         from forward_ledger.ledger import read_verified_entries
         fill_missing_context(raw_data['matches'])
         from scripts.titan007 import attach_titan
         attach_titan(raw_data['matches'])
-        history = prior_quotes(read_verified_entries(Path(data_dir) / 'forward_ledger.jsonl'))
+        entries = read_verified_entries(Path(data_dir) / 'forward_ledger.jsonl')
+        history = prior_quotes(entries)
         backfill = [g for file in sorted((Path(repo_dir) / 'reports').glob('market-comparison-*.json'))
                     for g in json.loads(file.read_bytes())]
-        observations = observed_results(backfill + review['games'])
+        observations = verified_observations(entries, backfill + review['games'])
         cutoff = datetime.now(timezone.utc)
         for match in raw_data['matches']:
             match['league_quote_comparison'] = compare_quotes(match, history, cutoff, observations)

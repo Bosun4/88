@@ -1,0 +1,3152 @@
+[
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50416\",\"2026-09-19\"]",
+    "lock_hash": "891862f344ecbfcb4ec41797b44b1137f1fdcf9388805614763588411956b833",
+    "observed_at": "2026-12-13T18:01:55.989436+00:00",
+    "league": "法甲",
+    "home_team": "巴黎FC",
+    "away_team": "斯特拉斯",
+    "kickoff_at": "2026-09-19T15:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876451",
+    "provider_teams": {
+      "home": "Paris FC",
+      "away": "Strasbourg"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876451"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50414\",\"2026-09-19\"]",
+    "lock_hash": "14d7a4e509995b96888f2011e21c92b16141b46062507657e86d408071f5acc5",
+    "observed_at": "2026-12-13T18:01:56.845790+00:00",
+    "league": "英超",
+    "home_team": "诺丁汉",
+    "away_team": "考文垂",
+    "kickoff_at": "2026-09-19T16:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879270",
+    "provider_teams": {
+      "home": "Nottingham Forest",
+      "away": "Coventry City"
+    },
+    "actual_score": "0-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879270"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50412\",\"2026-09-19\"]",
+    "lock_hash": "310326f7216fa6f81c84f24c846586c398ad3bdf9fe16a76b1d93c11494f24f0",
+    "observed_at": "2026-12-13T18:01:56.260315+00:00",
+    "league": "荷甲",
+    "home_team": "阿贾克斯",
+    "away_team": "SBV精英",
+    "kickoff_at": "2026-09-19T18:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875598",
+    "provider_teams": {
+      "home": "Ajax Amsterdam",
+      "away": "Excelsior"
+    },
+    "actual_score": "2-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875598"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50411\",\"2026-09-19\"]",
+    "lock_hash": "d7a7db8ac1aadad8cdf21f8feaadd6655685097c2eca43c1441375127708ecd1",
+    "observed_at": "2026-12-13T18:01:55.989436+00:00",
+    "league": "法甲",
+    "home_team": "昂热",
+    "away_team": "特鲁瓦",
+    "kickoff_at": "2026-09-19T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876457",
+    "provider_teams": {
+      "home": "Angers",
+      "away": "Troyes"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876457"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50410\",\"2026-09-19\"]",
+    "lock_hash": "e2d7cc88ac1cc89cd036a31daeebcc6694d492fc2bfbf82f0339d65bbfae590e",
+    "observed_at": "2026-12-13T18:01:55.989436+00:00",
+    "league": "法甲",
+    "home_team": "里昂",
+    "away_team": "雷恩",
+    "kickoff_at": "2026-09-19T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876454",
+    "provider_teams": {
+      "home": "Lyon",
+      "away": "Stade Rennais"
+    },
+    "actual_score": "4-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876454"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50408\",\"2026-09-19\"]",
+    "lock_hash": "92c52163d8128464e75b20f1331d58d40c34aa8cae75da66127725d393be84ef",
+    "observed_at": "2026-12-13T18:01:56.319731+00:00",
+    "league": "葡超",
+    "home_team": "里斯本",
+    "away_team": "阿罗卡",
+    "kickoff_at": "2026-09-19T19:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885431",
+    "provider_teams": {
+      "home": "Sporting CP",
+      "away": "Arouca"
+    },
+    "actual_score": "2-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885431"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50407\",\"2026-09-19\"]",
+    "lock_hash": "cffd6ea40a0897512135bda5764a87d8b23e96bc52cd64564dbfd4f8effa7197",
+    "observed_at": "2026-12-13T18:01:57.210271+00:00",
+    "league": "巴甲",
+    "home_team": "米拉索尔",
+    "away_team": "博塔弗戈",
+    "kickoff_at": "2026-09-19T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841245",
+    "provider_teams": {
+      "home": "Mirassol",
+      "away": "Botafogo"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841245"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50406\",\"2026-09-20\"]",
+    "lock_hash": "8036fd1ae7c359e0ebd1ea6502859a8717503b25d700b229bac2ada8dd3763fa",
+    "observed_at": "2026-12-13T18:01:57.783484+00:00",
+    "league": "日职",
+    "home_team": "町田泽维",
+    "away_team": "柏太阳神",
+    "kickoff_at": "2026-09-20T08:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401877614",
+    "provider_teams": {
+      "home": "Machida Zelvia",
+      "away": "Kashiwa Reysol"
+    },
+    "actual_score": "2-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401877614"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50405\",\"2026-09-20\"]",
+    "lock_hash": "a9d77f611f2808bee9822474f7557fe34a43002b3ac9a3c64e7e9dbb6d9cf66b",
+    "observed_at": "2026-12-13T18:01:57.783484+00:00",
+    "league": "日职",
+    "home_team": "大阪钢巴",
+    "away_team": "神户胜利",
+    "kickoff_at": "2026-09-20T08:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401877612",
+    "provider_teams": {
+      "home": "Gamba Osaka",
+      "away": "Vissel Kobe"
+    },
+    "actual_score": "0-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401877612"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50441\",\"2026-09-20\"]",
+    "lock_hash": "a80541869dc43c168bd2dc105285a3c734dcbbe8aa145015d2e49df20a2724f7",
+    "observed_at": "2026-12-13T18:01:57.010759+00:00",
+    "league": "英冠",
+    "home_team": "伍尔弗",
+    "away_team": "西布罗姆",
+    "kickoff_at": "2026-09-20T11:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401880246",
+    "provider_teams": {
+      "home": "Wolverhampton Wanderers",
+      "away": "West Bromwich Albion"
+    },
+    "actual_score": "1-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401880246"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50403\",\"2026-09-20\"]",
+    "lock_hash": "153a28ba73367e3d6a0c026f92a8eb0947a3e84255decefdf90d425e8ffeb657",
+    "observed_at": "2026-12-13T18:01:57.989059+00:00",
+    "league": "荷甲",
+    "home_team": "特温特",
+    "away_team": "埃因霍温",
+    "kickoff_at": "2026-09-20T12:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875593",
+    "provider_teams": {
+      "home": "FC Twente",
+      "away": "PSV Eindhoven"
+    },
+    "actual_score": "3-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875593"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50402\",\"2026-09-20\"]",
+    "lock_hash": "b7e617dabf08b71346251f66d0ac8cf61b98acea08d001f33eae83acd1e3dc85",
+    "observed_at": "2026-12-13T18:01:59.739102+00:00",
+    "league": "英超",
+    "home_team": "利兹联",
+    "away_team": "水晶宫",
+    "kickoff_at": "2026-09-20T13:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879273",
+    "provider_teams": {
+      "home": "Leeds United",
+      "away": "Crystal Palace"
+    },
+    "actual_score": "0-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879273"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50401\",\"2026-09-20\"]",
+    "lock_hash": "0fec98b1fceb2374aac3d2bf4c4a95d629f96e5c14b0059e32242dd1f89f61bb",
+    "observed_at": "2026-12-13T18:01:59.739102+00:00",
+    "league": "英超",
+    "home_team": "伯恩茅斯",
+    "away_team": "利物浦",
+    "kickoff_at": "2026-09-20T13:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879276",
+    "provider_teams": {
+      "home": "AFC Bournemouth",
+      "away": "Liverpool"
+    },
+    "actual_score": "0-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879276"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50400\",\"2026-09-20\"]",
+    "lock_hash": "6c54b954b978774b137b173208764a3e71ef7a9eb2db04d3412742c76e9f35aa",
+    "observed_at": "2026-12-13T18:01:59.739102+00:00",
+    "league": "英超",
+    "home_team": "曼城",
+    "away_team": "桑德兰",
+    "kickoff_at": "2026-09-20T13:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879272",
+    "provider_teams": {
+      "home": "Manchester City",
+      "away": "Sunderland"
+    },
+    "actual_score": "5-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879272"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50438\",\"2026-09-20\"]",
+    "lock_hash": "c15bcca0d3c114cc143cb64b4e88b8da6585a6dc5e5e25cd3aefabc1643bfb22",
+    "observed_at": "2026-12-13T18:01:59.003720+00:00",
+    "league": "瑞超",
+    "home_team": "米亚尔比",
+    "away_team": "盖斯",
+    "kickoff_at": "2026-09-20T14:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401842830",
+    "provider_teams": {
+      "home": "Mjällby AIF",
+      "away": "GAIS"
+    },
+    "actual_score": "0-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401842830"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50396\",\"2026-09-20\"]",
+    "lock_hash": "d9f5b1b34d4673084857a385b588d226529a14c8ea4b11c9682b1f9734c941a1",
+    "observed_at": "2026-12-13T18:01:57.919042+00:00",
+    "league": "挪超",
+    "home_team": "维京",
+    "away_team": "利勒斯特",
+    "kickoff_at": "2026-09-20T15:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401843444",
+    "provider_teams": {
+      "home": "Viking FK",
+      "away": "Lillestrom"
+    },
+    "actual_score": "3-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401843444"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50395\",\"2026-09-20\"]",
+    "lock_hash": "eaaa8afd1b39b1f8bf4327b65d33dec56ff5e83e0179a7215e69239f64e8182d",
+    "observed_at": "2026-12-13T18:01:58.998225+00:00",
+    "league": "法甲",
+    "home_team": "尼斯",
+    "away_team": "里尔",
+    "kickoff_at": "2026-09-20T15:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876452",
+    "provider_teams": {
+      "home": "Nice",
+      "away": "Lille"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876452"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50394\",\"2026-09-20\"]",
+    "lock_hash": "0ea96b111c7ce2676700dd1626111bae5f1901fb94eb5f46ad604bb6437a4961",
+    "observed_at": "2026-12-13T18:01:59.739102+00:00",
+    "league": "英超",
+    "home_team": "富勒姆",
+    "away_team": "曼联",
+    "kickoff_at": "2026-09-20T15:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401878777",
+    "provider_teams": {
+      "home": "Fulham",
+      "away": "Manchester United"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401878777"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50388\",\"2026-09-20\"]",
+    "lock_hash": "3d99a8c945086b9d9a427a880217af6ddabd0b471b85bb5b7af52264eb36df74",
+    "observed_at": "2026-12-13T18:01:58.998225+00:00",
+    "league": "法甲",
+    "home_team": "马赛",
+    "away_team": "巴黎圣曼",
+    "kickoff_at": "2026-09-20T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876449",
+    "provider_teams": {
+      "home": "Marseille",
+      "away": "Paris Saint-Germain"
+    },
+    "actual_score": "1-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876449"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50386\",\"2026-09-20\"]",
+    "lock_hash": "6a224bf0539355f29812838fd242fc6044bff5972142a5aa070010af7c3ea1c5",
+    "observed_at": "2026-12-13T18:01:59.872311+00:00",
+    "league": "葡超",
+    "home_team": "波尔图",
+    "away_team": "本菲卡",
+    "kickoff_at": "2026-09-20T19:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885433",
+    "provider_teams": {
+      "home": "FC Porto",
+      "away": "Benfica"
+    },
+    "actual_score": "3-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885433"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50385\",\"2026-09-20\"]",
+    "lock_hash": "e685746a246f91ff2b7db774af08e1be1eb96d059f156289d9dacadbe5f8ce30",
+    "observed_at": "2026-12-13T18:01:59.628056+00:00",
+    "league": "巴甲",
+    "home_team": "巴竞技",
+    "away_team": "巴伊亚",
+    "kickoff_at": "2026-09-20T22:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841238",
+    "provider_teams": {
+      "home": "Athletico-PR",
+      "away": "Bahia"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841238"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50565\",\"2026-09-27\"]",
+    "lock_hash": "6cdc3c517fa40020b4e0480d7a2afb7a10b8ba51895d0573f3b4381418e2e999",
+    "observed_at": "2026-12-13T18:02:00.280722+00:00",
+    "league": "美职",
+    "home_team": "哥伦布",
+    "away_team": "迈国际",
+    "kickoff_at": "2026-09-27T23:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "761844",
+    "provider_teams": {
+      "home": "Columbus Crew",
+      "away": "Inter Miami CF"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/761844"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50542\",\"2026-09-28\"]",
+    "lock_hash": "a05c1c2b277c718a46961c636138ad4a475954bbceeed87ef6b5bcc69b2d492a",
+    "observed_at": "2026-12-13T18:02:00.130292+00:00",
+    "league": "国际赛",
+    "home_team": "日本",
+    "away_team": "委内瑞拉",
+    "kickoff_at": "2026-09-28T10:25:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401902642",
+    "provider_teams": {
+      "home": "Japan",
+      "away": "Venezuela"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401902642"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50541\",\"2026-09-28\"]",
+    "lock_hash": "809b9196c6c9d6ebf23445ad8e673070ece96a31c67ce07db044ef858c538b64",
+    "observed_at": "2026-12-13T18:02:00.130292+00:00",
+    "league": "国际赛",
+    "home_team": "韩国",
+    "away_team": "乌拉圭",
+    "kickoff_at": "2026-09-28T11:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401905195",
+    "provider_teams": {
+      "home": "South Korea",
+      "away": "Uruguay"
+    },
+    "actual_score": "1-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401905195"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50540\",\"2026-09-28\"]",
+    "lock_hash": "bfd053b5a5228fe710cbd13c32b14ab1523d8051ffb87b2728482767c11d22c6",
+    "observed_at": "2026-12-13T18:02:01.464567+00:00",
+    "league": "欧国联",
+    "home_team": "亚美尼亚",
+    "away_team": "黑山",
+    "kickoff_at": "2026-09-28T16:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861076",
+    "provider_teams": {
+      "home": "Armenia",
+      "away": "Montenegro"
+    },
+    "actual_score": "2-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861076"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50539\",\"2026-09-28\"]",
+    "lock_hash": "c4fddd808cae9a19f86088c1b1171ababfb560ec73eb015cfb7d10443c01f591",
+    "observed_at": "2026-12-13T18:02:01.464567+00:00",
+    "league": "欧国联",
+    "home_team": "土耳其",
+    "away_team": "意大利",
+    "kickoff_at": "2026-09-28T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861077",
+    "provider_teams": {
+      "home": "Türkiye",
+      "away": "Italy"
+    },
+    "actual_score": "1-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861077"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50538\",\"2026-09-28\"]",
+    "lock_hash": "bba923953cdddbb970a3281f5b2cd4b0b317f0ffc86bc3d6c15b433105081b30",
+    "observed_at": "2026-12-13T18:02:01.464567+00:00",
+    "league": "欧国联",
+    "home_team": "比利时",
+    "away_team": "法国",
+    "kickoff_at": "2026-09-28T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861081",
+    "provider_teams": {
+      "home": "Belgium",
+      "away": "France"
+    },
+    "actual_score": "0-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861081"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50537\",\"2026-09-28\"]",
+    "lock_hash": "d7a67fe444caef5cd806631ec18a1a8b53a4d99be4f4cf37ff3aee83945191b0",
+    "observed_at": "2026-12-13T18:02:01.464567+00:00",
+    "league": "欧国联",
+    "home_team": "罗马尼亚",
+    "away_team": "波黑",
+    "kickoff_at": "2026-09-28T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861078",
+    "provider_teams": {
+      "home": "Romania",
+      "away": "Bosnia-Herzegovina"
+    },
+    "actual_score": "2-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861078"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50536\",\"2026-09-28\"]",
+    "lock_hash": "144c312d63a8d60439257e9e0456206c915d36bdf95ca1dbed2bd5f0a294e206",
+    "observed_at": "2026-12-13T18:02:01.464567+00:00",
+    "league": "欧国联",
+    "home_team": "瑞典",
+    "away_team": "波兰",
+    "kickoff_at": "2026-09-28T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861080",
+    "provider_teams": {
+      "home": "Sweden",
+      "away": "Poland"
+    },
+    "actual_score": "3-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861080"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50535\",\"2026-09-28\"]",
+    "lock_hash": "45c7c8cc4e7b86d89262d4108b1a65cfab553e2da6a732583c2aa384c29fa604",
+    "observed_at": "2026-12-13T18:02:01.464567+00:00",
+    "league": "欧国联",
+    "home_team": "北爱尔兰",
+    "away_team": "匈牙利",
+    "kickoff_at": "2026-09-28T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861079",
+    "provider_teams": {
+      "home": "Northern Ireland",
+      "away": "Hungary"
+    },
+    "actual_score": "0-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861079"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50613\",\"2026-09-29\"]",
+    "lock_hash": "d62baee540bef7116bdea9c64de27e687ec9327ef811287209497dc49281b69b",
+    "observed_at": "2026-12-13T18:02:01.711190+00:00",
+    "league": "国际赛",
+    "home_team": "澳大利亚",
+    "away_team": "巴西",
+    "kickoff_at": "2026-09-29T10:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401881965",
+    "provider_teams": {
+      "home": "Australia",
+      "away": "Brazil"
+    },
+    "actual_score": "2-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401881965"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50610\",\"2026-09-29\"]",
+    "lock_hash": "3146f61ae5a59f373cee48d0721d825842c67f8781ded31c4d84ed71e8728b8a",
+    "observed_at": "2026-12-13T18:02:00.864734+00:00",
+    "league": "欧国联",
+    "home_team": "苏格兰",
+    "away_team": "瑞士",
+    "kickoff_at": "2026-09-29T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861091",
+    "provider_teams": {
+      "home": "Scotland",
+      "away": "Switzerland"
+    },
+    "actual_score": "0-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861091"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50609\",\"2026-09-29\"]",
+    "lock_hash": "66bb24642e33c7caff011d3de877ed92ad399e8941f6b8c9fcef93e7121e8602",
+    "observed_at": "2026-12-13T18:02:00.864734+00:00",
+    "league": "欧国联",
+    "home_team": "捷克",
+    "away_team": "英格兰",
+    "kickoff_at": "2026-09-29T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861092",
+    "provider_teams": {
+      "home": "Czechia",
+      "away": "England"
+    },
+    "actual_score": "0-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861092"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50616\",\"2026-09-29\"]",
+    "lock_hash": "7cb62d11b95db9eb57ecd1761310575f974b9a0de6b6a6b93faa1ed665573cc6",
+    "observed_at": "2026-12-13T18:02:00.864734+00:00",
+    "league": "欧国联",
+    "home_team": "斯洛文尼",
+    "away_team": "北马其顿",
+    "kickoff_at": "2026-09-29T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861087",
+    "provider_teams": {
+      "home": "Slovenia",
+      "away": "North Macedonia"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861087"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50608\",\"2026-09-29\"]",
+    "lock_hash": "e0ac5023afee7156c84e667181f68a505c9a7c2d9e06a5a19e469f2dcac986f0",
+    "observed_at": "2026-12-13T18:02:00.864734+00:00",
+    "league": "欧国联",
+    "home_team": "斯洛伐克",
+    "away_team": "哈萨克",
+    "kickoff_at": "2026-09-29T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861085",
+    "provider_teams": {
+      "home": "Slovakia",
+      "away": "Kazakhstan"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861085"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50607\",\"2026-09-29\"]",
+    "lock_hash": "efd7ce3573b8f556d000cfcbf119696364a0795ff64285ca91250218b7252f9e",
+    "observed_at": "2026-12-13T18:02:00.864734+00:00",
+    "league": "欧国联",
+    "home_team": "卢森堡",
+    "away_team": "冰岛",
+    "kickoff_at": "2026-09-29T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861086",
+    "provider_teams": {
+      "home": "Luxembourg",
+      "away": "Iceland"
+    },
+    "actual_score": "0-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861086"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50606\",\"2026-09-29\"]",
+    "lock_hash": "fa7174c700037c6336626eae59ba5860389d6570f33fcaf0cd1595e9d347ff31",
+    "observed_at": "2026-12-13T18:02:00.864734+00:00",
+    "league": "欧国联",
+    "home_team": "西班牙",
+    "away_team": "克罗地亚",
+    "kickoff_at": "2026-09-29T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861084",
+    "provider_teams": {
+      "home": "Spain",
+      "away": "Croatia"
+    },
+    "actual_score": "4-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861084"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50605\",\"2026-09-29\"]",
+    "lock_hash": "c7b874a84152da02fd9229c37f6f84fdea273635c1f111fee49a0e01f6cc6428",
+    "observed_at": "2026-12-13T18:02:00.864734+00:00",
+    "league": "欧国联",
+    "home_team": "保加利亚",
+    "away_team": "爱沙尼亚",
+    "kickoff_at": "2026-09-29T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861083",
+    "provider_teams": {
+      "home": "Bulgaria",
+      "away": "Estonia"
+    },
+    "actual_score": "0-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861083"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50639\",\"2026-10-05\"]",
+    "lock_hash": "9f7d3d539f0d76e355a7003896929cf3bfadffcb81453e055af5568e804a46ad",
+    "observed_at": "2026-12-13T18:02:01.377666+00:00",
+    "league": "欧国联",
+    "home_team": "塞浦路斯",
+    "away_team": "拉脱维亚",
+    "kickoff_at": "2026-10-05T16:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861127",
+    "provider_teams": {
+      "home": "Cyprus",
+      "away": "Latvia"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861127"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50638\",\"2026-10-05\"]",
+    "lock_hash": "20b4ebf506df7f03dda461c1a28167f75bf69bb3b1d125e0dcbb5e1044ecfa76",
+    "observed_at": "2026-12-13T18:02:01.377666+00:00",
+    "league": "欧国联",
+    "home_team": "法国",
+    "away_team": "比利时",
+    "kickoff_at": "2026-10-05T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861129",
+    "provider_teams": {
+      "home": "France",
+      "away": "Belgium"
+    },
+    "actual_score": "4-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861129"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50637\",\"2026-10-05\"]",
+    "lock_hash": "050ffbabdb343c18074d0c856aa177202408f699fe5f4518afebf4482018db9d",
+    "observed_at": "2026-12-13T18:02:01.377666+00:00",
+    "league": "欧国联",
+    "home_team": "罗马尼亚",
+    "away_team": "瑞典",
+    "kickoff_at": "2026-10-05T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861128",
+    "provider_teams": {
+      "home": "Romania",
+      "away": "Sweden"
+    },
+    "actual_score": "0-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861128"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50636\",\"2026-10-05\"]",
+    "lock_hash": "9a22b6af695d60fc3f56eeb855619d5cd2c1212c1ec0f71d4891b014df7f7171",
+    "observed_at": "2026-12-13T18:02:01.377666+00:00",
+    "league": "欧国联",
+    "home_team": "意大利",
+    "away_team": "土耳其",
+    "kickoff_at": "2026-10-05T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861131",
+    "provider_teams": {
+      "home": "Italy",
+      "away": "Türkiye"
+    },
+    "actual_score": "3-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861131"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50635\",\"2026-10-05\"]",
+    "lock_hash": "43f6d66600a1a30c9d41b5ff3c37bea089c197b8d55b5fb4ee8f82e70f68e7a5",
+    "observed_at": "2026-12-13T18:02:01.377666+00:00",
+    "league": "欧国联",
+    "home_team": "北爱尔兰",
+    "away_team": "格鲁吉亚",
+    "kickoff_at": "2026-10-05T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861132",
+    "provider_teams": {
+      "home": "Northern Ireland",
+      "away": "Georgia"
+    },
+    "actual_score": "0-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861132"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50634\",\"2026-10-05\"]",
+    "lock_hash": "610a7b1bd9eebc81fff3273210ed413ba15d8b5f00f2002f71d224cbb92ba318",
+    "observed_at": "2026-12-13T18:02:01.377666+00:00",
+    "league": "欧国联",
+    "home_team": "黑山",
+    "away_team": "亚美尼亚",
+    "kickoff_at": "2026-10-05T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861130",
+    "provider_teams": {
+      "home": "Montenegro",
+      "away": "Armenia"
+    },
+    "actual_score": "0-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861130"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50633\",\"2026-10-05\"]",
+    "lock_hash": "64543e70fa0676603339cecb537e7758bf0d7fc75e8c3da33343944e9cab091f",
+    "observed_at": "2026-12-13T18:02:01.377666+00:00",
+    "league": "欧国联",
+    "home_team": "波黑",
+    "away_team": "波兰",
+    "kickoff_at": "2026-10-05T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861133",
+    "provider_teams": {
+      "home": "Bosnia-Herzegovina",
+      "away": "Poland"
+    },
+    "actual_score": "1-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861133"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50657\",\"2026-10-06\"]",
+    "lock_hash": "ddc734045fa5924bdbcdb2a23213cdc0e2781a9dddf3f2db1295bdbf970e7db5",
+    "observed_at": "2026-12-13T18:02:03.833199+00:00",
+    "league": "国际赛",
+    "home_team": "韩国",
+    "away_team": "乌兹别克",
+    "kickoff_at": "2026-10-06T11:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401902245",
+    "provider_teams": {
+      "home": "South Korea",
+      "away": "Uzbekistan"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401902245"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50656\",\"2026-10-06\"]",
+    "lock_hash": "63ba1e41a45b5e28d073eea8ae79bf1b1fbb67e96fe77bcd9b910fbeb87a68d2",
+    "observed_at": "2026-12-13T18:02:03.833199+00:00",
+    "league": "国际赛",
+    "home_team": "中国",
+    "away_team": "塔吉克",
+    "kickoff_at": "2026-10-06T11:35:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401914140",
+    "provider_teams": {
+      "home": "China",
+      "away": "Tajikistan"
+    },
+    "actual_score": "0-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401914140"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50655\",\"2026-10-06\"]",
+    "lock_hash": "f924457d11b08b458092198c3a3fb2565e896eafddb27b0286687aabab81f6e0",
+    "observed_at": "2026-12-13T18:02:03.175952+00:00",
+    "league": "欧国联",
+    "home_team": "哈萨克",
+    "away_team": "法罗群岛",
+    "kickoff_at": "2026-10-06T14:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861135",
+    "provider_teams": {
+      "home": "Kazakhstan",
+      "away": "Faroe Islands"
+    },
+    "actual_score": "2-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861135"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50654\",\"2026-10-06\"]",
+    "lock_hash": "a1bc79a2902f7e6796f74f04b814f8220e8f2662e6fa43591251c10aa1179d6d",
+    "observed_at": "2026-12-13T18:02:03.175952+00:00",
+    "league": "欧国联",
+    "home_team": "爱沙尼亚",
+    "away_team": "冰岛",
+    "kickoff_at": "2026-10-06T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861136",
+    "provider_teams": {
+      "home": "Estonia",
+      "away": "Iceland"
+    },
+    "actual_score": "0-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861136"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50653\",\"2026-10-06\"]",
+    "lock_hash": "ca9c0e0e7df0344b4e14e57b535323cd322ce64e6c4d4d1bd6f44180cc643f76",
+    "observed_at": "2026-12-13T18:02:03.175952+00:00",
+    "league": "欧国联",
+    "home_team": "卢森堡",
+    "away_team": "保加利亚",
+    "kickoff_at": "2026-10-06T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861141",
+    "provider_teams": {
+      "home": "Luxembourg",
+      "away": "Bulgaria"
+    },
+    "actual_score": "0-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861141"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50652\",\"2026-10-06\"]",
+    "lock_hash": "443d670697fcfe933680eef77281b1a14e1666a9782a310ac0a9cb5b61da26bc",
+    "observed_at": "2026-12-13T18:02:03.175952+00:00",
+    "league": "欧国联",
+    "home_team": "苏格兰",
+    "away_team": "斯洛文尼",
+    "kickoff_at": "2026-10-06T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861143",
+    "provider_teams": {
+      "home": "Scotland",
+      "away": "Slovenia"
+    },
+    "actual_score": "1-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861143"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50651\",\"2026-10-06\"]",
+    "lock_hash": "386cf899fa1adc4d1d56cbbe5e52073e8ac3344173564ed47e024ff18fa5541e",
+    "observed_at": "2026-12-13T18:02:03.175952+00:00",
+    "league": "欧国联",
+    "home_team": "英格兰",
+    "away_team": "捷克",
+    "kickoff_at": "2026-10-06T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861142",
+    "provider_teams": {
+      "home": "England",
+      "away": "Czechia"
+    },
+    "actual_score": "3-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861142"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50650\",\"2026-10-06\"]",
+    "lock_hash": "8b9c66a0dd98595d672eceea1e61ed0daf41d5689346d38bab2b1eafc68eb471",
+    "observed_at": "2026-12-13T18:02:03.175952+00:00",
+    "league": "欧国联",
+    "home_team": "克罗地亚",
+    "away_team": "西班牙",
+    "kickoff_at": "2026-10-06T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861137",
+    "provider_teams": {
+      "home": "Croatia",
+      "away": "Spain"
+    },
+    "actual_score": "1-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861137"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50664\",\"2026-10-06\"]",
+    "lock_hash": "bddc334fee3a057a085b20e329273d8d7fef6ee89ddcb2562d88599fd1d90918",
+    "observed_at": "2026-12-13T18:02:03.175952+00:00",
+    "league": "欧国联",
+    "home_team": "瑞士",
+    "away_team": "北马其顿",
+    "kickoff_at": "2026-10-06T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861139",
+    "provider_teams": {
+      "home": "Switzerland",
+      "away": "North Macedonia"
+    },
+    "actual_score": "3-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861139"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50649\",\"2026-10-06\"]",
+    "lock_hash": "2d98e5eef95f9834078a1e78a696421ddc894e15ff626cfb5edf6656e51eb102",
+    "observed_at": "2026-12-13T18:02:03.175952+00:00",
+    "league": "欧国联",
+    "home_team": "摩尔多瓦",
+    "away_team": "斯洛伐克",
+    "kickoff_at": "2026-10-06T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861144",
+    "provider_teams": {
+      "home": "Moldova",
+      "away": "Slovakia"
+    },
+    "actual_score": "0-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861144"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50646\",\"2026-10-07\"]",
+    "lock_hash": "18574ef1188323fbaa98a712a3b83c102efcb1f5af93cd50221370240c535a42",
+    "observed_at": "2026-12-13T18:02:04.281067+00:00",
+    "league": "巴甲",
+    "home_team": "巴西国际",
+    "away_team": "科林蒂安",
+    "kickoff_at": "2026-10-07T22:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841255",
+    "provider_teams": {
+      "home": "Internacional",
+      "away": "Corinthians"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841255"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50662\",\"2026-10-07\"]",
+    "lock_hash": "c9bbd9f857d68c50322d606f72efaf9370536af47de451d330fddfeec4243b31",
+    "observed_at": "2026-12-13T18:02:04.281067+00:00",
+    "league": "巴甲",
+    "home_team": "里莫",
+    "away_team": "格雷米奥",
+    "kickoff_at": "2026-10-07T22:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841252",
+    "provider_teams": {
+      "home": "Remo",
+      "away": "Grêmio"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841252"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50661\",\"2026-10-07\"]",
+    "lock_hash": "0a407bfc0fc15bca7c5ee435311ccf477cffe853cbba7710534351a70d383700",
+    "observed_at": "2026-12-13T18:02:04.281067+00:00",
+    "league": "巴甲",
+    "home_team": "布拉干RB",
+    "away_team": "米拉索尔",
+    "kickoff_at": "2026-10-07T22:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841253",
+    "provider_teams": {
+      "home": "Red Bull Bragantino",
+      "away": "Mirassol"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841253"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50645\",\"2026-10-07\"]",
+    "lock_hash": "b24acfb1a4a638e99d9bff614e81a31dd47b39a12d76fb35b63b44d18417cec0",
+    "observed_at": "2026-12-13T18:02:04.281067+00:00",
+    "league": "巴甲",
+    "home_team": "维多利亚",
+    "away_team": "沙佩科",
+    "kickoff_at": "2026-10-07T23:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841250",
+    "provider_teams": {
+      "home": "Vitória",
+      "away": "Chapecoense"
+    },
+    "actual_score": "4-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841250"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50644\",\"2026-10-07\"]",
+    "lock_hash": "e6b6312b2ed24419373b9031cbb034dde69f79c6ed5107dd2e7dcf04e059f236",
+    "observed_at": "2026-12-13T18:02:04.281067+00:00",
+    "league": "巴甲",
+    "home_team": "博塔弗戈",
+    "away_team": "达伽马",
+    "kickoff_at": "2026-10-07T23:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841257",
+    "provider_teams": {
+      "home": "Botafogo",
+      "away": "Vasco da Gama"
+    },
+    "actual_score": "1-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841257"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50643\",\"2026-10-08\"]",
+    "lock_hash": "60fa191a4afedef13afc9d67b0859675607e4bf5a57e2b07adc5014688e46019",
+    "observed_at": "2026-12-13T18:02:03.409231+00:00",
+    "league": "巴甲",
+    "home_team": "桑托斯",
+    "away_team": "弗拉门戈",
+    "kickoff_at": "2026-10-08T22:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841251",
+    "provider_teams": {
+      "home": "Santos",
+      "away": "Flamengo"
+    },
+    "actual_score": "2-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841251"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50642\",\"2026-10-08\"]",
+    "lock_hash": "92e33c426941dad71c3af7baf6400f4d160890af7d4191a9a4c5b6b6d6b856e0",
+    "observed_at": "2026-12-13T18:02:03.409231+00:00",
+    "league": "巴甲",
+    "home_team": "巴竞技",
+    "away_team": "米竞技",
+    "kickoff_at": "2026-10-08T23:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841256",
+    "provider_teams": {
+      "home": "Athletico-PR",
+      "away": "Atlético-MG"
+    },
+    "actual_score": "2-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841256"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50685\",\"2026-10-09\"]",
+    "lock_hash": "b830daaee8d7841fff8ba21e68c3c5d4a5362776ba08fcd652ff1718e329041e",
+    "observed_at": "2026-12-13T18:02:04.936160+00:00",
+    "league": "德乙",
+    "home_team": "海登海姆",
+    "away_team": "凯泽",
+    "kickoff_at": "2026-10-09T16:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885100",
+    "provider_teams": {
+      "home": "1. FC Heidenheim 1846",
+      "away": "Kaiserslautern"
+    },
+    "actual_score": "0-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885100"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50684\",\"2026-10-09\"]",
+    "lock_hash": "b07a674e7f997beefcf35fbcfb733fb96ddfe4861dd99e8878abe1e0e827b940",
+    "observed_at": "2026-12-13T18:02:04.337571+00:00",
+    "league": "瑞超",
+    "home_team": "哥德堡",
+    "away_team": "韦斯特罗",
+    "kickoff_at": "2026-10-09T17:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401874089",
+    "provider_teams": {
+      "home": "IFK Göteborg",
+      "away": "Västerås SK"
+    },
+    "actual_score": "1-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401874089"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50679\",\"2026-10-09\"]",
+    "lock_hash": "9ade5d0760eafc60b4f5ac71b6b9fd94b5e27e937f95f3cf00c23e9c505c1306",
+    "observed_at": "2026-12-13T18:02:04.796939+00:00",
+    "league": "挪超",
+    "home_team": "布兰",
+    "away_team": "维京",
+    "kickoff_at": "2026-10-09T17:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401843455",
+    "provider_teams": {
+      "home": "SK Brann",
+      "away": "Viking FK"
+    },
+    "actual_score": "0-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401843455"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50678\",\"2026-10-09\"]",
+    "lock_hash": "c1de6f7662e8b4199d9cd32ff78e45675783b7c974633a95e74694a0c5ff44dd",
+    "observed_at": "2026-12-13T18:02:05.614284+00:00",
+    "league": "荷甲",
+    "home_team": "埃因霍温",
+    "away_team": "海伦芬",
+    "kickoff_at": "2026-10-09T18:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875592",
+    "provider_teams": {
+      "home": "PSV Eindhoven",
+      "away": "Heerenveen"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875592"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50677\",\"2026-10-09\"]",
+    "lock_hash": "d5781328c1d9ed9377e28a7f919e10b49fca69037bda6e3b6a2b39c313bc1171",
+    "observed_at": "2026-12-13T18:02:05.438845+00:00",
+    "league": "荷乙",
+    "home_team": "赫拉克勒",
+    "away_team": "瓦尔韦克",
+    "kickoff_at": "2026-10-09T18:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875901",
+    "provider_teams": {
+      "home": "Heracles Almelo",
+      "away": "RKC Waalwijk"
+    },
+    "actual_score": "3-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875901"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50675\",\"2026-10-09\"]",
+    "lock_hash": "f0a9b94dc50e83ba2c26cb806305bacab373ff3de8b0571cd17ce951db9c999d",
+    "observed_at": "2026-12-13T18:02:05.604027+00:00",
+    "league": "法甲",
+    "home_team": "朗斯",
+    "away_team": "里昂",
+    "kickoff_at": "2026-10-09T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876447",
+    "provider_teams": {
+      "home": "Lens",
+      "away": "Lyon"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876447"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50683\",\"2026-10-09\"]",
+    "lock_hash": "8f0c882f3d18c39a43c1ca9574f449a2edacd0ac52de4127b65ca422d32e2aa2",
+    "observed_at": "2026-12-13T18:02:05.776868+00:00",
+    "league": "英冠",
+    "home_team": "西汉姆联",
+    "away_team": "女王巡游",
+    "kickoff_at": "2026-10-09T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401880233",
+    "provider_teams": {
+      "home": "West Ham United",
+      "away": "Queens Park Rangers"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401880233"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50674\",\"2026-10-09\"]",
+    "lock_hash": "649039fc143b762cda22222d221e6d3d1ce737617aef659bf9ee6d180f10a1da",
+    "observed_at": "2026-12-13T18:02:05.962435+00:00",
+    "league": "葡超",
+    "home_team": "布拉加",
+    "away_team": "里斯本",
+    "kickoff_at": "2026-10-09T19:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885427",
+    "provider_teams": {
+      "home": "Braga",
+      "away": "Sporting CP"
+    },
+    "actual_score": "1-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885427"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50729\",\"2026-10-10\"]",
+    "lock_hash": "2e519d404ff53d2eb30408dfc550ea4018b8ad85cb8dcf53ea5b95ebdc9bb3f6",
+    "observed_at": "2026-12-13T18:02:07.065676+00:00",
+    "league": "法甲",
+    "home_team": "里尔",
+    "away_team": "勒阿弗尔",
+    "kickoff_at": "2026-10-10T15:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876446",
+    "provider_teams": {
+      "home": "Lille",
+      "away": "Le Havre AC"
+    },
+    "actual_score": "1-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876446"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50756\",\"2026-10-10\"]",
+    "lock_hash": "d3342068851287fe582cd6f836f3cadb43a4da1e245d8a0f9ed91bac51c33d94",
+    "observed_at": "2026-12-13T18:02:06.572156+00:00",
+    "league": "瑞超",
+    "home_team": "米亚尔比",
+    "away_team": "代格福什",
+    "kickoff_at": "2026-10-10T15:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401874087",
+    "provider_teams": {
+      "home": "Mjällby AIF",
+      "away": "Degerfors IF"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401874087"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50727\",\"2026-10-10\"]",
+    "lock_hash": "d315d1e1d689d1d4900bcd6f5774e195fbd877d1329af9cc69f81398807774ff",
+    "observed_at": "2026-12-13T18:02:07.623270+00:00",
+    "league": "英超",
+    "home_team": "曼联",
+    "away_team": "热刺",
+    "kickoff_at": "2026-10-10T16:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401878773",
+    "provider_teams": {
+      "home": "Manchester United",
+      "away": "Tottenham Hotspur"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401878773"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50724\",\"2026-10-10\"]",
+    "lock_hash": "9e7ed1224062e8302ec00a575a016d138bdfce2ca1081fb5b5a5862b5050239a",
+    "observed_at": "2026-12-13T18:02:08.444336+00:00",
+    "league": "荷甲",
+    "home_team": "费耶诺德",
+    "away_team": "阿尔克马",
+    "kickoff_at": "2026-10-10T16:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875591",
+    "provider_teams": {
+      "home": "Feyenoord Rotterdam",
+      "away": "AZ Alkmaar"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875591"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50723\",\"2026-10-10\"]",
+    "lock_hash": "45c2b07c71bfb1b1efe5f07250a7a425a79ed112c19719949d8cc254cad70911",
+    "observed_at": "2026-12-13T18:02:07.703800+00:00",
+    "league": "葡超",
+    "home_team": "马里迪莫",
+    "away_team": "波尔图",
+    "kickoff_at": "2026-10-10T17:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885424",
+    "provider_teams": {
+      "home": "Maritimo",
+      "away": "FC Porto"
+    },
+    "actual_score": "1-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885424"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50722\",\"2026-10-10\"]",
+    "lock_hash": "4e1d400408a725bf31b9201170f70bd24e1906fd734fa977c193a70987645223",
+    "observed_at": "2026-12-13T18:02:08.444336+00:00",
+    "league": "荷甲",
+    "home_team": "福图纳",
+    "away_team": "特温特",
+    "kickoff_at": "2026-10-10T18:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875588",
+    "provider_teams": {
+      "home": "Fortuna Sittard",
+      "away": "FC Twente"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875588"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50755\",\"2026-10-10\"]",
+    "lock_hash": "5fafd74447cdd8bbcaea76833049dd8e06ad50627c8c6d0ef9bbc8798c70bb73",
+    "observed_at": "2026-12-13T18:02:08.375424+00:00",
+    "league": "沙职",
+    "home_team": "利雅新月",
+    "away_team": "吉达联合",
+    "kickoff_at": "2026-10-10T18:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401900909",
+    "provider_teams": {
+      "home": "Al Hilal",
+      "away": "Al Ittihad"
+    },
+    "actual_score": "3-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401900909"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50720\",\"2026-10-10\"]",
+    "lock_hash": "9c1129722914ba2f5884b39173c9b87a6fca57f4e3ad88d784f183ddefc08808",
+    "observed_at": "2026-12-13T18:02:07.065676+00:00",
+    "league": "法甲",
+    "home_team": "摩纳哥",
+    "away_team": "图卢兹",
+    "kickoff_at": "2026-10-10T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876444",
+    "provider_teams": {
+      "home": "AS Monaco",
+      "away": "Toulouse"
+    },
+    "actual_score": "2-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876444"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50705\",\"2026-10-11\"]",
+    "lock_hash": "857697f49022531fdb7aad879fb94b8fb5f61ed92413c22c71521a09fd10425e",
+    "observed_at": "2026-12-13T18:02:08.848148+00:00",
+    "league": "英超",
+    "home_team": "利物浦",
+    "away_team": "曼城",
+    "kickoff_at": "2026-10-11T15:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879264",
+    "provider_teams": {
+      "home": "Liverpool",
+      "away": "Manchester City"
+    },
+    "actual_score": "0-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879264"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50701\",\"2026-10-11\"]",
+    "lock_hash": "95f5617ba1195c4218d9e78732e9a46c71e47508ed113c3b955c056969bcb88a",
+    "observed_at": "2026-12-13T18:02:11.649567+00:00",
+    "league": "葡超",
+    "home_team": "本菲卡",
+    "away_team": "吉马良斯",
+    "kickoff_at": "2026-10-11T17:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885421",
+    "provider_teams": {
+      "home": "Benfica",
+      "away": "Vitória de Guimaraes"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885421"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50700\",\"2026-10-11\"]",
+    "lock_hash": "165e0d1c2615b92ae4b8f31e2218f3e5fdbba0166f4c6dc9f2409dca0f5507c0",
+    "observed_at": "2026-12-13T18:02:09.943900+00:00",
+    "league": "挪超",
+    "home_team": "利勒斯特",
+    "away_team": "莫尔德",
+    "kickoff_at": "2026-10-11T17:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401843452",
+    "provider_teams": {
+      "home": "Lillestrom",
+      "away": "Molde"
+    },
+    "actual_score": "2-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401843452"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50698\",\"2026-10-11\"]",
+    "lock_hash": "b2a1f8cde85f79b4d7ba7714ae8a79bff1994e884dad1e85aafcdd9654cc4494",
+    "observed_at": "2026-12-13T18:02:09.356583+00:00",
+    "league": "法甲",
+    "home_team": "特鲁瓦",
+    "away_team": "马赛",
+    "kickoff_at": "2026-10-11T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876440",
+    "provider_teams": {
+      "home": "Troyes",
+      "away": "Marseille"
+    },
+    "actual_score": "0-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876440"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50697\",\"2026-10-11\"]",
+    "lock_hash": "e65d81bae6fda29a2b4e857cf19823b5681e0fea81ebb575ecd1f7b39631c986",
+    "observed_at": "2026-12-13T18:02:08.065135+00:00",
+    "league": "巴甲",
+    "home_team": "米竞技",
+    "away_team": "桑托斯",
+    "kickoff_at": "2026-10-11T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841258",
+    "provider_teams": {
+      "home": "Atlético-MG",
+      "away": "Santos"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841258"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50748\",\"2026-10-11\"]",
+    "lock_hash": "99f334c820aab7210565a42065527f76a8bdbe5b0cd4207ed7e4e718b40f75cc",
+    "observed_at": "2026-12-13T18:02:10.121239+00:00",
+    "league": "美职",
+    "home_team": "圣路易城",
+    "away_team": "洛城银河",
+    "kickoff_at": "2026-10-11T23:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "761859",
+    "provider_teams": {
+      "home": "St. Louis CITY SC",
+      "away": "LA Galaxy"
+    },
+    "actual_score": "6-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/761859"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50792\",\"2026-10-13\"]",
+    "lock_hash": "93682090a13cdb8ef5e9ef50d78e7cac07247ea55030df438784675ad1a5e03a",
+    "observed_at": "2026-12-13T18:02:10.823416+00:00",
+    "league": "亚冠精英",
+    "home_team": "布里兰",
+    "away_team": "北京国安",
+    "kickoff_at": "2026-10-13T12:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401912647",
+    "provider_teams": {
+      "home": "Buriram United",
+      "away": "Beijing Guoan"
+    },
+    "actual_score": "0-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401912647"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50791\",\"2026-10-13\"]",
+    "lock_hash": "5c856e17f248a9af79b96ba9e362f0f5083bcd6abaf044c09717c3670642f056",
+    "observed_at": "2026-12-13T18:02:10.570853+00:00",
+    "league": "欧冠",
+    "home_team": "朗斯",
+    "away_team": "里斯本",
+    "kickoff_at": "2026-10-13T16:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915418",
+    "provider_teams": {
+      "home": "Lens",
+      "away": "Sporting CP"
+    },
+    "actual_score": "0-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401915418"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50790\",\"2026-10-13\"]",
+    "lock_hash": "f426eb314476400becbb4b6e26472a996217b72592d60258e418604f724fa579",
+    "observed_at": "2026-12-13T18:02:10.570853+00:00",
+    "league": "欧冠",
+    "home_team": "国际米兰",
+    "away_team": "布鲁日",
+    "kickoff_at": "2026-10-13T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915413",
+    "provider_teams": {
+      "home": "Internazionale",
+      "away": "Club Brugge"
+    },
+    "actual_score": "3-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401915413"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50789\",\"2026-10-13\"]",
+    "lock_hash": "517e30bb5f238cd108d16fa078adee8a1eab9754064907cfba4bf2c3e88b78fe",
+    "observed_at": "2026-12-13T18:02:10.570853+00:00",
+    "league": "欧冠",
+    "home_team": "阿森纳",
+    "away_team": "里尔",
+    "kickoff_at": "2026-10-13T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915417",
+    "provider_teams": {
+      "home": "Arsenal",
+      "away": "Lille"
+    },
+    "actual_score": "3-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401915417"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50788\",\"2026-10-13\"]",
+    "lock_hash": "cb66ff64f16f6cc66d82fcd6b6fe5c982e06176c8acf1bff7932140005482cf7",
+    "observed_at": "2026-12-13T18:02:10.570853+00:00",
+    "league": "欧冠",
+    "home_team": "比利亚雷",
+    "away_team": "那不勒斯",
+    "kickoff_at": "2026-10-13T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915410",
+    "provider_teams": {
+      "home": "Villarreal",
+      "away": "Napoli"
+    },
+    "actual_score": "3-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401915410"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50787\",\"2026-10-13\"]",
+    "lock_hash": "7098f82025c7d1dd141422a6ec032c9e96d9d184973533a72f3012fec63db421",
+    "observed_at": "2026-12-13T18:02:10.570853+00:00",
+    "league": "欧冠",
+    "home_team": "维京",
+    "away_team": "拜仁",
+    "kickoff_at": "2026-10-13T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915411",
+    "provider_teams": {
+      "home": "Viking FK",
+      "away": "Bayern Munich"
+    },
+    "actual_score": "3-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401915411"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50786\",\"2026-10-13\"]",
+    "lock_hash": "c027e118fd83c5a4e4549f17d257a721c1f4e7dfbe87dcdf97fb0126a3ec74d5",
+    "observed_at": "2026-12-13T18:02:10.570853+00:00",
+    "league": "欧冠",
+    "home_team": "莱红牛",
+    "away_team": "埃因霍温",
+    "kickoff_at": "2026-10-13T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915434",
+    "provider_teams": {
+      "home": "RB Leipzig",
+      "away": "PSV Eindhoven"
+    },
+    "actual_score": "1-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401915434"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50785\",\"2026-10-13\"]",
+    "lock_hash": "989101a2c999c659d04314f17fb0d435f2f554e0b2431d3bd76b90e4b4a3b305",
+    "observed_at": "2026-12-13T18:02:10.570853+00:00",
+    "league": "欧冠",
+    "home_team": "加拉塔萨",
+    "away_team": "巴萨",
+    "kickoff_at": "2026-10-13T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915435",
+    "provider_teams": {
+      "home": "Galatasaray",
+      "away": "Barcelona"
+    },
+    "actual_score": "1-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401915435"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50784\",\"2026-10-13\"]",
+    "lock_hash": "76797910b073fa5ab436568ce29a120734365adc20019d19765f4f3ad495fca6",
+    "observed_at": "2026-12-13T18:02:10.570853+00:00",
+    "league": "欧冠",
+    "home_team": "马竞",
+    "away_team": "曼联",
+    "kickoff_at": "2026-10-13T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915412",
+    "provider_teams": {
+      "home": "Atlético Madrid",
+      "away": "Manchester United"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401915412"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"50783\",\"2026-10-13\"]",
+    "lock_hash": "55f3852de490f0072269cf7b3cc935af5e11de6f6e0c5ad905e54e6e88a959b7",
+    "observed_at": "2026-12-13T18:02:11.158423+00:00",
+    "league": "英冠",
+    "home_team": "斯托克城",
+    "away_team": "米堡",
+    "kickoff_at": "2026-10-13T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401880227",
+    "provider_teams": {
+      "home": "Stoke City",
+      "away": "Middlesbrough"
+    },
+    "actual_score": "2-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401880227"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51254\",\"2026-11-01\"]",
+    "lock_hash": "8820a38bff3a000ca66bab017946dc14e1bbba64dddda29dae3660460b685567",
+    "observed_at": "2026-12-13T18:02:11.260548+00:00",
+    "league": "瑞超",
+    "home_team": "马尔默",
+    "away_team": "哈马比",
+    "kickoff_at": "2026-11-01T13:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401842868",
+    "provider_teams": {
+      "home": "Malmö FF",
+      "away": "Hammarby IF"
+    },
+    "actual_score": "1-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401842868"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51253\",\"2026-11-01\"]",
+    "lock_hash": "29057090ea4bbd350ca3ca98a331303209dd8756ce696d904d263dc8ea71397f",
+    "observed_at": "2026-12-13T18:02:11.569318+00:00",
+    "league": "荷甲",
+    "home_team": "SBV精英",
+    "away_team": "特温特",
+    "kickoff_at": "2026-11-01T13:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875559",
+    "provider_teams": {
+      "home": "Excelsior",
+      "away": "FC Twente"
+    },
+    "actual_score": "0-9",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875559"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51252\",\"2026-11-01\"]",
+    "lock_hash": "041fa1a9b0718ed596c66cab6cef59d975aa0e333853ed54a6bf81fc4209a98c",
+    "observed_at": "2026-12-13T18:02:11.586293+00:00",
+    "league": "挪超",
+    "home_team": "布兰",
+    "away_team": "莫尔德",
+    "kickoff_at": "2026-11-01T13:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401843474",
+    "provider_teams": {
+      "home": "SK Brann",
+      "away": "Molde"
+    },
+    "actual_score": "3-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401843474"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51248\",\"2026-11-01\"]",
+    "lock_hash": "cec6e8e596fcf7de18e8b6eb9845d354fda464ac1805fd818ffb4438d650dcb2",
+    "observed_at": "2026-12-13T18:02:11.569318+00:00",
+    "league": "荷甲",
+    "home_team": "格罗宁根",
+    "away_team": "鹿斯巴达",
+    "kickoff_at": "2026-11-01T15:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875557",
+    "provider_teams": {
+      "home": "FC Groningen",
+      "away": "Sparta Rotterdam"
+    },
+    "actual_score": "2-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875557"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51247\",\"2026-11-01\"]",
+    "lock_hash": "9d1b74847e830ac26e5089abc31668fc8381797cef6d44eb0820b9804bbe2f3d",
+    "observed_at": "2026-12-13T18:02:12.600179+00:00",
+    "league": "英超",
+    "home_team": "利物浦",
+    "away_team": "阿森纳",
+    "kickoff_at": "2026-11-01T16:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879246",
+    "provider_teams": {
+      "home": "Liverpool",
+      "away": "Arsenal"
+    },
+    "actual_score": "0-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879246"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51271\",\"2026-11-01\"]",
+    "lock_hash": "65db68544b6bab1d8972cb231ec62b49ab8da0d84bcc2525d5809e2d226c210c",
+    "observed_at": "2026-12-13T18:02:14.329462+00:00",
+    "league": "葡超",
+    "home_team": "维塞乌",
+    "away_team": "里奥阿维",
+    "kickoff_at": "2026-11-01T18:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885411",
+    "provider_teams": {
+      "home": "Académico de Viseu",
+      "away": "Rio Ave"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885411"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51242\",\"2026-11-01\"]",
+    "lock_hash": "809f533f739ff57a5aebcf30a17deca54e14c69ddce74c03b0934c7f92bca967",
+    "observed_at": "2026-12-13T18:02:14.164463+00:00",
+    "league": "法甲",
+    "home_team": "马赛",
+    "away_team": "图卢兹",
+    "kickoff_at": "2026-11-01T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876417",
+    "provider_teams": {
+      "home": "Marseille",
+      "away": "Toulouse"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876417"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51240\",\"2026-11-01\"]",
+    "lock_hash": "4d790053b08da256f72015c34c284e85c95b5b4877ef6a66b6e766acf91604c0",
+    "observed_at": "2026-12-13T18:02:13.006903+00:00",
+    "league": "巴西杯",
+    "home_team": "格雷米奥",
+    "away_team": "米竞技",
+    "kickoff_at": "2026-11-01T21:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401913109",
+    "provider_teams": {
+      "home": "Grêmio",
+      "away": "Atlético-MG"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401913109"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51269\",\"2026-11-02\"]",
+    "lock_hash": "e3886f00b46365349d370d2be85bff8d18b6672c12856e24b23d79e12d33c412",
+    "observed_at": "2026-12-13T18:02:13.997967+00:00",
+    "league": "瑞超",
+    "home_team": "盖斯",
+    "away_team": "索尔纳",
+    "kickoff_at": "2026-11-02T18:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401842870",
+    "provider_teams": {
+      "home": "GAIS",
+      "away": "AIK"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401842870"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51237\",\"2026-11-02\"]",
+    "lock_hash": "2757b3bdb259aeb88624d018b80c20b946867c5cd1ad0259fa4e57170c74df7c",
+    "observed_at": "2026-12-13T18:02:14.454505+00:00",
+    "league": "法乙",
+    "home_team": "圣旺红星",
+    "away_team": "南锡",
+    "kickoff_at": "2026-11-02T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876703",
+    "provider_teams": {
+      "home": "Red Star FC 93",
+      "away": "AS Nancy Lorraine"
+    },
+    "actual_score": "1-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876703"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51236\",\"2026-11-02\"]",
+    "lock_hash": "18eb40d6501b6021bf18c039c76a794fd202cc5d24e3740d99e3a24035b43ae1",
+    "observed_at": "2026-12-13T18:02:14.519763+00:00",
+    "league": "英超",
+    "home_team": "纽卡斯尔",
+    "away_team": "埃弗顿",
+    "kickoff_at": "2026-11-02T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401878762",
+    "provider_teams": {
+      "home": "Newcastle United",
+      "away": "Everton"
+    },
+    "actual_score": "0-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401878762"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51268\",\"2026-11-02\"]",
+    "lock_hash": "026865b1b5917e070eb0dbc01b1ce6e753c6fa32224453c2b9f7848c2d707b7c",
+    "observed_at": "2026-12-13T18:02:15.809159+00:00",
+    "league": "葡超",
+    "home_team": "本菲卡",
+    "away_team": "阿尔维卡",
+    "kickoff_at": "2026-11-02T20:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885403",
+    "provider_teams": {
+      "home": "Benfica",
+      "away": "Alverca"
+    },
+    "actual_score": "1-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885403"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51267\",\"2026-11-02\"]",
+    "lock_hash": "e60001e5c7287caa9beea8762e51a3f322da27a1928a3d25e8c5307671880dd1",
+    "observed_at": "2026-12-13T18:02:16.662740+00:00",
+    "league": "巴甲",
+    "home_team": "布拉干RB",
+    "away_team": "桑托斯",
+    "kickoff_at": "2026-11-02T23:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841299",
+    "provider_teams": {
+      "home": "Red Bull Bragantino",
+      "away": "Santos"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841299"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51609\",\"2026-11-14\"]",
+    "lock_hash": "88d511bc5591a203e06a59272c74024cfa19fc748cf89ef231290b00456e3bc7",
+    "observed_at": "2026-12-13T18:02:15.552009+00:00",
+    "league": "国际赛",
+    "home_team": "中国",
+    "away_team": "马来西亚",
+    "kickoff_at": "2026-11-14T12:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401930236",
+    "provider_teams": {
+      "home": "China",
+      "away": "Malaysia"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401930236"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51608\",\"2026-11-14\"]",
+    "lock_hash": "8d9d558205eb1a767bd725b9d8fdad9a1f0da5c51c956aa280d41262a8699371",
+    "observed_at": "2026-12-13T18:02:15.476723+00:00",
+    "league": "荷乙",
+    "home_team": "布雷达",
+    "away_team": "埃门",
+    "kickoff_at": "2026-11-14T15:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875854",
+    "provider_teams": {
+      "home": "NAC Breda",
+      "away": "FC Emmen"
+    },
+    "actual_score": "4-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875854"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51607\",\"2026-11-14\"]",
+    "lock_hash": "d71168a327fb62def279f12a012b40de7c0d1a3852f3f16dc17729f15f8dbffb",
+    "observed_at": "2026-12-13T18:02:16.270034+00:00",
+    "league": "欧国联",
+    "home_team": "格鲁吉亚",
+    "away_team": "匈牙利",
+    "kickoff_at": "2026-11-14T17:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861164",
+    "provider_teams": {
+      "home": "Georgia",
+      "away": "Hungary"
+    },
+    "actual_score": "0-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861164"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51606\",\"2026-11-14\"]",
+    "lock_hash": "285b49ea78f1f395d399e4ef0b264f4c3a3329466828afd13565204abd28e5a5",
+    "observed_at": "2026-12-13T18:02:16.270034+00:00",
+    "league": "欧国联",
+    "home_team": "挪威",
+    "away_team": "威尔士",
+    "kickoff_at": "2026-11-14T17:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861165",
+    "provider_teams": {
+      "home": "Norway",
+      "away": "Wales"
+    },
+    "actual_score": "3-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861165"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51605\",\"2026-11-14\"]",
+    "lock_hash": "87dd3ca1c9a6510995f22f2f671a1ba2309058804c39ffebeb03153ccae1eb91",
+    "observed_at": "2026-12-13T18:02:15.476723+00:00",
+    "league": "荷乙",
+    "home_team": "罗达JC",
+    "away_team": "福伦丹",
+    "kickoff_at": "2026-11-14T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875849",
+    "provider_teams": {
+      "home": "Roda JC Kerkrade",
+      "away": "FC Volendam"
+    },
+    "actual_score": "3-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875849"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51604\",\"2026-11-14\"]",
+    "lock_hash": "f59a234551be8d2039cb83f85b27609ef42e50d54e2762a5f75cd47d338e6c5f",
+    "observed_at": "2026-12-13T18:02:15.476723+00:00",
+    "league": "荷乙",
+    "home_team": "瓦尔韦克",
+    "away_team": "登博思",
+    "kickoff_at": "2026-11-14T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875850",
+    "provider_teams": {
+      "home": "RKC Waalwijk",
+      "away": "FC Den Bosch"
+    },
+    "actual_score": "4-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875850"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51603\",\"2026-11-14\"]",
+    "lock_hash": "0a94683c3c88cac8a6ee0114705f2a40a7f8b96cd8ece416dc1dc0df67298f7d",
+    "observed_at": "2026-12-13T18:02:15.476723+00:00",
+    "league": "荷乙",
+    "home_team": "阿尔梅勒",
+    "away_team": "海尔蒙特",
+    "kickoff_at": "2026-11-14T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875853",
+    "provider_teams": {
+      "home": "Almere City",
+      "away": "Helmond Sport"
+    },
+    "actual_score": "6-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875853"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51602\",\"2026-11-14\"]",
+    "lock_hash": "8e543ba589765d5cf1678dc348df0569ed8b58c5dd147320ffa8c934bba888e2",
+    "observed_at": "2026-12-13T18:02:16.270034+00:00",
+    "league": "欧国联",
+    "home_team": "奥地利",
+    "away_team": "爱尔兰",
+    "kickoff_at": "2026-11-14T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861170",
+    "provider_teams": {
+      "home": "Austria",
+      "away": "Republic of Ireland"
+    },
+    "actual_score": "1-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861170"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51601\",\"2026-11-14\"]",
+    "lock_hash": "632ad9c23437e7cd6ec8c37d0f05314ecd6c4a6d390f87d01fab9a3a15bad832",
+    "observed_at": "2026-12-13T18:02:16.270034+00:00",
+    "league": "欧国联",
+    "home_team": "瑞典",
+    "away_team": "波黑",
+    "kickoff_at": "2026-11-14T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861166",
+    "provider_teams": {
+      "home": "Sweden",
+      "away": "Bosnia-Herzegovina"
+    },
+    "actual_score": "3-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861166"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51600\",\"2026-11-14\"]",
+    "lock_hash": "de1aaecc8d6e00ca80823ae0dde362c58968968194569f8c1f56c5ed7672686b",
+    "observed_at": "2026-12-13T18:02:16.270034+00:00",
+    "league": "欧国联",
+    "home_team": "罗马尼亚",
+    "away_team": "波兰",
+    "kickoff_at": "2026-11-14T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861168",
+    "provider_teams": {
+      "home": "Romania",
+      "away": "Poland"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861168"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51599\",\"2026-11-14\"]",
+    "lock_hash": "c902d3f420537ad4b1aefd981b1bbdf487f99edce1763a165768ae8abeac7731",
+    "observed_at": "2026-12-13T18:02:16.270034+00:00",
+    "league": "欧国联",
+    "home_team": "葡萄牙",
+    "away_team": "丹麦",
+    "kickoff_at": "2026-11-14T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861167",
+    "provider_teams": {
+      "home": "Portugal",
+      "away": "Denmark"
+    },
+    "actual_score": "1-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861167"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51598\",\"2026-11-14\"]",
+    "lock_hash": "b8379f6cac5d4cf6bc0cdfe9a1634f36c7893488d69b8c4a2199ea4b2ee65925",
+    "observed_at": "2026-12-13T18:02:16.901832+00:00",
+    "league": "巴甲",
+    "home_team": "米拉索尔",
+    "away_team": "米竞技",
+    "kickoff_at": "2026-11-14T21:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841311",
+    "provider_teams": {
+      "home": "Mirassol",
+      "away": "Atlético-MG"
+    },
+    "actual_score": "0-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841311"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51614\",\"2026-11-14\"]",
+    "lock_hash": "9df6539499bac39938214ec8ad098c130f00201288c9c11d0365816c864bee6b",
+    "observed_at": "2026-12-13T18:02:16.901832+00:00",
+    "league": "巴甲",
+    "home_team": "沙佩科",
+    "away_team": "达伽马",
+    "kickoff_at": "2026-11-14T23:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841175",
+    "provider_teams": {
+      "home": "Chapecoense",
+      "away": "Vasco da Gama"
+    },
+    "actual_score": "0-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841175"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51593\",\"2026-11-15\"]",
+    "lock_hash": "4c9de9881725dc473c4fabaafcd2951498772daeb30a0e6148ec7c5b5a259aba",
+    "observed_at": "2026-12-13T18:02:16.539218+00:00",
+    "league": "荷乙",
+    "home_team": "马斯特里",
+    "away_team": "维迪斯",
+    "kickoff_at": "2026-11-15T13:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875847",
+    "provider_teams": {
+      "home": "MVV Maastricht",
+      "away": "Vitesse"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875847"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51592\",\"2026-11-15\"]",
+    "lock_hash": "48ec15e65f162d7d711483709af1f23a54b30e625e2c9f60968128ac0d778424",
+    "observed_at": "2026-12-13T18:02:17.082209+00:00",
+    "league": "欧国联",
+    "home_team": "拉脱维亚",
+    "away_team": "亚美尼亚",
+    "kickoff_at": "2026-11-15T14:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861171",
+    "provider_teams": {
+      "home": "Latvia",
+      "away": "Armenia"
+    },
+    "actual_score": "0-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861171"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51591\",\"2026-11-15\"]",
+    "lock_hash": "0ecbeead860a505ceb48db14f2ecaa926b9a12d7a85f2e38f5a202e21c322837",
+    "observed_at": "2026-12-13T18:02:17.082209+00:00",
+    "league": "欧国联",
+    "home_team": "塞浦路斯",
+    "away_team": "黑山",
+    "kickoff_at": "2026-11-15T14:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861172",
+    "provider_teams": {
+      "home": "Cyprus",
+      "away": "Montenegro"
+    },
+    "actual_score": "1-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861172"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51590\",\"2026-11-15\"]",
+    "lock_hash": "f21fb9d09d348024e31b435abb05163df8d8432cfcf8d183e10126c246538295",
+    "observed_at": "2026-12-13T18:02:17.082209+00:00",
+    "league": "欧国联",
+    "home_team": "芬兰",
+    "away_team": "圣马力诺",
+    "kickoff_at": "2026-11-15T17:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861174",
+    "provider_teams": {
+      "home": "Finland",
+      "away": "San Marino"
+    },
+    "actual_score": "7-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861174"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51589\",\"2026-11-15\"]",
+    "lock_hash": "0f2152706f4dd1b16f43458dc2dac5f7344cd8dc40e50d21fb359d5042276f99",
+    "observed_at": "2026-12-13T18:02:17.082209+00:00",
+    "league": "欧国联",
+    "home_team": "克罗地亚",
+    "away_team": "捷克",
+    "kickoff_at": "2026-11-15T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861178",
+    "provider_teams": {
+      "home": "Croatia",
+      "away": "Czechia"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861178"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51588\",\"2026-11-15\"]",
+    "lock_hash": "4c6a3003cc7c57da8f415a70d6f10af3fe35556beea8e9987c5c4bf837f8fc1f",
+    "observed_at": "2026-12-13T18:02:17.082209+00:00",
+    "league": "欧国联",
+    "home_team": "西班牙",
+    "away_team": "英格兰",
+    "kickoff_at": "2026-11-15T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861175",
+    "provider_teams": {
+      "home": "Spain",
+      "away": "England"
+    },
+    "actual_score": "2-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861175"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51587\",\"2026-11-15\"]",
+    "lock_hash": "9c4692a0b444b057358f39a1f243ba945bb9ae5cd4501c448dcd50e694796413",
+    "observed_at": "2026-12-13T18:02:17.082209+00:00",
+    "league": "欧国联",
+    "home_team": "比利时",
+    "away_team": "意大利",
+    "kickoff_at": "2026-11-15T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401861176",
+    "provider_teams": {
+      "home": "Belgium",
+      "away": "Italy"
+    },
+    "actual_score": "4-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401861176"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51922\",\"2026-11-29\"]",
+    "lock_hash": "296d9880e2c36e24d0165946e289338793eeadb2d295db6f612d3e54e4b53bc3",
+    "observed_at": "2026-12-13T18:02:18.172739+00:00",
+    "league": "法甲",
+    "home_team": "里昂",
+    "away_team": "摩纳哥",
+    "kickoff_at": "2026-11-29T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876389",
+    "provider_teams": {
+      "home": "Lyon",
+      "away": "AS Monaco"
+    },
+    "actual_score": "1-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876389"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51921\",\"2026-11-29\"]",
+    "lock_hash": "0e3cf0926fe5a09ebc08cd160476b360ade9bb3e834e168c47fd449aac6100f6",
+    "observed_at": "2026-12-13T18:02:17.725608+00:00",
+    "league": "葡超",
+    "home_team": "波尔图",
+    "away_team": "里斯本",
+    "kickoff_at": "2026-11-29T20:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885387",
+    "provider_teams": {
+      "home": "FC Porto",
+      "away": "Sporting CP"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885387"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51920\",\"2026-11-29\"]",
+    "lock_hash": "9e1ebbb3c066705f758dd5e18f47982c13b1b4fe7379e0d5d47750e2a694f180",
+    "observed_at": "2026-12-13T18:02:20.538078+00:00",
+    "league": "巴甲",
+    "home_team": "科林蒂安",
+    "away_team": "格雷米奥",
+    "kickoff_at": "2026-11-29T21:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401841334",
+    "provider_teams": {
+      "home": "Corinthians",
+      "away": "Grêmio"
+    },
+    "actual_score": "3-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841334"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51966\",\"2026-11-30\"]",
+    "lock_hash": "f436dd43a8104a9efa22f1176016ba5fdebc735059fe3381530a4d5e1fe6dcb3",
+    "observed_at": "2026-12-13T18:02:18.127010+00:00",
+    "league": "挪超",
+    "home_team": "利勒斯特",
+    "away_team": "汉坎",
+    "kickoff_at": "2026-11-30T18:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401843496",
+    "provider_teams": {
+      "home": "Lillestrom",
+      "away": "Hamarkameratene"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401843496"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51965\",\"2026-11-30\"]",
+    "lock_hash": "9edb42327270eeb410f197512c1c3b7b5719562caa7f89d9dd4085fe18f7a13c",
+    "observed_at": "2026-12-13T18:02:17.800921+00:00",
+    "league": "葡超",
+    "home_team": "卡萨皮亚",
+    "away_team": "布拉加",
+    "kickoff_at": "2026-11-30T20:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885391",
+    "provider_teams": {
+      "home": "Casa Pia",
+      "away": "Braga"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885391"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"51916\",\"2026-11-30\"]",
+    "lock_hash": "e0220a442133b915322803ae060790cadff10459af6a28c9de7b4aa9a608b279",
+    "observed_at": "2026-12-13T18:02:17.800921+00:00",
+    "league": "葡超",
+    "home_team": "本菲卡",
+    "away_team": "法马利康",
+    "kickoff_at": "2026-11-30T20:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885386",
+    "provider_teams": {
+      "home": "Benfica",
+      "away": "FC Famalicao"
+    },
+    "actual_score": "4-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885386"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52028\",\"2026-12-01\"]",
+    "lock_hash": "42e204e16abe0ee30ce0a923c33c7853f21ffc4119884934022e71a0594654fc",
+    "observed_at": "2026-12-13T18:02:18.708822+00:00",
+    "league": "亚冠精英",
+    "home_team": "浦项制铁",
+    "away_team": "上海海港",
+    "kickoff_at": "2026-12-01T10:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401912583",
+    "provider_teams": {
+      "home": "Pohang Steelers",
+      "away": "Shanghai Port FC"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401912583"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52031\",\"2026-12-01\"]",
+    "lock_hash": "43e2db5f6d5198811c99c59d3487254076e338fdddaf44fc3dc74b570cfff7b4",
+    "observed_at": "2026-12-13T18:02:18.708822+00:00",
+    "league": "亚冠精英",
+    "home_team": "柔佛",
+    "away_team": "大田市民",
+    "kickoff_at": "2026-12-01T12:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401912582",
+    "provider_teams": {
+      "home": "Johor Darul Ta'zim",
+      "away": "Daejeon Hana Citizen FC"
+    },
+    "actual_score": "3-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401912582"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52030\",\"2026-12-01\"]",
+    "lock_hash": "c5a7400de7ddcb239ead0f8beb65e80fc4d965689f9f4b0e37747e754d498407",
+    "observed_at": "2026-12-13T18:02:18.708822+00:00",
+    "league": "亚冠精英",
+    "home_team": "北京国安",
+    "away_team": "叻武里",
+    "kickoff_at": "2026-12-01T12:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401912593",
+    "provider_teams": {
+      "home": "Beijing Guoan",
+      "away": "Ratchaburi FC"
+    },
+    "actual_score": "0-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401912593"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52027\",\"2026-12-01\"]",
+    "lock_hash": "3d26636a37627dfeb1d0ec5e465c0f8c0109f84c65449bedd4aa8a249f65eb68",
+    "observed_at": "2026-12-13T18:02:19.304414+00:00",
+    "league": "德国杯",
+    "home_team": "基尔",
+    "away_team": "科隆",
+    "kickoff_at": "2026-12-01T17:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401932919",
+    "provider_teams": {
+      "home": "Holstein Kiel",
+      "away": "FC Cologne"
+    },
+    "actual_score": "5-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401932919"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52025\",\"2026-12-01\"]",
+    "lock_hash": "d214d267167c9de355e75af4f411e29673eb87ca7e7a75824627e349788e9ebc",
+    "observed_at": "2026-12-13T18:02:18.883740+00:00",
+    "league": "英超",
+    "home_team": "考文垂",
+    "away_team": "伊普斯",
+    "kickoff_at": "2026-12-01T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879221",
+    "provider_teams": {
+      "home": "Coventry City",
+      "away": "Ipswich Town"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879221"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52024\",\"2026-12-01\"]",
+    "lock_hash": "dc61be332611d5270885858b9d4f4a3eba9f7d13d68ccc255cebcb5aa0314737",
+    "observed_at": "2026-12-13T18:02:19.656045+00:00",
+    "league": "意大利杯",
+    "home_team": "国际米兰",
+    "away_team": "热那亚",
+    "kickoff_at": "2026-12-01T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401912257",
+    "provider_teams": {
+      "home": "Internazionale",
+      "away": "Genoa"
+    },
+    "actual_score": "1-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401912257"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52021\",\"2026-12-02\"]",
+    "lock_hash": "64976b3437b6c40a2ebe1556fd2a3bb645afbc3e20d12e689c8c846cf56d9b43",
+    "observed_at": "2026-12-13T18:02:21.559434+00:00",
+    "league": "英超",
+    "home_team": "利物浦",
+    "away_team": "桑德兰",
+    "kickoff_at": "2026-12-02T19:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879219",
+    "provider_teams": {
+      "home": "Liverpool",
+      "away": "Sunderland"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879219"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52020\",\"2026-12-02\"]",
+    "lock_hash": "969b634a5f809ad7c05890330de07bd57943bb1c5cfcfae997af50b0a4774a24",
+    "observed_at": "2026-12-13T18:02:21.559434+00:00",
+    "league": "英超",
+    "home_team": "赫尔城",
+    "away_team": "诺丁汉",
+    "kickoff_at": "2026-12-02T19:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879220",
+    "provider_teams": {
+      "home": "Hull City",
+      "away": "Nottingham Forest"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879220"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52019\",\"2026-12-02\"]",
+    "lock_hash": "8be3a1c59183cc621d68f0d8263a1991f67aae9921fce3d07977a9d886605d2f",
+    "observed_at": "2026-12-13T18:02:21.559434+00:00",
+    "league": "英超",
+    "home_team": "切尔西",
+    "away_team": "水晶宫",
+    "kickoff_at": "2026-12-02T19:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879222",
+    "provider_teams": {
+      "home": "Chelsea",
+      "away": "Crystal Palace"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879222"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52018\",\"2026-12-02\"]",
+    "lock_hash": "fbd59279a17e51043f7d8b5021ed4c1a585c1364f506d30a0054592c00bf68bb",
+    "observed_at": "2026-12-13T18:02:21.559434+00:00",
+    "league": "英超",
+    "home_team": "曼城",
+    "away_team": "利兹联",
+    "kickoff_at": "2026-12-02T19:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879218",
+    "provider_teams": {
+      "home": "Manchester City",
+      "away": "Leeds United"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879218"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52017\",\"2026-12-02\"]",
+    "lock_hash": "d0fd767d5cbf937cb02ce20e2cf6ef8809ededfb7524cc11cff8850ce0b78503",
+    "observed_at": "2026-12-13T18:02:20.240040+00:00",
+    "league": "德国杯",
+    "home_team": "法兰克福",
+    "away_team": "多特蒙德",
+    "kickoff_at": "2026-12-02T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401932916",
+    "provider_teams": {
+      "home": "Eintracht Frankfurt",
+      "away": "Borussia Dortmund"
+    },
+    "actual_score": "5-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401932916"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52016\",\"2026-12-02\"]",
+    "lock_hash": "20e2047229e6ca3ce5ab91c9556348380b0bc30e50fbdd97c433610f843e3b19",
+    "observed_at": "2026-12-13T18:02:21.559434+00:00",
+    "league": "英超",
+    "home_team": "维拉",
+    "away_team": "埃弗顿",
+    "kickoff_at": "2026-12-02T20:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401878751",
+    "provider_teams": {
+      "home": "Aston Villa",
+      "away": "Everton"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401878751"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52015\",\"2026-12-02\"]",
+    "lock_hash": "9b6a888cfe6905e62a3ee12937eea451d1bff2ee0ba3ca3a96a70f89722f7ad9",
+    "observed_at": "2026-12-13T18:02:21.559434+00:00",
+    "league": "英超",
+    "home_team": "布伦特",
+    "away_team": "阿森纳",
+    "kickoff_at": "2026-12-02T20:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401878750",
+    "provider_teams": {
+      "home": "Brentford",
+      "away": "Arsenal"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401878750"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52014\",\"2026-12-02\"]",
+    "lock_hash": "5d91e60d4881a2a459538e590c7ceeb41e2c187ba0a63aef64ae206828d25a6b",
+    "observed_at": "2026-12-13T18:02:21.559434+00:00",
+    "league": "英超",
+    "home_team": "纽卡斯尔",
+    "away_team": "曼联",
+    "kickoff_at": "2026-12-02T20:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879217",
+    "provider_teams": {
+      "home": "Newcastle United",
+      "away": "Manchester United"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879217"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52115\",\"2026-12-05\"]",
+    "lock_hash": "a4cd98dee466052fa3234cb3df0847a9806d17664658aa330d7564fe89d45494",
+    "observed_at": "2026-12-13T18:02:21.149191+00:00",
+    "league": "英超",
+    "home_team": "切尔西",
+    "away_team": "利物浦",
+    "kickoff_at": "2026-12-05T12:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879213",
+    "provider_teams": {
+      "home": "Chelsea",
+      "away": "Liverpool"
+    },
+    "actual_score": "3-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879213"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52110\",\"2026-12-05\"]",
+    "lock_hash": "6f8d51feca4f557ab828232e63235d9ec76a8738a40d9fb16c8963c079b10778",
+    "observed_at": "2026-12-13T18:02:21.149191+00:00",
+    "league": "英超",
+    "home_team": "利兹联",
+    "away_team": "伊普斯",
+    "kickoff_at": "2026-12-05T15:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879211",
+    "provider_teams": {
+      "home": "Leeds United",
+      "away": "Ipswich Town"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879211"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52108\",\"2026-12-05\"]",
+    "lock_hash": "d7f977fee0f346bdbe4bafdff323616bc3396cb617229a63327e0a34a261ac18",
+    "observed_at": "2026-12-13T18:02:21.149191+00:00",
+    "league": "英超",
+    "home_team": "伯恩茅斯",
+    "away_team": "赫尔城",
+    "kickoff_at": "2026-12-05T15:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879216",
+    "provider_teams": {
+      "home": "AFC Bournemouth",
+      "away": "Hull City"
+    },
+    "actual_score": "0-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879216"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52107\",\"2026-12-05\"]",
+    "lock_hash": "b7811286763fa58781e6c6f7dc047a133c177f5f235ff151bc08d4d632199cc1",
+    "observed_at": "2026-12-13T18:02:21.149191+00:00",
+    "league": "英超",
+    "home_team": "维拉",
+    "away_team": "水晶宫",
+    "kickoff_at": "2026-12-05T15:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879215",
+    "provider_teams": {
+      "home": "Aston Villa",
+      "away": "Crystal Palace"
+    },
+    "actual_score": "3-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879215"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52106\",\"2026-12-05\"]",
+    "lock_hash": "d910ee80f60c7cb8df3fdd2e8a6afb3449ba00643b2b2d2520697f06dddd9d2b",
+    "observed_at": "2026-12-13T18:02:24.025780+00:00",
+    "league": "挪超",
+    "home_team": "奥勒松",
+    "away_team": "博德闪耀",
+    "kickoff_at": "2026-12-05T15:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401843506",
+    "provider_teams": {
+      "home": "Aalesund",
+      "away": "Bodo/Glimt"
+    },
+    "actual_score": "1-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401843506"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52103\",\"2026-12-05\"]",
+    "lock_hash": "1a0135df4c558538a6fd319aa14289c5f2ad7be8083fb291206bada31b8a90d3",
+    "observed_at": "2026-12-13T18:02:22.744783+00:00",
+    "league": "葡超",
+    "home_team": "圣克拉拉",
+    "away_team": "波尔图",
+    "kickoff_at": "2026-12-05T18:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885377",
+    "provider_teams": {
+      "home": "Santa Clara",
+      "away": "FC Porto"
+    },
+    "actual_score": "2-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885377"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52102\",\"2026-12-05\"]",
+    "lock_hash": "702532341b480292569802bdd1a17fe00a02a588a20ba8e854647d59af32c3b4",
+    "observed_at": "2026-12-13T18:02:22.653994+00:00",
+    "league": "荷甲",
+    "home_team": "阿尔克马",
+    "away_team": "埃因霍温",
+    "kickoff_at": "2026-12-05T19:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875527",
+    "provider_teams": {
+      "home": "AZ Alkmaar",
+      "away": "PSV Eindhoven"
+    },
+    "actual_score": "1-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875527"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52101\",\"2026-12-05\"]",
+    "lock_hash": "63b046b86549a6d302ff8ebb1a9b21a76408627f98c9c2af56e72df6c71b29ed",
+    "observed_at": "2026-12-13T18:02:22.904755+00:00",
+    "league": "法甲",
+    "home_team": "斯特拉斯",
+    "away_team": "洛里昂",
+    "kickoff_at": "2026-12-05T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876379",
+    "provider_teams": {
+      "home": "Strasbourg",
+      "away": "Lorient"
+    },
+    "actual_score": "0-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876379"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52100\",\"2026-12-05\"]",
+    "lock_hash": "46d4dd038bcfa305da57d74ce34d033d707519834c128c3e2d2fb6e6e20209db",
+    "observed_at": "2026-12-13T18:02:22.904755+00:00",
+    "league": "法甲",
+    "home_team": "巴黎FC",
+    "away_team": "勒芒",
+    "kickoff_at": "2026-12-05T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876381",
+    "provider_teams": {
+      "home": "Paris FC",
+      "away": "Le Mans"
+    },
+    "actual_score": "0-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876381"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52099\",\"2026-12-05\"]",
+    "lock_hash": "4b080ca9f3599c9194da19cd6826e9bb9c43e7002065534714ce97139a0334d1",
+    "observed_at": "2026-12-13T18:02:21.149191+00:00",
+    "league": "英超",
+    "home_team": "布伦特",
+    "away_team": "曼城",
+    "kickoff_at": "2026-12-05T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879214",
+    "provider_teams": {
+      "home": "Brentford",
+      "away": "Manchester City"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879214"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52258\",\"2026-12-12\"]",
+    "lock_hash": "69a47f536113bbd16033aeba5cd418562b9a7bf1a8c0bc464500994d14450429",
+    "observed_at": "2026-12-13T18:02:22.659166+00:00",
+    "league": "德甲",
+    "home_team": "门兴",
+    "away_team": "法兰克福",
+    "kickoff_at": "2026-12-12T17:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401884705",
+    "provider_teams": {
+      "home": "Borussia Mönchengladbach",
+      "away": "Eintracht Frankfurt"
+    },
+    "actual_score": "2-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401884705"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52257\",\"2026-12-12\"]",
+    "lock_hash": "7e567473c9d62ca9b3e27347ce81f44472d9b71b78fc5ea48c46b831a6365fbc",
+    "observed_at": "2026-12-13T18:02:24.401306+00:00",
+    "league": "荷甲",
+    "home_team": "海伦芬",
+    "away_team": "前进之鹰",
+    "kickoff_at": "2026-12-12T17:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875513",
+    "provider_teams": {
+      "home": "Heerenveen",
+      "away": "Go Ahead Eagles"
+    },
+    "actual_score": "3-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875513"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52274\",\"2026-12-12\"]",
+    "lock_hash": "63b96035e3fd2d070d16a0a72354123e0288d88935f75bbb11afec2941c70328",
+    "observed_at": "2026-12-13T18:02:23.857351+00:00",
+    "league": "意甲",
+    "home_team": "科莫",
+    "away_team": "博洛尼亚",
+    "kickoff_at": "2026-12-12T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401874821",
+    "provider_teams": {
+      "home": "Como",
+      "away": "Bologna"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401874821"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52256\",\"2026-12-12\"]",
+    "lock_hash": "3b4ec1e4f0724759a151565a5071388cbd7911761182a8e3c06d46cabc4fdd66",
+    "observed_at": "2026-12-13T18:02:23.624532+00:00",
+    "league": "葡超",
+    "home_team": "吉维森特",
+    "away_team": "里斯本",
+    "kickoff_at": "2026-12-12T20:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885372",
+    "provider_teams": {
+      "home": "Gil Vicente",
+      "away": "Sporting CP"
+    },
+    "actual_score": "0-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885372"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52273\",\"2026-12-12\"]",
+    "lock_hash": "770e8b1da4ab752ce57a05f4f1762b8d6736e7da378dcedbfd3e55d9addd8a4d",
+    "observed_at": "2026-12-13T18:02:23.808421+00:00",
+    "league": "美职",
+    "home_team": "新英格兰",
+    "away_team": "夏洛特FC",
+    "kickoff_at": "2026-12-12T23:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401938766",
+    "provider_teams": {
+      "home": "New England Revolution",
+      "away": "Charlotte FC"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401938766"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52255\",\"2026-12-13\"]",
+    "lock_hash": "32e622e002298ca123702b36f70a47b034f60b46485a123de3f6bc6184ddc04a",
+    "observed_at": "2026-12-13T18:02:24.613847+00:00",
+    "league": "日职",
+    "home_team": "广岛三箭",
+    "away_team": "鹿岛鹿角",
+    "kickoff_at": "2026-12-13T05:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401877505",
+    "provider_teams": {
+      "home": "Sanfrecce Hiroshima",
+      "away": "Kashima Antlers"
+    },
+    "actual_score": "3-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401877505"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52254\",\"2026-12-13\"]",
+    "lock_hash": "46fc1286abf4df778f10429f7c69256daf66ec69d63d9d64cb3aa69dfea019b0",
+    "observed_at": "2026-12-13T18:02:24.613847+00:00",
+    "league": "日职",
+    "home_team": "浦和红钻",
+    "away_team": "川崎前锋",
+    "kickoff_at": "2026-12-13T06:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401877508",
+    "provider_teams": {
+      "home": "Urawa Red Diamonds",
+      "away": "Kawasaki Frontale"
+    },
+    "actual_score": "0-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401877508"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52253\",\"2026-12-13\"]",
+    "lock_hash": "08babc8693a3895a35d17b731203a1f882628243fbdfacc0c2473b6bf81f9202",
+    "observed_at": "2026-12-13T18:02:24.736894+00:00",
+    "league": "澳超",
+    "home_team": "西悉尼",
+    "away_team": "惠灵顿",
+    "kickoff_at": "2026-12-13T08:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401892123",
+    "provider_teams": {
+      "home": "Western Sydney Wanderers FC",
+      "away": "Wellington Phoenix"
+    },
+    "actual_score": "1-6",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401892123"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52252\",\"2026-12-13\"]",
+    "lock_hash": "8bd5e8745e523523e9f794aa238d0624e8b5da7810eddb034c0c218908274fa8",
+    "observed_at": "2026-12-13T18:02:26.058985+00:00",
+    "league": "意甲",
+    "home_team": "拉齐奥",
+    "away_team": "罗马",
+    "kickoff_at": "2026-12-13T11:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875007",
+    "provider_teams": {
+      "home": "Lazio",
+      "away": "AS Roma"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875007"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52251\",\"2026-12-13\"]",
+    "lock_hash": "03948d3d2d9bb0794510368a954a415c25a918d674ff15ca19eb0b923d98d8b1",
+    "observed_at": "2026-12-13T18:02:25.179345+00:00",
+    "league": "西甲",
+    "home_team": "马竞",
+    "away_team": "巴伦西亚",
+    "kickoff_at": "2026-12-13T13:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401882776",
+    "provider_teams": {
+      "home": "Atlético Madrid",
+      "away": "Valencia"
+    },
+    "actual_score": "2-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401882776"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52250\",\"2026-12-13\"]",
+    "lock_hash": "9df8a7ea996fab1f0ff6ca525e50cdf489672129f45a9c017b81420a056b1f8c",
+    "observed_at": "2026-12-13T18:02:25.087688+00:00",
+    "league": "荷甲",
+    "home_team": "格罗宁根",
+    "away_team": "费耶诺德",
+    "kickoff_at": "2026-12-13T13:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401875518",
+    "provider_teams": {
+      "home": "FC Groningen",
+      "away": "Feyenoord Rotterdam"
+    },
+    "actual_score": "6-5",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401875518"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52249\",\"2026-12-13\"]",
+    "lock_hash": "5cb530f62105c9036cc5efa9cc0e9131c2fb5f43f35943ef9defda79f3027e78",
+    "observed_at": "2026-12-13T18:02:26.936601+00:00",
+    "league": "英超",
+    "home_team": "阿森纳",
+    "away_team": "伯恩茅斯",
+    "kickoff_at": "2026-12-13T14:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401878746",
+    "provider_teams": {
+      "home": "Arsenal",
+      "away": "AFC Bournemouth"
+    },
+    "actual_score": "4-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401878746"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52248\",\"2026-12-13\"]",
+    "lock_hash": "e693fe38b5fe98848de91fc55892100a07cee201351666b3a4a750b2facac20c",
+    "observed_at": "2026-12-13T18:02:26.936601+00:00",
+    "league": "英超",
+    "home_team": "桑德兰",
+    "away_team": "诺丁汉",
+    "kickoff_at": "2026-12-13T14:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401878741",
+    "provider_teams": {
+      "home": "Sunderland",
+      "away": "Nottingham Forest"
+    },
+    "actual_score": "2-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401878741"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52247\",\"2026-12-13\"]",
+    "lock_hash": "2b4cff19bb7db3ea7f7d6dc80e522d462922bab8d26a77964ea3e7cd0263542b",
+    "observed_at": "2026-12-13T18:02:25.395418+00:00",
+    "league": "法甲",
+    "home_team": "洛里昂",
+    "away_team": "里尔",
+    "kickoff_at": "2026-12-13T14:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401876372",
+    "provider_teams": {
+      "home": "Lorient",
+      "away": "Lille"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401876372"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52246\",\"2026-12-13\"]",
+    "lock_hash": "5763ee3410b980728ad6b52666d2196a9372a2c93895258fd2b6b25587378007",
+    "observed_at": "2026-12-13T18:02:26.281366+00:00",
+    "league": "德甲",
+    "home_team": "美因茨",
+    "away_team": "弗赖堡",
+    "kickoff_at": "2026-12-13T14:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401884706",
+    "provider_teams": {
+      "home": "Mainz",
+      "away": "SC Freiburg"
+    },
+    "actual_score": "1-4",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401884706"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52245\",\"2026-12-13\"]",
+    "lock_hash": "25334d05e2ded2c797ef34b3f1f6d6082995cd7972496d6755e4dafbd0d6246c",
+    "observed_at": "2026-12-13T18:02:25.179345+00:00",
+    "league": "西甲",
+    "home_team": "拉科",
+    "away_team": "毕尔巴鄂",
+    "kickoff_at": "2026-12-13T15:15:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401882774",
+    "provider_teams": {
+      "home": "Deportivo",
+      "away": "Athletic Club"
+    },
+    "actual_score": "1-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401882774"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52271\",\"2026-12-13\"]",
+    "lock_hash": "1242a4d1a1dc9b1b85ff5dfda6d2e952b0f3f1f5e9eceb37d13453ac1569db58",
+    "observed_at": "2026-12-13T18:02:26.934176+00:00",
+    "league": "葡超",
+    "home_team": "卡萨皮亚",
+    "away_team": "葡国民",
+    "kickoff_at": "2026-12-13T15:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885374",
+    "provider_teams": {
+      "home": "Casa Pia",
+      "away": "C.D. Nacional"
+    },
+    "actual_score": "0-1",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885374"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52244\",\"2026-12-13\"]",
+    "lock_hash": "1d06283eb18dace5dc968b0b12914065b4d0b5d4a01ad02c93b137285da7e683",
+    "observed_at": "2026-12-13T18:02:26.317840+00:00",
+    "league": "挪超",
+    "home_team": "利勒斯特",
+    "away_team": "特罗姆瑟",
+    "kickoff_at": "2026-12-13T16:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401843514",
+    "provider_teams": {
+      "home": "Lillestrom",
+      "away": "Tromso"
+    },
+    "actual_score": "0-3",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401843514"
+  }
+]
