@@ -423,6 +423,7 @@ def main():
         for match in raw_data['matches']:
             match['forward_score_review'] = {key: review[key] for key in
                 ('policy', 'scope', 'as_of', 'samples', 'hits', 'settled', 'pending', 'unpaired', 'channels', 'direction_changes', 'matrix_to_draw', 'published_one_one', 'high_goals', 'tail_review', 'historical_price_review', 'secondary_comparison')}
+            match['forward_score_review']['balance_settlement'] = review.get('balance_settlement', {})
         from scripts.espn_context import fill_missing_context
         from scripts.linked_markets import prior_quotes, compare_quotes, verified_observations
         from scripts.league_patterns import league_rows, attach_league_review

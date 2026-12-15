@@ -6,7 +6,7 @@ from .team_names import TEAM_NAME_MAPPING
 
 LEAGUES = {"欧冠":"uefa.champions", "英超":"eng.1", "英冠":"eng.2", "意甲":"ita.1", "西甲":"esp.1", "荷甲":"ned.1",
            "德甲":"ger.1", "法甲":"fra.1", "法乙":"fra.2", "葡超":"por.1", "巴甲":"bra.1", "巴西杯":"bra.copa_do_brazil"}
-ALIASES = {**TEAM_NAME_MAPPING, "海伦芬":"Heerenveen","坎布尔":"SC Cambuur","热那亚":"Genoa",
+ALIASES = {**TEAM_NAME_MAPPING, "赫尔城":"Hull City", "海伦芬":"Heerenveen","坎布尔":"SC Cambuur","热那亚":"Genoa",
            "都灵":"Torino","普雷斯顿":"Preston North End","奥萨苏纳":"Osasuna","埃尔切":"Elche",
            "前进之鹰":"Go Ahead Eagles","特温特":"FC Twente","纽卡斯尔":"Newcastle United",
            "桑德兰":"Sunderland","拉齐奥":"Lazio","特鲁瓦":"Troyes","沙尔克04":"Schalke 04",

@@ -13,6 +13,7 @@ from scripts.research_data import markets
 from scripts.goal_anchors import summarize_anchors
 from scripts.research_data import ResearchStore, valid_url
 from scripts import secondary_score
+from scripts import score_balance
 from scripts.draw_evidence import matrix_to_draw, rewrite_counts, count_rewrite, count_one_one
 
 POLICY = 'joint-refine-v30'
@@ -39,6 +40,9 @@ def summarize(entries, results, cutoff):
     anchor_samples = []
     tail_review, price_review = {}, {}
     secondary_counts = secondary_score.empty_counts()
+    balance_counts = score_balance.empty_results()
+    balance_groups = score_balance.empty_results(score_balance.GROUPS)
+    balance_published = 0
     draw_shifts = rewrite_counts()
     one_one = {}
     locked_decisions = dict.fromkeys(('samples', 'promoted', 'gained', 'lost'), 0)
@@ -118,7 +122,8 @@ def summarize(entries, results, cutoff):
             if audit.get('version') == secondary_score.VERSION:
                 baseline, candidates = audit['baseline'], audit['candidates']
                 locked_decisions['samples'] += 1
-                if primary != baseline:
+                selected = (candidates.get(audit.get('selected_method')) or {}).get('score')
+                if selected and selected == primary and selected != baseline:
                     locked_decisions['promoted'] += 1
                     locked_decisions['gained'] += primary == score
                     locked_decisions['lost'] += baseline == score
@@ -130,6 +135,10 @@ def summarize(entries, results, cutoff):
         bands = quotes['total_goals']
         if entry['entry_sha256'] in eligible:
             anchor_samples.append((bands, score))
+            balance = score_balance.published_audit(pred, row, locked, quotes)
+            if balance:
+                balance_published += 1
+                score_balance.count_result(balance_counts, balance, score, balance_groups)
         if len(bands) == 8:
             n = len(cross['historical_tail']['code_matches'])
             overlap = price_review.setdefault('5/6/7+', {}).setdefault(str(n),
@@ -170,6 +179,8 @@ def summarize(entries, results, cutoff):
             'samples': paired_count, 'hits': hits, 'settled': len(games), 'pending': pending,
             'matrix_to_draw': draw_shifts,
             'anchor_review': summarize_anchors(anchor_samples),
+            'balance_settlement': {'version': score_balance.VERSION, 'counts': balance_counts,
+                                   'by_score': balance_groups, 'published_n': balance_published},
             'published_one_one': one_one,
             'secondary_comparison': {'version': secondary_score.VERSION, 'counts': secondary_counts,
                                      'locked_decisions': locked_decisions},

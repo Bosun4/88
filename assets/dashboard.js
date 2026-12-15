@@ -207,20 +207,72 @@ var Dashboard = (() => {
       '英超': [['热门输球','lost','favorites'],['热门被逼平','held','favorites']],
       '意甲': [['平局','draw'],['0–0','nil_nil'],['1–1','one_one']],
       '西甲': [['≤2 球','small'],['0–0','nil_nil'],['≥4 球','four_plus']],
-      '德甲': [['≥3 球','three_plus'],['≥4 球','four_plus'],['7+ 球','seven_plus']],
+      '德甲': [['≥3 球','three_plus'],['≥4 球','four_plus'],['恰 4 球','four'],['超过 4 球','five_plus'],['7+ 球','seven_plus']],
+      '荷甲': [['恰 4 球','four'],['超过 4 球','five_plus'],['5 或 6 球','five_six'],['7+ 球','seven_plus']],
+      '法乙': [['≤2 球','small'],['0–0','nil_nil'],['1–1','one_one']],
       '法甲': [['平局','draw'],['≤2 球','small'],['≥4 球','four_plus']]
     };
     if (!Object.hasOwn(metrics, profile.league)) return '';
-    const lines = metrics[profile.league].map(([label, field, base = 'n']) => {
+    const peers = profile.peer_leagues?.length === 5 ? '五大联赛' : '其余四联赛';
+    const lines = metrics[profile.league].filter(([,field]) => field in profile.local).map(([label, field, base = 'n']) => {
       const rate = g => g[base] && Number.isInteger(g[field]) ? esc(g[field]) + '/' + esc(g[base]) : '无样本';
       const same = profile.same_combination ? ' · 本联赛同组合 ' + rate(profile.same_combination) : '';
       return '<li><strong>' + label + '</strong> · 本联赛 ' + rate(profile.local) +
-        ' · 其余四联赛 ' + rate(profile.peers) + same + '</li>';
+        ' · ' + peers + ' ' + rate(profile.peers) + same + '</li>';
     }).join('');
     const favorite = profile.league === '英超' ? '热门限胜平负三项齐全、主胜或客胜独占最低价的比赛。' : '';
     return '<details class="evidence-section"><summary>' + esc(profile.league) + ' · 近 90 天联赛对照</summary>' +
       '<ul>' + lines + '</ul><small>' + favorite + '同来源已结算首锁 · 同组合是本联赛的子集。截止 ' +
       esc(dateTime(awareTime(context.as_of))) + '</small></details>';
+  }
+
+  function renderPriceBalance(p) {
+    const prices = p.market_quotes?.total_goals || {};
+    const saved = p.linked_markets?.price_profile;
+    if (p.is_abstain || (!saved && ![0,4,5,6,'7+'].some(b => Number.isFinite(prices[b]) && prices[b] > 1))) return '';
+    // Historical cards show only observed quotes, never an invented candidate or result.
+    const limits = {'0':11,'4':5.25,'5':10,'6':13,'7+':23};
+    const comparison = Object.entries(limits).map(([k,limit]) => {
+      const v = prices[k];
+      return k + ' 球 ' + (Number.isFinite(v) && v > 1 ? esc(v) + (v < limit ? ' ＜ ' : ' ≥ ') + limit : '缺报价');
+    }).join(' · ');
+    if (!saved) {
+      const label = p.linked_markets?.goal_anchors ? '原四档记录与 5 球历史报价' : '按原报价回看';
+      return '<details class="evidence-section"><summary>五档报价 · ' + label + '</summary><p>' +
+        comparison + '</p><small>原记录未运行五档比较，保留当时的比分和排名。</small></details>';
+    }
+    const signals = saved;
+    const review = p.linked_markets?.previous_league_quotes?.price_groups_review || {};
+    const audit = p.score_scenarios?.price_balance;
+    const choice = audit?.candidate;
+    const zones = {below:'低于观察区间',near:'区间内',above:'高于观察区间',off:'未触发'};
+    const rows = ['0','4','5'].map(band => {
+      const zone = signals.zones?.[band];
+      const group = review[band]?.[zone];
+      const stats = group?.n ? '，同联赛同价段恰好 ' + band + ' 球 ' + esc(group.exact) + '/' + esc(group.n) : '，缺同价段赛果';
+      const bounds = signals.windows?.[band];
+      return '<li>' + band + ' 球 ' + esc(prices[band] ?? '缺报价') + ' · ' +
+        (Array.isArray(bounds) ? esc(bounds.join('–')) + ' ' : '') + esc(zones[zone] || '未知') + stats + '</li>';
+    }).join('');
+    const tail = review['7+']?.[signals.tail];
+    const ranges = {lt13:'低于 13', '13to23':'13 至不足 23', ge23:'至少 23'};
+    const history = audit?.history;
+    const flags = signals.flags || {};
+    const conflict = flags['0'] && ['4','5','6','7+'].some(k => flags[k]);
+    const gap = signals.complete === false ? '总进球报价不全，保留原排名。' :
+      conflict ? '低球与高球信号冲突，保留原排名。' : '本场未产生新的比较比分。';
+    const status = !choice ? '' : audit.promoted ? '已升主线' : audit.before?.includes(choice.score) ? '已在原候选中' :
+      audit.after?.includes(choice.score) ? '替换末位 ' + (audit.before?.at(-1) || '') : '仅作赛前对照，未列入前三';
+    const shapes = {balanced:'主客报价接近',favorite:'一方明显占优',moderate:'主客报价有差距'};
+    const detail = !choice ? gap : '原主线 ' + esc(audit.baseline) + ' · ' + esc(shapes[choice.shape] || '强弱待核实') +
+      '<br><strong>' + esc(choice.score) + '</strong> · 比分报价 ' + esc(choice.quoted_odds ?? '未知') + ' · ' + esc(choice.reason) +
+      (history?.samples ? '<br>此前同类比分首锁 ' + esc(history.samples) + ' 场，若改主线可救回 ' + esc(history.gained) +
+        ' 场、丢掉 ' + esc(history.lost) + ' 场。' : ' 暂无同类比分前向结算。');
+    return '<details class="evidence-section"><summary>五档报价与比分取舍 · ' +
+      (choice ? esc(choice.score) + ' ' + esc(status) : '保留原排名') + '</summary>' +
+      '<p>' + detail + '</p><p>' + comparison + '</p><ul>' + rows + '</ul><p>7+ ' + esc(ranges[signals.tail] || '缺报价') +
+      ' · 同价段 ' + (tail?.n ? '5 或 6 球 ' +
+      esc(tail.five_six) + '/' + esc(tail.n) + '，至少 7 球 ' + esc(tail.seven_plus) + '/' + esc(tail.n) : '无同联赛样本') + '</p></details>';
   }
 
   function renderGoalAnchors(p, settled) {
@@ -326,6 +378,7 @@ var Dashboard = (() => {
     const c = s.challenger;
     const origin = {gpt:'GPT 终审',matrix_mode:'矩阵首选',reviewed_challenger:'逆向或高球候选升为主线',referee_text:'终审副选升为主线',reviewed_risk:'风险备选升为主线'};
     const review = s.secondary_review;
+    origin.price_balance = '报价候选经前向核验升为主线';
     const methods = {referee_text:'终审点名的次选',reviewed_risk:'终审与矩阵都保留的风险比分'};
     const comparisons = Object.entries(review?.candidates || {}).map(([key,candidate]) => {
       const counts = review.counts?.[key];
@@ -454,12 +507,13 @@ var Dashboard = (() => {
         <section class="prose-summary"><span class="column-label">副文提及 <small>不等于推荐</small></span><div class="score-chips">${scoreChips(prose) || '<span class="muted">无额外比分</span>'}</div></section>
       </div>
       ${secondary.length ? '<p class="pipeline-note">前三候选中的次选 · ' + secondary.map(c => esc(c.score) + (c.logic ? '（' + esc(c.logic) + '）' : '')).join('、') + '</p>' : ''}
-      ${scorePolicy ? '<p class="pipeline-note"><strong>0-0 核对 · ' + esc(zeroRoles.join('、') || '未入选') + '</strong> · ' + esc(p.anchor_audit?.zero_zero || '缺少赛前说明') + '</p>' : ''}
+      ${scorePolicy ? '<p class="pipeline-note"><strong>0-0 核对 · ' + esc(zeroRoles.join('、') || '未入选') + '</strong> · ' + (p.score_scenarios?.price_balance ? 'GPT 原判说明：' : '') + esc(p.anchor_audit?.zero_zero || '缺少赛前说明') + '</p>' : ''}
       <div class="reason-preview"><span>${p.score_refine_audit || p.score_selector_v2_used ? 'GPT 终审依据' : '核心判断'}</span><p>${esc(statusText(reasonText))}</p></div>
       ${renderScenarios(p)}
       ${renderCandidateMarkets(p)}
       ${renderSettlement(m.settled)}
       ${renderGoalAnchors(p,m.settled)}
+      ${renderPriceBalance(p)}
       ${renderLeagueReview(p)}
       ${renderMarketWatch(p,m.settled)}
       ${renderDNA(p)}

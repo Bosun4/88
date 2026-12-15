@@ -14,6 +14,36 @@ const match = { id: 1, league: '英超', home_team: '主队', away_team: '客队
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const view = (m = match, d = snapshot, at = now) => ui.normalizeMatch(m, d, at, 0);
 
+test('five price bands distinguish original rankings, observed alternatives and promoted scores safely', () => {
+  const m = clone(match), p = m.prediction;
+  assert.doesNotMatch(ui.renderMatch(view(m)),/五档报价/);
+  p.market_quotes = {total_goals:{'0':9,'4':5.25,'5':10,'6':13,'7+':23}};
+  const archive = ui.renderMatch(view(m));
+  assert.match(archive,/五档报价 · 按原报价回看/);
+  assert.match(archive,/5 球 10 ≥ 10/);
+  assert.doesNotMatch(archive,/替换末位/);
+  p.linked_markets = {price_profile:{flags:{'0':true},zones:{'0':'near','4':'off','5':'off'},tail:'ge23',windows:{'0':[8.5,9.5]}},
+    previous_league_quotes:{price_groups_review:{'0':{near:{n:12,exact:2}},'7+':{ge23:{n:20,five_six:4,seven_plus:1}}}}};
+  const audit = {candidate:{score:'0-0',reason:'<svg onload=alert(1)>',quoted_odds:9},baseline:'2-1',
+    before:['2-1','1-1','1-0'],after:['2-1','1-1','0-0'],history:{samples:34,gained:3,lost:4}};
+  p.score_scenarios = {primary:'2-1',price_balance:audit};
+  const html = ui.renderMatch(view(m));
+  assert.match(html,/0-0 替换末位 1-0/);
+  assert.match(html,/同联赛同价段恰好 0 球 2\/12/);
+  assert.match(html,/5 或 6 球 4\/20，至少 7 球 1\/20/);
+  assert.match(html,/可救回 3 场、丢掉 4 场/);
+  assert.doesNotMatch(html,/<svg onload/);
+  audit.candidate.score = '3-2';
+  assert.match(ui.renderMatch(view(m)),/3-2 仅作赛前对照，未列入前三/);
+  audit.promoted = true;
+  assert.match(ui.renderMatch(view(m)),/3-2 已升主线/);
+  audit.candidate = null;
+  p.linked_markets.price_profile.flags['5'] = true;
+  assert.match(ui.renderMatch(view(m)),/低球与高球信号冲突/);
+  p.is_abstain = true;
+  assert.doesNotMatch(ui.renderMatch(view(m)),/五档报价与比分取舍/);
+});
+
 test('league evidence keeps the correct denominators for favorites and goal ranges', () => {
   const m = clone(match);
   const profile = {league:'英超',local:{n:5,favorites:3,lost:0,held:1},peers:{n:7,favorites:0}};
@@ -24,6 +54,9 @@ test('league evidence keeps the correct denominators for favorites and goal rang
   profile.league='德甲'; profile.local.three_plus=4; profile.peers.three_plus=3;
   profile.same_combination={n:2,three_plus:1};
   assert.match(ui.renderMatch(view(m)),/≥3 球<\/strong> · 本联赛 4\/5 · 其余四联赛 3\/7 · 本联赛同组合 1\/2/);
+  profile.league='荷甲'; profile.peer_leagues=['英超','德甲','意甲','西甲','法甲'];
+  profile.local.four=1; profile.local.five_plus=3; profile.peers.five_plus=2;
+  assert.match(ui.renderMatch(view(m)),/超过 4 球<\/strong> · 本联赛 3\/5 · 五大联赛 2\/7/);
 });
 
 test('four anchors keep strict boundaries, replay labels, missing prices and denominators distinct', () => {

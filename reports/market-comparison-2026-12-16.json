@@ -1,0 +1,14 @@
+[
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52235\",\"2026-12-14\"]",
+    "lock_hash": "328cc98c1aa96f285c9ff98d7e1f4dccf1e72e0732d80915e5e96f172fcb0202",
+    "league": "英超",
+    "home_team": "赫尔城",
+    "away_team": "热刺",
+    "kickoff_at": "2026-12-14T20:00:00+00:00",
+    "actual_score": "2-0",
+    "period": "90min",
+    "observed_at": "2026-12-15T21:30:44.725155+00:00",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879205"
+  }
+]

@@ -1,0 +1,911 @@
+{
+  "as_of": "2026-12-15T21:33:00+00:00",
+  "version": "price-balance-v1",
+  "counts": {
+    "eligible": 340,
+    "settled": 312,
+    "baseline_n": 90,
+    "primary_hits": 9,
+    "before_hits": 27,
+    "after_hits": 28,
+    "changed": 11,
+    "gained": 1,
+    "lost": 0,
+    "published_n": 0
+  },
+  "kickoff_start": "2026-09-19T15:15:00+00:00",
+  "kickoff_end": "2026-12-14T20:15:00+00:00",
+  "replayed_by_score": {
+    "0-0": {
+      "samples": 16,
+      "gained": 2,
+      "lost": 1,
+      "direction_gained": 3,
+      "direction_lost": 3,
+      "coverage_gained": 1,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "1-0": {
+      "samples": 0,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "1-1": {
+      "samples": 0,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "2-2": {
+      "samples": 8,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 1,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "3-1": {
+      "samples": 2,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "4-0": {
+      "samples": 0,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "3-2": {
+      "samples": 28,
+      "gained": 2,
+      "lost": 4,
+      "direction_gained": 1,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "4-1": {
+      "samples": 2,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "5-0": {
+      "samples": 0,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "4-2": {
+      "samples": 0,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "3-3": {
+      "samples": 0,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    }
+  },
+  "price_groups": {
+    "0": {
+      "off": {
+        "n": 272,
+        "exact": 11,
+        "small": 102,
+        "four_plus": 100,
+        "five_plus": 56,
+        "five_six": 40,
+        "seven_plus": 16
+      },
+      "below": {
+        "n": 13,
+        "exact": 3,
+        "small": 7,
+        "four_plus": 3,
+        "five_plus": 0,
+        "five_six": 0,
+        "seven_plus": 0
+      },
+      "near": {
+        "n": 14,
+        "exact": 2,
+        "small": 8,
+        "four_plus": 2,
+        "five_plus": 1,
+        "five_six": 1,
+        "seven_plus": 0
+      },
+      "above": {
+        "n": 13,
+        "exact": 2,
+        "small": 8,
+        "four_plus": 3,
+        "five_plus": 2,
+        "five_six": 2,
+        "seven_plus": 0
+      }
+    },
+    "4": {
+      "near": {
+        "n": 97,
+        "exact": 18,
+        "small": 27,
+        "four_plus": 43,
+        "five_plus": 25,
+        "five_six": 16,
+        "seven_plus": 9
+      },
+      "above": {
+        "n": 72,
+        "exact": 13,
+        "small": 29,
+        "four_plus": 26,
+        "five_plus": 13,
+        "five_six": 10,
+        "seven_plus": 3
+      },
+      "off": {
+        "n": 96,
+        "exact": 13,
+        "small": 53,
+        "four_plus": 22,
+        "five_plus": 9,
+        "five_six": 9,
+        "seven_plus": 0
+      },
+      "below": {
+        "n": 47,
+        "exact": 5,
+        "small": 16,
+        "four_plus": 17,
+        "five_plus": 12,
+        "five_six": 8,
+        "seven_plus": 4
+      }
+    },
+    "5": {
+      "below": {
+        "n": 173,
+        "exact": 19,
+        "small": 58,
+        "four_plus": 70,
+        "five_plus": 43,
+        "five_six": 29,
+        "seven_plus": 14
+      },
+      "off": {
+        "n": 83,
+        "exact": 5,
+        "small": 47,
+        "four_plus": 21,
+        "five_plus": 8,
+        "five_six": 8,
+        "seven_plus": 0
+      },
+      "near": {
+        "n": 42,
+        "exact": 5,
+        "small": 14,
+        "four_plus": 13,
+        "five_plus": 7,
+        "five_six": 5,
+        "seven_plus": 2
+      },
+      "above": {
+        "n": 14,
+        "exact": 0,
+        "small": 6,
+        "four_plus": 4,
+        "five_plus": 1,
+        "five_six": 1,
+        "seven_plus": 0
+      }
+    },
+    "6": {
+      "off": {
+        "n": 184,
+        "exact": 5,
+        "small": 91,
+        "four_plus": 48,
+        "five_plus": 21,
+        "five_six": 17,
+        "seven_plus": 4
+      },
+      "on": {
+        "n": 128,
+        "exact": 9,
+        "small": 34,
+        "four_plus": 60,
+        "five_plus": 38,
+        "five_six": 26,
+        "seven_plus": 12
+      }
+    },
+    "7+": {
+      "13to23": {
+        "n": 102,
+        "exact": 4,
+        "small": 41,
+        "four_plus": 34,
+        "five_plus": 19,
+        "five_six": 15,
+        "seven_plus": 4
+      },
+      "ge23": {
+        "n": 131,
+        "exact": 2,
+        "small": 64,
+        "four_plus": 34,
+        "five_plus": 15,
+        "five_six": 13,
+        "seven_plus": 2
+      },
+      "lt13": {
+        "n": 79,
+        "exact": 10,
+        "small": 20,
+        "four_plus": 40,
+        "five_plus": 25,
+        "five_six": 15,
+        "seven_plus": 10
+      }
+    }
+  },
+  "leagues": {
+    "法甲": {
+      "n": 19,
+      "small": 10,
+      "nil_nil": 1,
+      "four": 3,
+      "five_plus": 0,
+      "five_six": 0,
+      "seven_plus": 0
+    },
+    "意甲": {
+      "n": 35,
+      "small": 14,
+      "nil_nil": 1,
+      "four": 5,
+      "five_plus": 3,
+      "five_six": 2,
+      "seven_plus": 1
+    },
+    "英超": {
+      "n": 33,
+      "small": 18,
+      "nil_nil": 2,
+      "four": 2,
+      "five_plus": 4,
+      "five_six": 3,
+      "seven_plus": 1
+    },
+    "德甲": {
+      "n": 22,
+      "small": 7,
+      "nil_nil": 1,
+      "four": 7,
+      "five_plus": 5,
+      "five_six": 4,
+      "seven_plus": 1
+    },
+    "西甲": {
+      "n": 28,
+      "small": 10,
+      "nil_nil": 2,
+      "four": 5,
+      "five_plus": 6,
+      "five_six": 3,
+      "seven_plus": 3
+    },
+    "荷甲": {
+      "n": 12,
+      "small": 3,
+      "nil_nil": 0,
+      "four": 1,
+      "five_plus": 5,
+      "five_six": 3,
+      "seven_plus": 2
+    },
+    "葡超": {
+      "n": 16,
+      "small": 6,
+      "nil_nil": 0,
+      "four": 6,
+      "five_plus": 2,
+      "five_six": 2,
+      "seven_plus": 0
+    },
+    "巴甲": {
+      "n": 14,
+      "small": 5,
+      "nil_nil": 1,
+      "four": 4,
+      "five_plus": 0,
+      "five_six": 0,
+      "seven_plus": 0
+    },
+    "日职": {
+      "n": 5,
+      "small": 2,
+      "nil_nil": 0,
+      "four": 1,
+      "five_plus": 1,
+      "five_six": 1,
+      "seven_plus": 0
+    },
+    "英冠": {
+      "n": 9,
+      "small": 8,
+      "nil_nil": 0,
+      "four": 0,
+      "five_plus": 1,
+      "five_six": 1,
+      "seven_plus": 0
+    },
+    "瑞超": {
+      "n": 5,
+      "small": 2,
+      "nil_nil": 0,
+      "four": 0,
+      "five_plus": 0,
+      "five_six": 0,
+      "seven_plus": 0
+    },
+    "挪超": {
+      "n": 7,
+      "small": 2,
+      "nil_nil": 0,
+      "four": 1,
+      "five_plus": 2,
+      "five_six": 2,
+      "seven_plus": 0
+    },
+    "美职": {
+      "n": 3,
+      "small": 1,
+      "nil_nil": 0,
+      "four": 0,
+      "five_plus": 1,
+      "five_six": 0,
+      "seven_plus": 1
+    },
+    "国际赛": {
+      "n": 6,
+      "small": 3,
+      "nil_nil": 0,
+      "four": 0,
+      "five_plus": 2,
+      "five_six": 2,
+      "seven_plus": 0
+    },
+    "欧国联": {
+      "n": 40,
+      "small": 14,
+      "nil_nil": 6,
+      "four": 5,
+      "five_plus": 11,
+      "five_six": 10,
+      "seven_plus": 1
+    },
+    "德乙": {
+      "n": 2,
+      "small": 2,
+      "nil_nil": 1,
+      "four": 0,
+      "five_plus": 0,
+      "five_six": 0,
+      "seven_plus": 0
+    },
+    "荷乙": {
+      "n": 6,
+      "small": 0,
+      "nil_nil": 0,
+      "four": 2,
+      "five_plus": 2,
+      "five_six": 1,
+      "seven_plus": 1
+    },
+    "沙职": {
+      "n": 1,
+      "small": 0,
+      "nil_nil": 0,
+      "four": 0,
+      "five_plus": 1,
+      "five_six": 1,
+      "seven_plus": 0
+    },
+    "亚冠精英": {
+      "n": 4,
+      "small": 2,
+      "nil_nil": 0,
+      "four": 1,
+      "five_plus": 0,
+      "five_six": 0,
+      "seven_plus": 0
+    },
+    "欧冠": {
+      "n": 24,
+      "small": 9,
+      "nil_nil": 2,
+      "four": 3,
+      "five_plus": 7,
+      "five_six": 5,
+      "seven_plus": 2
+    },
+    "巴西杯": {
+      "n": 2,
+      "small": 1,
+      "nil_nil": 0,
+      "four": 0,
+      "five_plus": 0,
+      "five_six": 0,
+      "seven_plus": 0
+    },
+    "法乙": {
+      "n": 3,
+      "small": 2,
+      "nil_nil": 1,
+      "four": 0,
+      "five_plus": 1,
+      "five_six": 1,
+      "seven_plus": 0
+    },
+    "德国杯": {
+      "n": 2,
+      "small": 0,
+      "nil_nil": 0,
+      "four": 0,
+      "five_plus": 2,
+      "five_six": 0,
+      "seven_plus": 2
+    },
+    "意大利杯": {
+      "n": 1,
+      "small": 1,
+      "nil_nil": 0,
+      "four": 0,
+      "five_plus": 0,
+      "five_six": 0,
+      "seven_plus": 0
+    },
+    "杯赛": {
+      "n": 1,
+      "small": 0,
+      "nil_nil": 0,
+      "four": 0,
+      "five_plus": 0,
+      "five_six": 0,
+      "seven_plus": 0
+    },
+    "欧罗巴": {
+      "n": 8,
+      "small": 2,
+      "nil_nil": 0,
+      "four": 3,
+      "five_plus": 2,
+      "five_six": 2,
+      "seven_plus": 0
+    },
+    "欧协联": {
+      "n": 2,
+      "small": 1,
+      "nil_nil": 0,
+      "four": 0,
+      "five_plus": 0,
+      "five_six": 0,
+      "seven_plus": 0
+    },
+    "澳超": {
+      "n": 2,
+      "small": 0,
+      "nil_nil": 0,
+      "four": 0,
+      "five_plus": 1,
+      "five_six": 0,
+      "seven_plus": 1
+    }
+  },
+  "shape": {
+    "moderate": {
+      "n": 102,
+      "four": 17,
+      "two_two": 8,
+      "split": 9
+    },
+    "balanced": {
+      "n": 70,
+      "four": 8,
+      "two_two": 5,
+      "split": 3
+    },
+    "favorite": {
+      "n": 122,
+      "four": 20,
+      "two_two": 5,
+      "split": 15
+    },
+    "unknown": {
+      "n": 18,
+      "four": 4,
+      "two_two": 2,
+      "split": 2
+    }
+  },
+  "replayed": {
+    "low": {
+      "samples": 16,
+      "gained": 2,
+      "lost": 1,
+      "direction_gained": 3,
+      "direction_lost": 3,
+      "coverage_gained": 1,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "four": {
+      "samples": 10,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 1,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "five_six": {
+      "samples": 30,
+      "gained": 2,
+      "lost": 4,
+      "direction_gained": 1,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    }
+  },
+  "trial_only": {
+    "low": {
+      "samples": 16,
+      "gained": 2,
+      "lost": 1,
+      "direction_gained": 3,
+      "direction_lost": 3,
+      "coverage_gained": 1,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "four": {
+      "samples": 10,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 1,
+      "coverage_gained": 0,
+      "coverage_lost": 2,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "five_six": {
+      "samples": 30,
+      "gained": 2,
+      "lost": 4,
+      "direction_gained": 1,
+      "direction_lost": 0,
+      "coverage_gained": 1,
+      "coverage_lost": 1,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    }
+  },
+  "published": {
+    "low": {
+      "samples": 0,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "four": {
+      "samples": 0,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    },
+    "five_six": {
+      "samples": 0,
+      "gained": 0,
+      "lost": 0,
+      "direction_gained": 0,
+      "direction_lost": 0,
+      "coverage_gained": 0,
+      "coverage_lost": 0,
+      "promoted": 0,
+      "promotion_gained": 0,
+      "promotion_lost": 0
+    }
+  },
+  "changed_cases": [
+    {
+      "fixture": "[\"fixture\",\"wencai\",\"52093\",\"2026-12-06\"]",
+      "lock": "0602053d91f022a969e32776b1c9ef6d4f92e33366320ec4613e2b48a3d95ef3",
+      "league": "意甲",
+      "home": "热那亚",
+      "away": "都灵",
+      "before": [
+        "1-1",
+        "1-0",
+        "2-1"
+      ],
+      "after": [
+        "1-1",
+        "1-0",
+        "0-0"
+      ],
+      "actual": "2-2"
+    },
+    {
+      "fixture": "[\"fixture\",\"wencai\",\"52091\",\"2026-12-06\"]",
+      "lock": "f42b98149148b9debbc14423ac0bb82753ebdc4ddd0f7fd72fc667aae6844168",
+      "league": "西甲",
+      "home": "奥萨苏纳",
+      "away": "埃尔切",
+      "before": [
+        "1-1",
+        "2-1",
+        "1-0"
+      ],
+      "after": [
+        "1-1",
+        "2-1",
+        "0-0"
+      ],
+      "actual": "2-0"
+    },
+    {
+      "fixture": "[\"fixture\",\"wencai\",\"52089\",\"2026-12-06\"]",
+      "lock": "f8093b0adc286d6040b10ba4433c0f3ef229233805c3273b666b6634b6e4e05e",
+      "league": "英超",
+      "home": "埃弗顿",
+      "away": "富勒姆",
+      "before": [
+        "1-1",
+        "2-1",
+        "1-0"
+      ],
+      "after": [
+        "1-1",
+        "2-1",
+        "0-0"
+      ],
+      "actual": "2-2"
+    },
+    {
+      "fixture": "[\"fixture\",\"wencai\",\"52123\",\"2026-12-06\"]",
+      "lock": "1196dcf291238466c2bf879556b34a80c75022c37a54164578273652322e0cc5",
+      "league": "葡超",
+      "home": "阿马多拉",
+      "away": "吉维森特",
+      "before": [
+        "1-1",
+        "1-2",
+        "0-1"
+      ],
+      "after": [
+        "1-1",
+        "1-2",
+        "0-0"
+      ],
+      "actual": "1-0"
+    },
+    {
+      "fixture": "[\"fixture\",\"wencai\",\"52082\",\"2026-12-06\"]",
+      "lock": "fc2a56d29f50c2cdd493c5bbee3b0081a0ecc01cd1a498b91e7f182a32b8c350",
+      "league": "巴西杯",
+      "home": "格雷米奥",
+      "away": "帕梅拉斯",
+      "before": [
+        "0-2",
+        "0-1",
+        "1-1"
+      ],
+      "after": [
+        "0-2",
+        "0-1",
+        "0-0"
+      ],
+      "actual": "1-2"
+    },
+    {
+      "fixture": "[\"fixture\",\"wencai\",\"52119\",\"2026-12-07\"]",
+      "lock": "00dc7047b44a41f58a0615187e35f7394d6301d54041a1a6da2eee60fe16494a",
+      "league": "葡超",
+      "home": "阿尔维卡",
+      "away": "摩雷伦斯",
+      "before": [
+        "1-0",
+        "1-1",
+        "2-1"
+      ],
+      "after": [
+        "1-0",
+        "1-1",
+        "0-0"
+      ],
+      "actual": "4-2"
+    },
+    {
+      "fixture": "[\"fixture\",\"wencai\",\"52163\",\"2026-12-09\"]",
+      "lock": "53be86ea93977b77b0a474f266aa2a314e994e1141ca14187d7839622830a707",
+      "league": "英冠",
+      "home": "林肯城",
+      "away": "斯托克城",
+      "before": [
+        "1-1",
+        "1-2",
+        "0-1"
+      ],
+      "after": [
+        "1-1",
+        "1-2",
+        "0-0"
+      ],
+      "actual": "2-0"
+    },
+    {
+      "fixture": "[\"fixture\",\"wencai\",\"52220\",\"2026-12-11\"]",
+      "lock": "ad86b48f9264ec2ee7b9e336882a31a7514473e07cec4d9cddf448bdd94d4332",
+      "league": "英冠",
+      "home": "博尔顿",
+      "away": "雷克斯",
+      "before": [
+        "1-1",
+        "0-1",
+        "1-2"
+      ],
+      "after": [
+        "1-1",
+        "0-1",
+        "0-0"
+      ],
+      "actual": "1-0"
+    },
+    {
+      "fixture": "[\"fixture\",\"wencai\",\"52268\",\"2026-12-12\"]",
+      "lock": "86d440d24effa46c4df157e2d0abfdcdbc8c499583e05fb5be1d12e0b96a8672",
+      "league": "日职",
+      "home": "大阪钢巴",
+      "away": "东京绿茵",
+      "before": [
+        "1-0",
+        "1-1",
+        "2-1"
+      ],
+      "after": [
+        "1-0",
+        "1-1",
+        "0-0"
+      ],
+      "actual": "1-0"
+    },
+    {
+      "fixture": "[\"fixture\",\"wencai\",\"52271\",\"2026-12-13\"]",
+      "lock": "1242a4d1a1dc9b1b85ff5dfda6d2e952b0f3f1f5e9eceb37d13453ac1569db58",
+      "league": "葡超",
+      "home": "卡萨皮亚",
+      "away": "葡国民",
+      "before": [
+        "1-0",
+        "1-1",
+        "2-1"
+      ],
+      "after": [
+        "1-0",
+        "1-1",
+        "0-0"
+      ],
+      "actual": "0-1"
+    },
+    {
+      "fixture": "[\"fixture\",\"wencai\",\"52236\",\"2026-12-14\"]",
+      "lock": "2c07e91f201b5535c65e201fa4c8b0fb3d45afaa4d55e07a58c81bbe65404eb2",
+      "league": "法乙",
+      "home": "索肖",
+      "away": "蒙彼利埃",
+      "before": [
+        "0-1",
+        "1-1",
+        "1-2"
+      ],
+      "after": [
+        "0-1",
+        "1-1",
+        "0-0"
+      ],
+      "actual": "0-0"
+    }
+  ]
+}
