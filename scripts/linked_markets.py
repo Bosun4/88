@@ -3,12 +3,14 @@ from statistics import median
 from datetime import timedelta
 
 try:
+    from .score_balance import profile, price_groups
     from .goal_anchors import classify, summarize_anchors
     from .draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence
     from .fixture_identity import kickoff_time, parse_time, fixture_key
     from .metrics_ledger import normalize_score
     from .research_data import SCORES, markets, handicap_value, valid_url
 except ImportError:
+    from score_balance import profile, price_groups
     from goal_anchors import classify, summarize_anchors
     from draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence
     from fixture_identity import kickoff_time, parse_time, fixture_key
@@ -139,6 +141,7 @@ def compare_quotes(match, history, cutoff, observations=None):
             "from": dates[0] if dates else None, "to": dates[-1] if dates else None, "bands": fields}
     if observations is not None:
         context['anchor_review'] = summarize_anchors(settled)
+        context['price_groups_review'] = price_groups(settled)
     return context
 
 
@@ -203,6 +206,7 @@ def linked_markets(quotes, line, comparison, cutoff):
              "seven_plus_paths": [score_path(s, quotes, line) for s in ("5-2","4-3","3-4","2-5","4-4")],
              "seven_to_six_price_ratio": round(total["7+"] / total["6"], 3) if "7+" in total and "6" in total else None}
     cross['goal_anchors'] = classify(total)
+    cross['price_profile'] = profile(total)
     cross["historical_tail"] = historical_tail(total)
     cross["price_groups"] = {b:price_group(b, total[b]) for b in ("7+", "0") if b in total}
     cross["watch_bands"] = []

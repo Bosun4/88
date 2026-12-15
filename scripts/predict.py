@@ -6646,6 +6646,8 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
                         [c for c in candidates if c.get("score") != score])[:3]
         from scripts.secondary_score import register_comparison
         register_comparison(pred, quotes, match_obj.get('forward_score_review') or {})
+        from scripts.score_balance import apply_balance
+        apply_balance(pred, quotes, match_obj)
         if pred["predicted_score"] != score:
             pred["goal_band"] = _score_goal_band(pred["predicted_score"])
         pred["candidate_market_paths"] = candidate_market_paths(pred, quotes, pred["linked_markets"]["home_handicap"])

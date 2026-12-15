@@ -8,7 +8,7 @@ from .draw_evidence import count_one_one, count_rewrite, count_zero, matrix_to_d
 from .fixture_identity import kickoff_time, parse_time
 from .linked_markets import verified_observations, prior_quotes
 from .goal_anchors import summarize_anchors
-from .league_patterns import LEAGUES, compare_league, league_rows
+from .league_patterns import TRACKED, compare_league, league_rows
 
 
 def review(entries, games, cutoff, since=None, before=None, league=None):
@@ -18,7 +18,7 @@ def review(entries, games, cutoff, since=None, before=None, league=None):
     prices = {digest: totals for _, _, _, _, totals, digest in history}
     rows = league_rows(entries, history, observations, cutoff, since, before)
     comparisons = [compare_league(rows, source, name) for source in sorted({row[1] for row in rows})
-                   for name in LEAGUES if not league or name == league]
+                   for name in TRACKED if not league or name == league]
     samples, published = [], 0
     zero, shifts, one_one, seen = zero_counts(), rewrite_counts(), {}, set()
     for digest, e in locks.items():

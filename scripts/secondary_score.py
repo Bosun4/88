@@ -137,20 +137,24 @@ def register_comparison(pred, quotes, feedback):
     case['secondary_review'] = audit
     if not method:
         return
-    selected = candidates[method]
+    promote_score(pred, case, audit, candidates[method], method)
+
+
+def promote_score(pred, case, audit, selected, method):
+    baseline = audit['baseline']
     score = selected['score']
     h, a = map(int, score.split('-'))
     direction = outcome(score)
     label = {'home': '主胜', 'away': '客胜', 'draw': '平局'}[direction]
     original = case.get('gpt') or baseline
     previous_audit = pred.get('score_refine_audit') or {}
-    pred['score_refine_audit'] = {'policy': VERSION, 'ai_score': original, 'final_score': score,
+    pred['score_refine_audit'] = {'policy': audit['version'], 'ai_score': original, 'final_score': score,
                                   'changed': original != score, 'direction_shift': outcome(original) != direction,
                                   'reason': method, 'before_secondary': previous_audit}
     pred.update(predicted_score=score, predicted_label=score, final_direction=direction,
                 result=label, display_direction=label, expected_total_goals=h+a,
                 btts='yes' if h and a else 'no', both_score='是' if h and a else '否',
-                decision_source='gpt_panel:secondary_score')
+                decision_source='gpt_panel:price_balance' if method == 'price_balance' else 'gpt_panel:secondary_score')
     case.update(primary=score, selection=method)
     if (case.get('challenger') or {}).get('score') == score:
         audit['original_challenger'] = case['challenger']
@@ -163,4 +167,10 @@ def register_comparison(pred, quotes, feedback):
     tier = tier if tier in ('C','D') else 'C'
     rec.update(tier=tier, is_recommended=False, bet_action='no_bet')
     pred.update(recommendation_tier=tier, recommend_gate_pass=False)
-    pred.setdefault('recommend_gate_reasons', []).append('secondary_score_changed')
+    pred.setdefault('recommend_gate_reasons', []).append(
+        'price_balance_changed' if method == 'price_balance' else 'secondary_score_changed')
+    risks = pred.get('risk_score_candidates') or []
+    remaining = [item for item in risks if normalize_score(item.get('score') if isinstance(item, dict) else item) != score]
+    if len(remaining) != len(risks):
+        audit['original_risk_scores'] = risks
+        pred['risk_score_candidates'] = remaining
