@@ -1,4 +1,6 @@
-# 竞彩足球赛前分析 · v30
+# 竞彩足球赛前分析 · v30.2
+
+默认模型及仓库 Actions 变量 `GPT_MODEL` 为 `gpt-6.3-astra`，接口地址和密钥继续由 Secrets 提供。页面按原始请求记录展示型号，切换变量不改写已发布预测。[七场主线检查和 90 场首锁复核](reports/mainline-audit-2026-12-16.md) · [交互复盘](https://bosun4.github.io/88/assets/mainline-2026-12-16.html)
 
 GitHub Pages 展示当轮分析。手动运行 Football AI Predict 后，程序采集赛前证据、调用 GPT、定稿比分并追加锁档，成功后发布页面。[线上页面](https://bosun4.github.io/88/)
 

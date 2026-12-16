@@ -15,7 +15,7 @@ TIMEZONE = "Asia/Shanghai"
 
 # Each provider has one model and one unnumbered URL/key pair.
 DEFAULT_MODELS = {
-    "gpt": "gpt-6-astra",
+    "gpt": "gpt-6.3-astra",
 }
 
 

@@ -73,6 +73,20 @@ def challenger(model, reference, pred):
             'invalidation': '复核新报价后，若该比分跌出同类候选权重首位的八成范围，撤回这一情景。'}
 
 
+def supported_draw(samples, quoted_scores):
+    """Only allow a matrix switch to 1-1 when both scoring paths have evidence."""
+    if '1-1' not in quoted_scores:
+        return False
+    for side in ('home', 'away'):
+        row = samples.get(side) or {}
+        n = row.get('n')
+        if type(n) is not int or n < 2:
+            return False
+        if not all(type(row.get(k)) is int and 0 < row[k] <= n for k in ('scored', 'conceded')):
+            return False
+    return True
+
+
 def apply_joint_refine(pred, match):
     if not isinstance(pred, dict) or pred.get("is_abstain"):
         return pred
@@ -82,7 +96,7 @@ def apply_joint_refine(pred, match):
         return pred
 
     scenarios = {"policy": VERSION, "gpt": ai, "primary": ai, "challenger": None,
-                 "status": "insufficient_quotes", "cutoff": pred.get("analysis_cutoff")}
+                 "status": "insufficient_quotes", "selection": "gpt", "cutoff": pred.get("analysis_cutoff")}
     pred["score_scenarios"] = scenarios
     s = solve_matrix(match)
     warnings = pred.setdefault("validation_warnings", [])
@@ -133,6 +147,16 @@ def apply_joint_refine(pred, match):
             scenarios["one_one_check"] = {"before_matrix": ai, "at_matrix": new, "scoring_paths": checks}
             if any(v != "observed_in_both_samples" for v in checks.values()):
                 warnings.append("one_one_team_scoring_evidence_incomplete")
+            # An unsupported matrix draw used to overwrite a directional verdict.
+            if ai != new and not supported_draw(samples, s['quoted_scores']):
+                scenarios['matrix_veto'] = {'score': new, 'reason': 'draw_evidence_insufficient'}
+                scenarios.pop('promoted_candidate', None)
+                new = ai
+                _cap(pred, CONFLICT_MAX_TIER, 'unverified_matrix_draw', 'unverified_matrix_draw')
+        if new == ai:
+            scenarios['selection'] = 'gpt'
+            scenarios.pop('promoted_candidate', None)
+            scenarios['matrix_agrees'] = s['top_scores'][0]['score'] == ai
         nd = _dir(new)
         pred["predicted_score"] = new
         pred["predicted_label"] = new
@@ -148,8 +172,17 @@ def apply_joint_refine(pred, match):
         pred["score_refine_audit"]={"policy":VERSION,"ai_score":ai,"final_score":new,
             "changed":new != ai,"market_prob":round(s["P"][h, a], 4),
             "direction_shift":shifted,"candidates":s["top_scores"][:6]}
-        warnings.append(f"joint_score_sniped:{ai}->{new}|prob={s['P'][h,a]:.3f}"
-                        f"{'|dir_shift' if shifted else ''}")
+        if new != ai:
+            risks = pred.get('risk_score_candidates') or []
+            remaining = [item for item in risks if (item.get('score') if isinstance(item, dict) else item) != new]
+            if len(remaining) < len(risks):
+                scenarios['original_risk_scores'] = risks
+                pred['risk_score_candidates'] = remaining
+            warnings.append(f"joint_score_sniped:{ai}->{new}|prob={s['P'][h,a]:.3f}"
+                            f"{'|dir_shift' if shifted else ''}")
+        else:
+            pred['score_refine_audit']['reason'] = ('draw_evidence_insufficient' if 'matrix_veto' in scenarios
+                                                    else 'matrix_agrees' if scenarios.get('matrix_agrees') else 'kept_gpt')
         if shifted:
             cn={"home":"主胜","draw":"平局","away":"客胜"}
             pred["ai_original_direction"]=direction

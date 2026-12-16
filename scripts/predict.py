@@ -1695,6 +1695,9 @@ async def async_call_ai_json(session: Optional[Any], ai_name: str, system_text: 
                 return ai_name, {}, status
             if bounded and isinstance(data.get("raw"), str) and "data:" in data["raw"][:2000]:
                 data = _single_pass_sse_payload(data["raw"])
+            returned_model = data.get('model') if isinstance(data, dict) else None
+            if isinstance(returned_model, str) and re.fullmatch(r'gpt-[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}', returned_model):
+                status['response_model'] = returned_model
             raw_text = _extract_response_text(data)
             if AI_SAVE_RAW_RESPONSE:
                 _save_debug_dump(ai_name, phase, data, raw_text)
@@ -1749,10 +1752,13 @@ def _save_debug_dump(ai_name: str, phase: str, data: Any, raw_text: str = "") ->
 def _single_pass_sse_payload(raw: str) -> Dict[str, Any]:
     """Only final assistant content is prediction JSON; never merge reasoning."""
     parts, finish = [], None
+    returned_models = set()
     for line in raw.splitlines():
         if not line.startswith("data:") or line[5:].strip() == "[DONE]":
             continue
         event = json.loads(line[5:].strip())
+        if isinstance(event.get('model'), str) and event['model']:
+            returned_models.add(event['model'])
         for choice in event.get("choices", []):
             content = (choice.get("delta") or choice.get("message") or {}).get("content")
             if isinstance(content, str):
@@ -1761,7 +1767,10 @@ def _single_pass_sse_payload(raw: str) -> Dict[str, Any]:
                 finish = choice["finish_reason"]
     if finish != "stop":
         raise ValueError("stream_incomplete_or_truncated")
-    return {"choices": [{"message": {"content": "".join(parts)}, "finish_reason": finish}]}
+    if len(returned_models) > 1:
+        raise ValueError('inconsistent_stream_model')
+    return {'choices': [{'message': {'content': ''.join(parts)}, 'finish_reason': finish}],
+            'model': next(iter(returned_models), None)}
 
 
 def _extract_sse_response_text(raw: str) -> str:
@@ -5040,7 +5049,7 @@ _score_total = _BASE_SCORE_TOTAL
 _score_btts = _BASE_SCORE_BTTS
 _score_goal_band = _BASE_SCORE_GOAL_BAND
 
-ENGINE_VERSION = "MAX-v30.1-GPT-RESEARCH"
+ENGINE_VERSION = "MAX-v30.2-GPT-RESEARCH"
 ENGINE_ARCHITECTURE = (
     "逐场 GPT 盘口与历史 / GPT 近况与风险独立初审 → GPT 终审；最多三次调用，禁止重试；"
     "保留HHAD让球语义、CRS比分簇、总进球及变化证据和相邻比分审计；"

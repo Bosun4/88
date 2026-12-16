@@ -132,3 +132,27 @@ footer{color:#90a3bc}
   .detail-content{padding:12px}.model-grid{grid-template-columns:1fr;gap:10px}.model-card{margin-bottom:0}.reading-columns{gap:0}
   .quick-filters button{padding:7px 6px}.metrics .metric span{white-space:normal}.snapshot-banner{font-size:11px}
 }
+
+/* Decision summary: keep the price file and technical details secondary. */
+.model-stamp,.decision-brief,.review-fold{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.model-stamp{color:#afbed2;margin:12px 0 0}.model-stamp b{color:var(--green);font-family:ui-monospace,Consolas,monospace}
+.decision-brief{margin:0 24px 18px;border:1px solid #2a4058;border-radius:12px;background:#0d1827;overflow:hidden}
+.decision-origin,.decision-scores,.decision-venue,.decision-prices{display:grid;gap:10px;padding:12px 16px}
+.decision-origin{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;color:#c5d9ed;background:#14273a}
+.decision-origin span:first-child{color:#7ce4c1;font-weight:600}
+.decision-scores{grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.decision-brief small{display:block;color:#adbed5;font-size:12px;font-weight:400;line-height:1.6}
+.decision-scores strong{font:600 19px/1.65 ui-monospace,Consolas,monospace;color:#e6edf7}
+.decision-prices{grid-template-columns:repeat(5,minmax(0,1fr));padding-top:0;padding-bottom:0;font-variant-numeric:tabular-nums}
+.decision-prices span{text-align:center;border-radius:7px;background:#172538;color:#d3deeb;padding:6px 0;font-weight:600}
+.decision-prices .price-on{background:#362e22;color:#ffd38d;box-shadow:inset 0 0 0 1px #615034}
+.decision-prices .price-on small{color:#ffce84}.decision-venue{grid-template-columns:repeat(2,minmax(0,1fr));color:#dce6f1}
+.decision-venue div+div{border-left:1px solid #293b53;padding-left:14px}.decision-brief>p{margin:0 16px 12px;color:#ffce8c}
+.audit-link{display:inline-block;margin-top:12px;color:#7ce4c1;font-size:14px;text-underline-offset:4px}
+.decision-brief .comparison-note{color:#b5cce6;margin-top:10px;margin-bottom:0}
+.analysis-fold>summary,.review-fold>summary{cursor:pointer;font-size:13px;color:#b0d5ff;padding:13px 0;font-weight:550}
+.analysis-fold>summary{padding:15px 24px;background:#122034;border-top:1px solid var(--line)}
+.review-fold{margin-top:12px;border-top:1px solid var(--line)}.review-fold p{line-height:1.8;margin-bottom:6px}
+.analysis-fold>.evidence-section,.match-card>.pipeline-note{margin:12px 24px;overflow-wrap:anywhere}.analysis-fold>.evidence-section{padding:14px;border-radius:9px}
+.analysis-fold summary:focus-visible,.review-fold summary:focus-visible{outline:2px solid var(--green);outline-offset:-3px}
+@media(max-width:620px){.decision-brief,.match-card>.pipeline-note,.analysis-fold>.evidence-section{margin:10px 12px}.decision-brief,.decision-brief small{font-size:11px}.decision-origin,.decision-scores,.decision-venue,.decision-prices{gap:5px;padding:9px}.decision-prices{padding-block:0}.decision-prices span{font-size:13px}.decision-origin{align-items:flex-start;flex-direction:column}.decision-venue div+div{padding-left:8px}.decision-scores strong{font-size:16px}.decision-brief>p{margin:0 9px 10px}.analysis-fold>summary{padding:14px 12px}.match-badges{flex-wrap:wrap}.match-card{min-width:0}.match-meta{flex-wrap:wrap}.model-stamp{font-size:12px}}

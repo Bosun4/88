@@ -3,14 +3,14 @@ from statistics import median
 from datetime import timedelta
 
 try:
-    from .score_balance import profile, price_groups
+    from .score_balance import profile, price_groups, handicap_comparison
     from .goal_anchors import classify, summarize_anchors
     from .draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence
     from .fixture_identity import kickoff_time, parse_time, fixture_key
     from .metrics_ledger import normalize_score
     from .research_data import SCORES, markets, handicap_value, valid_url
 except ImportError:
-    from score_balance import profile, price_groups
+    from score_balance import profile, price_groups, handicap_comparison
     from goal_anchors import classify, summarize_anchors
     from draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence
     from fixture_identity import kickoff_time, parse_time, fixture_key
@@ -170,6 +170,9 @@ def candidate_market_paths(pred, quotes, line):
     groups = [("主线", [pred.get("predicted_score")]), ("GPT 原判", [pred.get("gpt_score")]),
               ("正式备选", [(pred.get("score_scenarios") or {}).get("challenger")]),
               ("前三候选", pred.get("top3") or []), ("风险比分", pred.get("risk_score_candidates") or [])]
+    case = pred.get('score_scenarios') or {}
+    groups.append(('让球对照', (case.get('handicap_comparison') or {}).get('paths') or []))
+    groups.append(('报价对照', [(case.get('price_balance') or {}).get('candidate')]))
     roles = {}
     for label, candidates in groups:
         for item in candidates:
@@ -191,11 +194,14 @@ def score_comparison(quotes, line, form, cutoff=None):
             venues[side] = {k:sample.get(k) for k in ("sample_count", "goals_for", "goals_against")}
     limits = {"0":10, "1":5, "2":3.5}
     prices = quotes["total_goals"]
+    samples = one_one_evidence(form, cutoff)
+    comparison = handicap_comparison(quotes, line, None, samples)
     return {"exact_scores_quoted":len(exact), "shortest_quoted_scores":shortest,
+            **({'handicap_comparison': comparison} if comparison else {}),
             "low_goal_price_checks":{k:prices[k] <= limit if k in prices else None for k,limit in limits.items()},
             "venue_form_last_30_days":venues,
             "zero_below_11":low_zero(prices.get("0")),
-            "one_one_evidence":one_one_evidence(form, cutoff),
+            "one_one_evidence":samples,
             "zero_zero_path":score_path("0-0", quotes, line)}
 
 
