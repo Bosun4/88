@@ -6,12 +6,12 @@ try:
     from .fixture_identity import kickoff_time, parse_time
     from .goal_anchors import LIMITS
     from .metrics_ledger import normalize_score
-    from .research_data import odds, valid_url
+    from .research_data import odds, valid_url, handicap_value
 except ImportError:
     from fixture_identity import kickoff_time, parse_time
     from goal_anchors import LIMITS
     from metrics_ledger import normalize_score
-    from research_data import odds, valid_url
+    from research_data import odds, valid_url, handicap_value
 
 
 VERSION = 'price-balance-v1'
@@ -220,6 +220,37 @@ def price_groups(samples):
     return groups
 
 
+def handicap_comparison(quotes, line, primary, samples):
+    # A missing three-way market is not a reason to discard a complete handicap.
+    # These scenarios never borrow the full-market promotion history.
+    line = handicap_value(line)
+    handicap = quotes.get('handicap') or {}
+    totals = quotes.get('total_goals') or {}
+    signals = profile(totals)
+    flags = signals['flags']
+    if (all(odds((quotes.get('result') or {}).get(k)) for k in ('home', 'draw', 'away'))
+            or line is None or abs(line) < 2 or not signals['complete'] or flags['0']
+            or not (flags['4'] and flags['5'] and flags['6'] and signals['tail'] == 'lt13')
+            or not all(odds(handicap.get(k)) for k in ('home_cover', 'draw', 'away_cover'))):
+        return None
+    underdog = (samples or {}).get('away' if line < 0 else 'home') or {}
+    paths = []
+    for strong, weak in ((5, 0), (4, 1), (5, 1), (4, 2)):
+        home, away = (strong, weak) if line < 0 else (weak, strong)
+        score = f'{home}-{away}'
+        exact = odds((quotes.get('correct_score') or {}).get(score))
+        if not exact or score == primary:
+            continue
+        result = 'draw' if home+line == away else 'home_cover' if home+line > away else 'away_cover'
+        paths.append({'score': score, 'quoted_odds': exact, 'total_odds': odds(totals[str(home+away)]),
+                      'handicap': result, 'handicap_odds': odds(handicap[result]), 'shutout': weak == 0})
+    if not paths:
+        return None
+    return {'line': line, 'paths': paths, 'underdog_n': underdog.get('n', 0),
+            'underdog_scored': underdog.get('scored') if underdog.get('n') else None,
+            'reason': '普通胜平负缺报，按深让和总进球核对零封与受让方破门，保留原排名。'}
+
+
 def make_audit(pred, quotes, match):
     case = pred.get('score_scenarios') or {}
     cutoff = parse_time(pred.get('analysis_cutoff'))
@@ -294,6 +325,11 @@ def apply_balance(pred, quotes, match):
     case['price_balance'] = audit
     candidate = audit['candidate']
     if not candidate:
+        evidence = (pred.get('score_comparison') or {}).get('one_one_evidence')
+        comparison = handicap_comparison(quotes, (pred.get('linked_markets') or {}).get('home_handicap'),
+                                          audit['baseline'], evidence)
+        if comparison:
+            case['handicap_comparison'] = comparison
         return
     feedback = match.get('forward_score_review') or {}
     report = feedback.get('balance_settlement') or {}
@@ -302,7 +338,9 @@ def apply_balance(pred, quotes, match):
             and report.get('version') == VERSION and as_of and as_of <= parse_time(pred['analysis_cutoff'])):
         audit['history'] = (report.get('by_score') or {}).get(candidate['group']) or {}
         audit['history_as_of'] = feedback['as_of']
-    if can_promote(audit.get('history') or {}) and not (case.get('secondary_review') or {}).get('selected_method'):
+    if (candidate['score'] != (case.get('matrix_veto') or {}).get('score')
+            and can_promote(audit.get('history') or {})
+            and not (case.get('secondary_review') or {}).get('selected_method')):
         from scripts.secondary_score import promote_score
         promote_score(pred, case, audit, candidate, 'price_balance')
         audit['promoted'] = True

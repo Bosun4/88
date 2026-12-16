@@ -416,3 +416,47 @@ test('settled historical tiers use original quotes and retain fixtures absent fr
   assert.match(ui.renderMatch({...view(m),settled:game}),/15≤价&lt;23.*7\+ 球 @17/);
   assert.match(ui.renderRun({runtime:{scenario_review:{games:[game]}}},[]),/马竞 · 贝蒂斯.*5-6/);
 });
+
+test('matrix mode identifies the top cell, not the separate challenger, and keeps historical attribution', () => {
+  const m=clone(match), p=m.prediction;
+  p.score_scenarios={selection:'matrix_mode',gpt:'2-1',primary:'2-1',challenger:{score:'0-1',kind:'逆向结果'},
+    secondary_review:{candidates:{referee_text:{score:'1-0'}}}};
+  p.joint_matrix_audit={matrix_top_scores:[{score:'2-1',prob:.2}],incoherence:.11};
+  p.next_schedule={home:{opponent:'<img src=x onerror=alert(1)>',hours_after_kickoff:74}};
+  p.score_comparison={one_one_evidence:{home:{n:3,scored:0,conceded:1},away:{n:0}}};
+  p.market_quotes={total_goals:{'0':11,'4':5.24,'5':10,'6':13,'7+':23}};
+  const html=ui.renderMatch(view(m));
+  assert.match(html,/GPT 终审与矩阵同分/);
+  assert.match(html,/矩阵首位<\/small><strong>2-1/);
+  assert.match(html,/终审点名次选<\/small><strong>1-0/);
+  assert.match(html,/正式备选 0-1/);
+  assert.match(html,/3 场 · 有进球 0 场/);
+  assert.match(html,/无可核实样本/);
+  assert.match(html,/&lt;img src=x/);
+  assert.doesNotMatch(html,/<img src=x|矩阵调整|矩阵接管/);
+  assert.equal((html.match(/class="price-on"/g)||[]).length,1);
+  p.predicted_score='未定义';
+  assert.doesNotMatch(ui.renderMatch(view(m)),/decision-brief|NaN 球/);
+});
+
+test('model labels come from the saved run, with explicit cache and response status', () => {
+  const batch={ok:true,model:'gpt-6-astra',ai_name:'gpt'};
+  const d={runtime:{ai_run:{roles:['final'],provider:'gpt',batches:[batch]}}};
+  const html=()=>ui.renderRun(d,[view()]);
+  assert.match(html(),/gpt-6-astra.*接口未记录回传型号/);
+  assert.doesNotMatch(html(),/6\.3-astra/);
+  Object.assign(batch,{model:'gpt-6.3-astra',response_model:'gpt-6-astra',cache_hit:true});
+  assert.match(html(),/缓存记录模型.*接口回传 gpt-6-astra.*请求与回传型号不同/);
+  batch.response_model='<svg onload=bad()>';
+  assert.doesNotMatch(html(),/<svg onload/);
+});
+
+test('a rejected matrix switch cannot be presented as the primary score or additional risk hit', () => {
+  const m=clone(match),p=m.prediction;
+  p.score_scenarios={selection:'gpt',gpt:'2-1',primary:'2-1',matrix_veto:{score:'1-1'}};
+  p.risk_score_candidates=[{score:'2：1',reason:'same'}];
+  p.reason='';
+  const item=view(m);
+  assert.match(ui.renderMatch(item), /保留 GPT 原判 · 矩阵改平依据不足/);
+  assert.equal(ui.filterMatches([item],{status:'risk'}).length,0);
+});

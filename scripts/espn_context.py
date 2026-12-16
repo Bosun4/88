@@ -4,24 +4,25 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-from .espn_results import ALIASES, LEAGUES, fetch_events
+from .espn_results import LEAGUES, fetch_events, verified_teams
 from .fixture_identity import kickoff_time, parse_time
 from .research_data import recent_form
 
 
 def fixture_teams(match, events):
+    kickoff = kickoff_time(match)
+    if not kickoff:
+        return {}
     hits = []
     for event in events:
         for game in event.get("competitions", []):
-            if (parse_time(game.get("date")) != kickoff_time(match)
-                    or game.get("status", {}).get("type", {}).get("name") != "STATUS_SCHEDULED"):
+            status = game.get("status", {}).get("type", {})
+            if (parse_time(game.get("date") or event.get('date')) != kickoff
+                    or status.get('name') != 'STATUS_SCHEDULED' or status.get('completed')):
                 continue
-            teams = {t["homeAway"]: t["team"] for t in game.get("competitors", [])}
-            if len(game.get("competitors", [])) != 2 or set(teams) != {"home", "away"}:
-                continue
-            if all(teams[s].get("displayName") == ALIASES.get(match[s+"_team"], match[s+"_team"])
-                   and str(teams[s].get("id", "")).isdigit() for s in teams):
-                hits.append({s: str(t["id"]) for s,t in teams.items()})
+            teams = verified_teams(match, event, game)
+            if teams and all(t['team'].get('id') for t in teams.values()):
+                hits.append({side: str(t['team']['id']) for side, t in teams.items()})
     return hits[0] if len(hits) == 1 else {}
 
 

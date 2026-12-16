@@ -31,7 +31,7 @@ var Dashboard = (() => {
     const result = [];
     const add = (score, reason, label) => {
       score = canonicalScore(score);
-      if (!score) return;
+      if (!score || score === canonicalScore(p.predicted_score)) return;
       if (!result.some(r => r.score === score && (r.label === '副文比分') === (label === '副文比分'))) result.push({score, reason:text(reason), label});
     };
     const candidates = p.risk_score_candidates || [];
@@ -49,7 +49,7 @@ var Dashboard = (() => {
     const expired = Number.isFinite(stamp) && now - stamp > 86400000;
     const matchDay = Number.isFinite(kickoff) ? day(kickoff) : String(m.date || '').slice(0,10);
     const state = expired || (matchDay && matchDay < day(now)) || (Number.isFinite(kickoff) && kickoff <= now) ? 'stale' : invalidSnapshot || !Number.isFinite(kickoff) ? 'unknown' : 'fresh';
-    const abstain = p.is_abstain === true || p.final_direction === 'abstain' || !/^\d+[-:]\d+$/.test(String(p.predicted_score || ''));
+    const abstain = p.is_abstain === true || p.final_direction === 'abstain' || !canonicalScore(p.predicted_score);
     const tier = p.recommendation?.tier || p.recommendation_tier || 'unknown';
     const eligible = state === 'fresh' && !abstain && p.recommend_gate_pass === true && p.recommendation?.is_recommended === true && ['S','A','B'].includes(tier) && ['main','small','hedge'].includes(p.recommendation?.bet_action) && (!p.prematch_status || p.prematch_status === 'eligible');
     const settled = d.runtime?.scenario_review?.games?.find(g => g.league === m.league &&
@@ -260,7 +260,7 @@ var Dashboard = (() => {
     const flags = signals.flags || {};
     const conflict = flags['0'] && ['4','5','6','7+'].some(k => flags[k]);
     const gap = signals.complete === false ? '总进球报价不全，保留原排名。' :
-      conflict ? '低球与高球信号冲突，保留原排名。' : '本场未产生新的比较比分。';
+      conflict ? '低球与高球信号冲突，保留原排名。' : p.score_scenarios?.handicap_comparison ? '已列出深让对照，保留原排名。' : '本场未产生新的比较比分。';
     const status = !choice ? '' : audit.promoted ? '已升主线' : audit.before?.includes(choice.score) ? '已在原候选中' :
       audit.after?.includes(choice.score) ? '替换末位 ' + (audit.before?.at(-1) || '') : '仅作赛前对照，未列入前三';
     const shapes = {balanced:'主客报价接近',favorite:'一方明显占优',moderate:'主客报价有差距'};
@@ -372,11 +372,67 @@ var Dashboard = (() => {
     return `<section class="evidence-section"><h3>球队 DNA · 模板与实绩</h3>${items.join('')}</section>`;
   }
 
+  function renderDecision(m) {
+    const p = m.p, s = p.score_scenarios;
+    if (!s || m.abstain) return '';
+    const main = canonicalScore(p.predicted_score);
+    if (!main) return '';
+    const original = canonicalScore(s.gpt || p.gpt_score);
+    const alternative = canonicalScore(s.secondary_review?.candidates?.referee_text?.score);
+    const market = canonicalScore(p.joint_matrix_audit?.matrix_top_scores?.[0]?.score);
+    const matches = original && original === main && (market ? market === main : s.matrix_agrees || s.selection === 'matrix_mode');
+    const labels = {matrix_mode:'矩阵调整',reviewed_challenger:'风险情景升主线',referee_text:'终审次选升主线',reviewed_risk:'风险次选升主线',price_balance:'报价复核调整'};
+    const source = original && original !== main ? (labels[s.selection] || '发布调整') + ' · ' + original + ' → ' + main :
+      s.matrix_veto ? '保留 GPT 原判 · 矩阵改平依据不足' : matches ? 'GPT 终审与矩阵同分' : original ? '保留 GPT 终审' : '原判来源未记录';
+    const totals = p.market_quotes?.total_goals || {};
+    const line = p.linked_markets?.home_handicap;
+    const path = Array.isArray(p.candidate_market_paths) && p.candidate_market_paths.find(c=>canonicalScore(c?.score)===main);
+    const goals = main.split('-').map(Number).reduce((a,b)=>a+b,0);
+    const handicap = {home_cover:'让胜',draw:'让平',away_cover:'让负'}[path?.handicap];
+    const summary = [goals+' 球',Number.isInteger(line) && handicap ? '主队 '+(line>0?'+':'')+line+' · '+handicap : '让球待核实'];
+    const venue = p.score_comparison?.one_one_evidence;
+    const sides = ['home','away'].map((key,i)=>{
+      const sample = venue?.[key], count = sample?.n, next = p.next_schedule?.[key];
+      const record = Number.isInteger(count) && count > 0 ? count+' 场 · 有进球 '+(sample.scored ?? '未知')+' 场 · 有失球 '+(sample.conceded ?? '未知')+' 场' : '无可核实样本';
+      return `<div><small>${i ? '客队客场' : '主队主场'} · 近 30 天</small>${esc(record)}${next?.opponent ? '<small>下一场 '+esc(next.opponent)+(Number.isFinite(next.hours_after_kickoff)?' · 间隔 '+esc(next.hours_after_kickoff)+' 小时':'')+'</small>' : ''}</div>`;
+    }).join('');
+    const row = (label,value) => `<div><small>${esc(label)}</small><strong>${esc(value || '未列出')}</strong></div>`;
+    const note = !['home','draw','away'].every(k=>num(p.market_quotes?.result?.[k])>1) ? '普通胜平负缺报 · 不补造方向报价' : '';
+    const prices = [['0',11],['4',5.25],['5',10],['6',13],['7+',23]].map(([band,limit])=>{
+      const price = num(totals[band]);
+      return `<span class="${price>1 && price<limit?'price-on':''}"><small>${band} 球</small>${price>1?esc(price):'—'}</span>`;
+    }).join('');
+    const compare = s.handicap_comparison;
+    const paths = Array.isArray(compare?.paths) ? compare.paths.filter(x=>canonicalScore(x?.score) && num(x.quoted_odds)>1).map(x=>esc(x.score)+' @'+esc(x.quoted_odds)).join('、') : '';
+    return `<section class="decision-brief" aria-label="主线核对">
+      <div class="decision-origin"><span>${esc(source)}</span><span>${esc(summary.join(' · '))}</span></div>
+      <div class="decision-scores">${row('GPT 原判',original)}${row('终审点名次选',alternative)}${row('矩阵首位',market)}</div>
+      <div class="decision-prices" aria-label="总进球报价">${prices}</div>
+      ${s.challenger?.score ? '<p class="comparison-note">正式备选 '+esc(canonicalScore(s.challenger.score) || '待核实')+' · '+esc(s.challenger.kind || '单独核验')+'</p>' : ''}
+      <div class="decision-venue">${sides}</div>
+      ${note?'<p>'+esc(note)+'</p>':''}
+      ${paths?'<p>深让对照 · '+paths+'。'+esc(compare.reason)+'</p>':''}
+    </section>`;
+  }
+
+  function renderModelStamp(run,rows) {
+    const batches = Array.isArray(run.batches) && run.batches.length ? run.batches : rows.flatMap(m=>Object.values(m.p?.role_reports || {}).map(v=>v?.status));
+    const used = batches.filter(b=>b?.ok && b.model && (!b.ai_name || b.ai_name==='gpt'));
+    if (!used.length) return '';
+    const requested = [...new Set(used.map(b=>b.model))].join(' / ');
+    const replies = used.filter(b=>b.response_model);
+    const models = [...new Set(replies.map(b=>b.response_model))].join(' / ');
+    const result = models ? '接口回传 '+models+'（'+replies.length+'/'+used.length+'）' : '接口未记录回传型号';
+    const label = run.mock_mode ? '模拟请求' : used.every(b=>b.cache_hit) ? '缓存记录模型' : '本轮请求模型';
+    const different = replies.some(b=>b.response_model !== b.model);
+    return `<p class="model-stamp">${label} <b>${esc(requested)}</b> · ${esc(result)}${different?' · 请求与回传型号不同':''}</p>`;
+  }
+
   function renderScenarios(p) {
     const s = p.score_scenarios;
     if (!s || p.is_abstain) return '';
     const c = s.challenger;
-    const origin = {gpt:'GPT 终审',matrix_mode:'矩阵首选',reviewed_challenger:'逆向或高球候选升为主线',referee_text:'终审副选升为主线',reviewed_risk:'风险备选升为主线'};
+    const origin = {gpt:'GPT 终审',matrix_mode:'矩阵首选',reviewed_challenger:'逆向或高球候选升为主线',referee_text:'终审副选升为主线',reviewed_risk:'风险备选升为主线',price_balance:'报价复核调整'};
     const review = s.secondary_review;
     origin.price_balance = '报价候选经前向核验升为主线';
     const methods = {referee_text:'终审点名的次选',reviewed_risk:'终审与矩阵都保留的风险比分'};
@@ -387,11 +443,11 @@ var Dashboard = (() => {
     }).join('');
     const selected = review?.candidates?.[review.selected_method];
     return `<section class="evidence-section"><h3>赛前比分情景</h3>
-      <p>主线 <strong>${esc(s.primary)}</strong> · ${esc(origin[s.selection] || 'GPT 终审')}${s.gpt ? ' · GPT 原判 ' + esc(s.gpt) : ''}</p>
+      <p>主线 <strong>${esc(s.primary)}</strong> · ${esc((s.matrix_agrees || s.selection === 'matrix_mode') && !s.matrix_veto && s.gpt === s.primary ? 'GPT 终审与矩阵同分' : origin[s.selection] || 'GPT 终审')}${s.gpt ? ' · GPT 原判 ' + esc(s.gpt) : ''}</p>
       ${selected ? `<p>原主线 ${esc(review.baseline)} → ${esc(selected.score)} · ${esc(selected.reason)}</p>` : ''}
       ${comparisons ? `<details><summary>副选升主线核验</summary>${comparisons}</details>` : ''}
       ${c ? `<p>${esc(c.kind)}备选 <strong>${esc(c.score)}</strong> · 体彩比分报价 ${esc(c.quoted_odds)}</p>
-        <p>${c.reviewed === true ? '终审风险候选' : c.reviewed === false ? '仅矩阵选出' : '备选依据'} · ${esc(c.trigger)}</p><small>${esc(c.invalidation)}</small>` : s.status === 'promoted_challenger' ? '<p>原备选已列为主线。</p>' : '<p>可核实报价不足，暂缺备选。</p>'}</section>`;
+        <p>${c.reviewed === true ? '终审风险候选' : c.reviewed === false ? '仅矩阵选出' : '备选依据'} · ${esc(c.trigger)}</p><small>${esc(c.invalidation)}</small>` : s.status === 'promoted_challenger' ? '<p>原备选已列为主线。</p>' : '<p>未生成矩阵对照，终审次选单独列出。</p>'}</section>`;
   }
   function renderJointMatrix(p) {
     const j = p.joint_matrix_audit;
@@ -484,7 +540,7 @@ var Dashboard = (() => {
     ].map(([k,v]) => detail(k,v)).join('');
     const states = {fresh:'赛前记录',stale:'历史记录',unknown:'时间待核验'};
     const scoreChips = items => items.map(x=>`<span class="score-chip" title="${esc(x.label+' · '+x.reason)}">${esc(x.score)}</span>`).join('');
-    const risk = m.risks.filter(x=>x.label !== '副文比分');
+    const risk = m.risks.filter(x=>x.label !== '副文比分' && x.score !== canonicalScore(p.predicted_score));
     const prose = m.risks.filter(x=>x.label === '副文比分');
     const secondary = (Array.isArray(p.top3) ? p.top3.slice(0,3) : []).map(c => ({
       score:canonicalScore(typeof c === 'string' ? c : c?.score), logic:c?.logic
@@ -496,12 +552,13 @@ var Dashboard = (() => {
     const direction = {home:'主胜',draw:'平局',away:'客胜'}[p.final_direction] || '';
     const riskDetails = m.risks.map(x=>`<div class="risk-explanation"><strong>${esc(x.score)}</strong><div><span class="badge">${esc(x.label)}</span><p>${esc(x.reason)}</p></div></div>`).join('') || '<p class="muted">未提供风险比分</p>';
     return `<article class="match-card" id="${m.key}">
-      <header class="match-head"><div class="match-meta"><span class="league-name">${esc(m.league)}</span><span>${esc(r.match_num || r.match_id || r.id || '')}</span><time>${esc(timeLabel)}</time></div><div class="match-badges"><span class="badge tier-${esc(m.tier)}">评级 ${esc(m.tier === 'unknown' ? '未知' : m.tier)}</span><span class="record-state">${states[m.state]}</span></div></header>
+      <header class="match-head"><div class="match-meta"><span class="league-name">${esc(m.league)}</span><span>${esc(r.match_num || r.match_id || r.id || '')}</span><time>${esc(timeLabel)}</time></div><div class="match-badges"><span class="badge tier-${esc(m.tier)}">评级 ${esc(m.tier === 'unknown' ? '未知' : m.tier)}${m.tier === 'D' ? ' · 仅分析' : ''}</span><span class="record-state">${states[m.state]}</span></div></header>
       <div class="match-summary">
         <div class="team-name home-team">${esc(m.home)}<small>主队</small></div>
         <section class="primary-score"><span class="column-label">${m.state === 'stale' ? '原主线比分' : '主线比分'}</span><div class="score-row"><strong class="score ${m.abstain ? 'missing' : ''}">${esc(m.abstain ? '未给出' : p.predicted_score)}</strong><span class="direction">${esc(m.abstain ? '弃权' : direction)}</span></div></section>
         <div class="team-name away-team">${esc(m.away)}<small>客队</small></div>
       </div>
+      ${renderDecision(m)}
       <div class="scenario-strip">
         <section class="risk-summary"><span class="column-label">风险比分 <small>独立于评级</small></span><div class="score-chips">${scoreChips(risk) || '<span class="muted">未提供</span>'}</div></section>
         <section class="prose-summary"><span class="column-label">副文提及 <small>不等于推荐</small></span><div class="score-chips">${scoreChips(prose) || '<span class="muted">无额外比分</span>'}</div></section>
@@ -509,9 +566,10 @@ var Dashboard = (() => {
       ${secondary.length ? '<p class="pipeline-note">前三候选中的次选 · ' + secondary.map(c => esc(c.score) + (c.logic ? '（' + esc(c.logic) + '）' : '')).join('、') + '</p>' : ''}
       ${scorePolicy ? '<p class="pipeline-note"><strong>0-0 核对 · ' + esc(zeroRoles.join('、') || '未入选') + '</strong> · ' + (p.score_scenarios?.price_balance ? 'GPT 原判说明：' : '') + esc(p.anchor_audit?.zero_zero || '缺少赛前说明') + '</p>' : ''}
       <div class="reason-preview"><span>${p.score_refine_audit || p.score_selector_v2_used ? 'GPT 终审依据' : '核心判断'}</span><p>${esc(statusText(reasonText))}</p></div>
+      ${renderSettlement(m.settled)}
+      <details class="analysis-fold"><summary>查看比分取舍、五步分析与模型记录</summary>
       ${renderScenarios(p)}
       ${renderCandidateMarkets(p)}
-      ${renderSettlement(m.settled)}
       ${renderGoalAnchors(p,m.settled)}
       ${renderPriceBalance(p)}
       ${renderLeagueReview(p)}
@@ -526,6 +584,7 @@ var Dashboard = (() => {
         ${renderModels(p)}
         <div class="reading-columns"><section class="evidence-section"><h3>风险 D / 副文比分 · 情景依据</h3>${riskDetails}</section>${detail('判决可能失效的条件与证据缺口',{why_this_can_fail:p.recommendation?.why_this_can_fail || [],missing:p.recommendation?.minimum_evidence_needed || p.data_quality?.missing || []})}</div>
       </div>
+      </details>
       <details class="analysis-details"><summary>盘口与来源明细 <span>候选审查 · 报价成本 · 原始记录 <i aria-hidden="true">＋</i></span></summary><div class="detail-content">
         ${detail('总进球 / 双方进球',[p.goal_band,p.btts,p.goal_range].filter(present).join(' / '))}
         <div class="evidence-grid">${blocks}</div>
@@ -576,20 +635,28 @@ var Dashboard = (() => {
     const state = !total ? '等待数据' : good === total ? '分析完成' : good ? '部分完成' : '暂无有效终审';
     const failed = (run.batches || []).filter(b=>!b.ok).length;
     return `<div class="run-heading"><div><span class="eyebrow">ANALYSIS PIPELINE</span><h2>${state} <strong>${esc(good)} / ${esc(total)}</strong></h2></div><p>${esc(run.request_count ?? '—')} 次请求 · ${esc(run.cache_hits ?? 0)} 次缓存${failed ? ` · ${failed} 次请求失败` : ''}</p></div>
+      ${gptRoles ? renderModelStamp(run,rows) : ''}
       <div class="pipeline">${gptRoles ? '<span><b>01</b> GPT · 盘口与历史</span><span><b>02</b> GPT · 近况与风险</span><span class="referee"><b>03</b> GPT · 终审</span>' : panel ? '<span><b>01</b> GPT · 盘口主线</span><span><b>02</b> Grok · 独立反证</span><span class="referee"><b>03</b> Gemini · 终审裁决</span>' : '<span><b>01</b> 赛前证据</span><span><b>02</b> '+esc(run.primary_model?.toUpperCase() || '历史模型')+' · 分析</span><span><b>03</b> 协议与时间核验</span>'}</div>
-      <p class="pipeline-note">${gptRoles ? '同一 GPT 的两组初审并行，再由 GPT 终审；观点一致不等于独立证据。' : '历史快照按生成时的模型流程展示。'} ${good < total ? '缺失结果保留失败状态，已有初审可在完整分析中查看。' : '主线、风险与评级分别呈现。'}</p>${reviewText}${drawChanges}${changes}${renderLockedResults(review)}`;
+      <p class="pipeline-note">${gptRoles ? '同一 GPT 的两组初审并行，再由 GPT 终审；观点一致不等于独立证据。' : '历史快照按生成时的模型流程展示。'} ${good < total ? '缺失结果保留失败状态，已有初审可在完整分析中查看。' : '主线、风险与评级分别呈现。'}</p>${review ? `<details class="review-fold"><summary>历史首锁复盘 · ${esc(review.settled ?? review.samples ?? 0)} 场已结算</summary><p class="pipeline-note">${[channel('primary','主比分'),channel('gpt','GPT 原判'),channel('direction','胜平负')].filter(Boolean).join(' · ')}。风险栏可能包含多个比分，覆盖数不能当作单选命中数。</p>${reviewText}${drawChanges}${changes}${renderLockedResults(review)}</details>` : ''}`;
   }
   async function start() {
     const $ = id => document.getElementById(id);
     let rows = [], data = {}, refreshTimer;
     function render() {
+      // Keep nested disclosures open across time checks and filter changes.
+      const states = new Map([...document.querySelectorAll('#matches article, #run-status')].map(el=>
+        [el.id, [...el.querySelectorAll('details')].map(d=>d.open)]));
       rows = getMatches(data).map((m,i) => normalizeMatch(m,data,Date.now(),i));
       const filtered = filterMatches(rows,Object.fromEntries(['search','league','tier','status','sort'].map(k => [k,$(k).value])));
       $('matches').innerHTML = filtered.map(renderMatch).join('') || '<div class="empty">当前条件下没有比赛。可重置筛选查看全部快照。</div>';
       $('result-count').textContent = `${filtered.length} / ${rows.length} 场`;
-      document.querySelectorAll('#matches .analysis-details').forEach(d => d.open = $('expand-all').checked);
+      document.querySelectorAll('#matches .analysis-details, #matches .analysis-fold').forEach(d => d.open = $('expand-all').checked);
       const metrics = [['比赛记录',rows.length],['有效主线',rows.filter(m=>!m.abstain).length],['当前可关注',rows.filter(m=>m.eligible).length],['风险情景',rows.filter(m=>structuredRiskCount(m)).length],['D 级观察',rows.filter(m=>m.tier==='D').length],['缺失终审',rows.filter(m=>m.abstain).length]];
       $('run-status').innerHTML = renderRun(data, rows);
+      document.querySelectorAll('#matches article, #run-status').forEach(el=>{
+        const saved = states.get(el.id);
+        if (saved) el.querySelectorAll('details').forEach((d,i)=>{ if (i < saved.length) d.open=saved[i]; });
+      });
       const counts = {all:rows.length,d:rows.filter(m=>m.tier==='D').length,risk:rows.filter(m=>structuredRiskCount(m)).length,today:rows.filter(m=>m.today).length};
       document.querySelectorAll('[data-count]').forEach(e=>e.textContent=counts[e.dataset.count]);
       document.querySelectorAll('[data-view]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.view === ($('tier').value==='D' ? 'd' : ['risk','today'].includes($('status').value) ? $('status').value : !$('tier').value && !$('status').value ? 'all' : ''))));
@@ -597,7 +664,7 @@ var Dashboard = (() => {
       const stamp = snapshotTime(data), stale = !Number.isFinite(stamp) || Date.now()-stamp>86400000 || stamp>Date.now()+300000;
       $('snapshot-status').className = 'snapshot-banner'+(stale?' stale':'');
       $('snapshot-status').innerHTML = `<strong>${stale ? '历史快照' : '赛前快照'}</strong><p>${esc(dateTime(stamp))} 更新${stale ? ' · 仅回看原判断，暂无当前推荐' : ' · 北京时间'}</p>`;
-      $('version').textContent = '页面 v30.1 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
+      $('version').textContent = '页面 v30.2 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
       $('watchlist').hidden = false;
       $('watchlist').innerHTML = renderWatchlist(filtered);
     }
@@ -606,7 +673,12 @@ var Dashboard = (() => {
       try {
         const response = await fetch('data/predictions.json?t='+Date.now(),{cache:'no-store'});
         if (!response.ok) throw Error('HTTP '+response.status);
-        data = await response.json();
+        const next = await response.json();
+        if (snapshotTime(next) !== snapshotTime(data)) {
+          $('matches').replaceChildren();
+          $('run-status').replaceChildren();
+        }
+        data = next;
         // The separately published settlement may postdate this immutable prediction.
         try {
           const reviewResponse = await fetch('data/forward_review.json', {cache:'no-store'});
@@ -634,7 +706,7 @@ var Dashboard = (() => {
       } finally { $('refresh').disabled = false; }
     }
     for (const k of ['search','league','tier','status','sort']) $(k).addEventListener(k==='search'?'input':'change',render);
-    $('expand-all').addEventListener('change',()=>document.querySelectorAll('#matches .analysis-details').forEach(d=>d.open=$('expand-all').checked));
+    $('expand-all').addEventListener('change',()=>document.querySelectorAll('#matches .analysis-details, #matches .analysis-fold').forEach(d=>d.open=$('expand-all').checked));
     document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{
       const view=button.dataset.view; $('tier').value=view==='d' ? 'D' : '';
       $('status').value=['risk','today'].includes(view) ? view : ''; render();

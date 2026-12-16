@@ -130,7 +130,9 @@ def register_comparison(pred, quotes, feedback):
                 and history.get('version') == VERSION
                 and as_of and cutoff and as_of <= cutoff)
     counts = history.get('counts', {}) if verified else {}
-    method = decide(candidates, counts)
+    veto = (case.get('matrix_veto') or {}).get('score')
+    eligible = {key: item for key, item in candidates.items() if item['score'] != veto}
+    method = decide(eligible, counts)
     audit = {'version': VERSION, 'baseline': baseline, 'baseline_selection': case.get('selection'),
              'candidates': candidates, 'counts': counts, 'as_of': feedback.get('as_of') if verified else None,
              'selected_method': method}

@@ -20,7 +20,8 @@ INSTRUCTIONS = '''按以下五步给出简明、可核验的证据摘要，保�
 1. context：检查赛事身份、90分钟口径、赛季、赛程与证据时间；用真实积分/赛程评估目标与轮换。
    杯赛不默认淘汰赛，排名不直接等于战意。未知保持unknown；阵容未确认须列缺口。
    情报片段须核对来源、时间、样本数和语境；“落后时全败”等小样本描述不是必败定律，也不证明本场会落后。
-2. goal_band：先根据实际球队统计、阵容、休息/旅行建立节奏与进球区间，再选择区间内比分。
+2. goal_band：先比较 0–2、3、4、5–6、7+ 五种总球情景，再落到具体比分。一个具体比分在报价中领先，不代表它所在的总球区间也领先。不能把高球一律放进风险栏，也不要按历史比例硬凑高球。4球低于5.25时，对照一条有真实报价的4球以上路径与最强低球路径；7+低于13且深让时，额外比较零封和让方丢球后的净胜球、5至6球报价及让球结算。胜平负缺报时核对 score_comparison.handicap_comparison 的已报价路径，直接使用让球、比分和总球，禁止补造胜平负；双方样本不足与有样本但没有进球分开。相邻的两个总球情景若各有证据，应在前三中保留有区别的比分。明确哪条证据使主线胜过另一个选项、哪条赛前变化会使主线失效。
+   先根据实际球队统计、阵容、休息/旅行建立节奏与进球区间，再选择区间内比分。
    样本不足不填造xG或实力差。审查总进球0至7+整条报价曲线、相邻档差异与高球尾部，不能只取最低赔一档。
    用linked_markets的同源同联赛样本数、中位数和低于等于本场的次数解释7+与零球价格。historical_price_groups 保留7+低于15、15至不足23、恰23和高于23；零球注意恰9与9.5。对照4月19日5/6/7+任一触发、三档同时触发及5月1日G08–G10；同一曲线多档相关，检验早球后两侧互攻与强队一球小胜两条路径，用有赛果的分母比较实际命中、平局、四球以上次数。7+涵盖多种比分及方向，两侧镜像和高比分平局须各自核验。0球与0-0是同一事件，比较1-1、2-2及让球结算，避免重复计票。检查各队同主客场真实比分和跨赛事下一场的对手与间隔，赛程紧密只能支持待证轮换假设。
    单独核查 linked_markets.goal_anchors：0球<11、4球<5.25、6球<13、7+球<23，等于阈值不触发，缺项未知。previous_league_quotes.anchor_review 是截止前同源同联赛已结算场次；对照 on/off 的 n、exact（对应档）和 range（依次为≤2、≥4、≥6、≥7），再看完整 combination 的互斥样本。4/6/7+共振只算一条线索，比较仅4、4/7+及全未触发；不得将≥4写成恰4。若两端同时触发或缺样本，列出冲突和缺口。
@@ -41,7 +42,7 @@ INSTRUCTIONS = '''按以下五步给出简明、可核验的证据摘要，保�
    每场在anchor_audit.zero_zero写清0-0的支持、反证和取舍；零球价高也保留检查。副文明确选用的次选按顺序写入top3，条件风险写入risk_score_candidates；只作报价比较或已排除的比分留在审计原文。
    零球严格低于11倍（包括10.5和9）触发小球复核；恰11不触发。zero_price_review 分开统计总球≤2和精确0-0，恰9与10.5是低价组的子集，不叠加。用可见分母对照≥11组；缺样本不声称提高概率。小球也可能是1-0、0-1或2-0等，逐项比较，零球价本身不能选主比分。
    要把1-1放在第一，分别核对one_one_evidence：主队同场地几场进球、客队几场失球；再反向检查客队进球与主队失球。引用分母和反证（含0-0或单边零封），无记录写未知，不把发生过当作本场进球证明。按赛事查看杯赛大比分，剔除后说明仍有几场。matrix_to_draw 仅衡量过往矩阵将原胜负改平的得失，不是本场平局证据。
-   强队深让且7+低价时，单独检查强队先得分却被追平反超、追分中再次失球这条客胜路径，注明阵容、转换防守的证据与缺口。
+   深让且7+低价时，区分让方持续进攻、受让方得分、领先后收缩和反向结果。按实际主客方向检查，不固定为客胜。没有事实支持的冷门示例不写入风险候选。
    零封、安慰球、大胜都不预设；不因少数旧赛果机械加球/减球。风险候选须有明确触发条件。高球路径如只支持一方领先，补查其镜像和双方追平的证据，注明取舍。
 5. verdict：选一个主比分，说明关键依据、最强反证和失效条件；允许证据推翻初始进球区间但须解释。
    仅在review_context.stage为final_review时审查初审分歧；人员可用性以review_context.analyst_availability为准。
@@ -59,13 +60,13 @@ INSTRUCTIONS = '''按以下五步给出简明、可核验的证据摘要，保�
    对疑似诱盘/过热填写market_risk_audit：可观察证据、正常风控/阵容变化等其他解释、反证、确认需要的信息。
    只有单次报价或无可靠热度/时间序列时状态为hypothesis/no_evidence，不得声称已证实庄家意图。
 每个指定match仅输出一次。风险候选最多3个，总解释不超过900汉字，各摘要聚焦结论和证据，不重复输入。
-格式：{"predictions":[{"match":1,"predicted_score":"2-1","final_direction":"home",
+格式：{"predictions":[{"match":1,"predicted_score":"主队进球-客队进球","final_direction":"home|draw|away",
 "direction_probs":{"home":null,"draw":null,"away":null},
 "reading_summary":{"context":"背景事实及缺口","goal_band":"进球区间、节奏与依据",
 "market_alignment":"五玩法吻合与最大冲突","candidate_comparison":"相邻/镜像候选取舍",
 "verdict":"自己的比分依据与失效条件；仅终审补充初审裁决"},
-"top3":[{"score":"2-1","prob":null,"logic":"支持与反证"}],
-"risk_score_candidates":[{"score":"1-2","risk_type":"反向路径","reason":"证据及触发条件"}],
+"top3":[{"score":"候选比分","prob":null,"logic":"支持与反证"}],
+"risk_score_candidates":[{"score":"风险比分","risk_type":"反向路径","reason":"证据及触发条件"}],
 "anchor_audit":{"zero_zero":"","one_one":"","high_score_tail":"","handicap_cover":""},
 "score_cluster_audit":{"why_selected_score":"","adjacent_scores_checked":[]},
 "market_interpretation":{"one_x_two":"","handicap":"","correct_score":"","total_goals":"","half_full_time":""},
@@ -77,7 +78,7 @@ INSTRUCTIONS = '''按以下五步给出简明、可核验的证据摘要，保�
 "recommendation":{"tier":"D","is_recommended":false,"bet_action":"observe","bet_confidence":0,
 "risk_level":"high","risk_tags":[],"why_this_can_fail":[],"minimum_evidence_needed":[],"why_recommended":""},
 "reason":"主线、反证与证据缺口"}]}
-模板比分仅为格式示例；所有概率保持null。'''
+模板只表示字段格式，按本场填写真实比分和方向；所有概率保持null。'''
 
 
 def _odds(value):

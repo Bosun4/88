@@ -29,9 +29,44 @@ ALIASES = {**TEAM_NAME_MAPPING, "赫尔城":"Hull City", "海伦芬":"Heerenveen
            "科隆":"FC Cologne", "柏林联合":"1. FC Union Berlin", "汉堡":"Hamburg SV", "弗赖堡":"SC Freiburg"}
 
 
+LEAGUES.update({
+    "英联赛杯": "eng.league_cup", "意大利杯": "ita.coppa_italia", "荷兰杯": "ned.cup",
+    "日职": "jpn.1", "杯赛": "all",
+})
+ALIASES.update({
+    "大阪钢巴": "Gamba Osaka", "柏太阳神": "Kashiwa Reysol", "鹿岛鹿角": "Kashima Antlers",
+    "町田泽维": "Machida Zelvia", "马姆洛迪": "Mamelodi Sundowns",
+    "埃因霍温": "PSV Eindhoven", "维迪斯": "Vitesse",
+})
+
+
+def verified_teams(row, event, game):
+    """Match only one home/away pair, with stronger IDs for cross-league feeds."""
+    contestants = game.get('competitors') or []
+    if (len(contestants) != 2 or event.get('timeValid') is False or game.get('timeValid') is False
+            or not all(isinstance(t, dict) and isinstance(t.get('team'), dict) for t in contestants)):
+        return {}
+    teams = {t.get('homeAway'): t for t in contestants}
+    if set(teams) != {'home', 'away'}:
+        return {}
+    for key, item in teams.items():
+        name = row.get(key + '_team')
+        if not name or item['team'].get('displayName') != ALIASES.get(name, name):
+            return {}
+    ids = [str(t['team'].get('id') or '') for t in contestants]
+    if any(ids) and (not all(i.isdecimal() for i in ids) or ids[0] == ids[1]):
+        return {}
+    if LEAGUES.get(row.get('league')) == 'all' and (not all(ids) or not str(event.get('id') or '').isdecimal()):
+        return {}
+    return teams
+
+
 def fetch_events(league, day):
     url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{LEAGUES[league]}/scoreboard"
-    response = requests.get(url, params={"dates": day.replace("-", "")}, timeout=10)
+    params = dict(dates=day.replace('-', ''))
+    if LEAGUES[league] == 'all':
+        params['limit'] = 120
+    response = requests.get(url, params=params, timeout=10)
     response.raise_for_status()
     events = response.json()["events"]
     if not isinstance(events, list):
@@ -50,12 +85,10 @@ def match_result(row, events, observed_at):
             if (parse_time(competition.get("date") or event.get("date")) != kickoff or
                 status.get("completed") is not True or status.get("name") != "STATUS_FULL_TIME"):
                 continue
-            teams = {t.get("homeAway"): t for t in competition.get("competitors", [])}
-            if set(teams) != {"home", "away"}:
+            teams = verified_teams(row, event, competition)
+            if not teams:
                 continue
-            names = {k: teams[k].get("team", {}).get("displayName") for k in teams}
-            if any(names[k] != ALIASES.get(row.get(k+"_team"), row.get(k+"_team")) for k in teams):
-                continue
+            names = {k: teams[k]["team"]["displayName"] for k in teams}
             scores = [str(teams[k].get("score")) for k in ("home","away")]
             event_id = str(event.get("id", ""))
             if not event_id.isdecimal() or not all(s.isdecimal() for s in scores):
