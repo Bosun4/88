@@ -349,3 +349,27 @@ def test_request_watchdog_caps_timeout_and_never_retries(monkeypatch, tmp_path):
     assert timeouts == [180, 180]
     assert result[1]['final_direction'] == 'abstain'
     assert predict._LAST_AI_RUN_METADATA['request_count'] == 2
+
+
+def test_final_sees_priced_countercases_once_and_preserves_isolation(monkeypatch, tmp_path):
+    calls = {}
+
+    async def transport(session, name, system, prompt, phase, expected):
+        calls[name] = json.loads(prompt.splitlines()[-1])
+        return name, {'predictions': [row(1)]}, {'ok': True, 'status': 'ok'}
+
+    quotes = {'total_goals': {'0': 14, '1': 5, '2': 3, '3': 4, '4': 4.5, '5': 8, '6': 14, '7+': 21},
+              'correct_score': {'2-1': 6, '1-1': 7, '1-0': 9, '0-1': 10, '3-2': 16, '4-2': 28},
+              'handicap': {'home_cover': 3.1, 'draw': 3.45, 'away_cover': 1.9}}
+    evidence = {'match': 1, 'market_quotes': quotes, 'handicap': {'home_goal_adjustment': -1}}
+    final = run_engine(monkeypatch, tmp_path, transport)([evidence])[1]
+    assert len(calls) == predict._LAST_AI_RUN_METADATA['request_count'] == 3
+    for role in ('market_history', 'context_risk'):
+        assert 'score_checks' not in calls[role] and not calls[role]['analyst_outputs']
+    checks = calls['final']['score_checks']
+    assert checks == final['referee_comparisons'] and len(checks) == 1
+    assert set(checks[0]['roles']) == {'market_history', 'context_risk'}
+    paths = {p['score']: p for p in checks[0]['alternatives']}
+    assert paths['1-0']['handicap'] == 'draw' and paths['0-1']['checks'] == ['reverse_shutout']
+    assert paths['4-2']['total_odds'] == 14 and paths['4-2']['handicap'] == 'home_cover'
+    assert '2-0' not in paths and '4-2' not in [v['score'] for v in final['top3']]

@@ -84,8 +84,13 @@ def inspect_snapshot(packet, entries):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--snapshot', type=Path, default=Path('data/predictions.json'))
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--snapshot', type=Path, default=Path('data/predictions.json'))
+    source.add_argument('--review', type=Path, help='Audit a later settlement without editing the prediction file.')
     parser.add_argument('--ledger', type=Path, default=Path('data/forward_ledger.jsonl'))
     args = parser.parse_args()
-    result = inspect_snapshot(json.loads(args.snapshot.read_text(encoding='utf-8')), read_verified_entries(str(args.ledger)))
+    packet = json.loads((args.review or args.snapshot).read_bytes())
+    if args.review:
+        packet = {'runtime': {'scenario_review': packet}, 'update_time': packet['as_of']}
+    result = inspect_snapshot(packet, read_verified_entries(str(args.ledger)))
     print(json.dumps(result, ensure_ascii=False, indent=2))

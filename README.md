@@ -1,4 +1,6 @@
-# 竞彩足球赛前分析 · v30.2
+# 竞彩足球赛前分析 · v30.3
+
+[12 月 16 日赛果与 99 场首锁分析](reports/round-review-2026-12-17.md) · [本轮逐场复盘](https://bosun4.github.io/88/#round-review)。首次锁档和页面快照分开计分。终审比较有报价的次选、让平、反向零封及高比分，并列出双方近 30 天同场地进球、失球的实际场次。仅作对照的比分不计入前三。运行 `python -m scripts.audit_mainline --review data/forward_review.json` 可复核本次结算。
 
 默认模型及仓库 Actions 变量 `GPT_MODEL` 为 `gpt-6.3-astra`，接口地址和密钥继续由 Secrets 提供。页面按原始请求记录展示型号，切换变量不改写已发布预测。[七场主线检查和 90 场首锁复核](reports/mainline-audit-2026-12-16.md) · [交互复盘](https://bosun4.github.io/88/assets/mainline-2026-12-16.html)
 

@@ -399,12 +399,17 @@ def sourced_evidence(match):
         and expected <= {v.get('team', {}).get('id') for v in lineup if isinstance(v, dict)
                         and len(v.get('startXI') or []) == 11})
     captured = parse_time(row.get('captured_at'))
-    if captured and (captured > cutoff or (kickoff and captured >= kickoff)):
+    quoted = parse_time(row.get('quoted_at'))
+    invalid_order = row.get('quoted_at') and (not quoted or not captured or quoted > captured)
+    if invalid_order or (captured and (captured > cutoff or (kickoff and captured >= kickoff))):
         for mapping in MARKETS.values():
             for key in mapping.values():
                 row.pop(key, None)
         row['v2_odds_dict'], row['market_quotes'] = {}, {}
-        diagnostics.append({'source': row.get('source'), 'status': 'quotes_after_cutoff_excluded'})
+        for field in ('crs_change', 'ttg_change', 'hhad_change', 'hafu_change'):
+            row.pop(field, None)
+        diagnostics.append({'source': row.get('source'), 'status': (
+            'invalid_quote_time_order' if invalid_order else 'quotes_after_cutoff_excluded')})
     if not forms:
         diagnostics.append({'source': 'recent_form', 'status': 'missing_verified_recent_form'})
     row['analysis_cutoff'] = cutoff.isoformat()

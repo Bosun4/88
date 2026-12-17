@@ -5,17 +5,17 @@ from datetime import timedelta
 try:
     from .score_balance import profile, price_groups, handicap_comparison
     from .goal_anchors import classify, summarize_anchors
-    from .draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence
+    from .draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence, verified_venue_rows, goal_evidence
     from .fixture_identity import kickoff_time, parse_time, fixture_key
     from .metrics_ledger import normalize_score
-    from .research_data import SCORES, markets, handicap_value, valid_url
+    from .research_data import SCORES, markets, handicap_value, valid_url, odds
 except ImportError:
     from score_balance import profile, price_groups, handicap_comparison
     from goal_anchors import classify, summarize_anchors
-    from draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence
+    from draw_evidence import count_zero, zero_counts, low_zero, one_one_evidence, verified_venue_rows, goal_evidence
     from fixture_identity import kickoff_time, parse_time, fixture_key
     from metrics_ledger import normalize_score
-    from research_data import SCORES, markets, handicap_value, valid_url
+    from research_data import SCORES, markets, handicap_value, valid_url, odds
 
 
 def price_group(band, price):
@@ -164,6 +164,96 @@ def score_path(score, quotes, line):
             "selection_odds":scores.get(selection), "result":result, "result_odds":quotes["result"].get(result),
             "total":total, "total_odds":quotes["total_goals"].get(total), "handicap":handicap,
             "handicap_odds":quotes["handicap"].get(handicap), "possible_half_full_time":feasible}
+
+
+def referee_comparisons(evidence, analysts):
+    """Compare each valid analyst's call against directly quoted paths at the same cutoff."""
+    quotes = evidence.get('market_quotes') or {}
+    totals = quotes.get('total_goals') or {}
+    prices = quotes.get('correct_score') or {}
+    line = handicap_value((evidence.get('handicap') or {}).get('home_goal_adjustment'))
+    if not prices or not totals:
+        return []
+    markets = {key: quotes.get(key) or {} for key in
+               ('correct_score', 'result', 'total_goals', 'handicap', 'half_full_time')}
+    signals = profile(totals)
+    cutoff = parse_time(evidence.get('analysis_cutoff'))
+    kickoff = parse_time((evidence.get('identity') or {}).get('kickoff_at'))
+    samples = verified_venue_rows(evidence.get('recent_form') or {},
+                                  min(cutoff, kickoff) if cutoff and kickoff else cutoff)
+    def describe(score):
+        path = score_path(score, markets, line)
+        path['venue_support'] = goal_evidence(samples, score)
+        return path
+
+    compared = {}
+    for role, report in analysts.items():
+        original = normalize_score(report.get('predicted_score'))
+        if not original:
+            continue
+        if original not in compared:
+            compared[original] = {'roles': [], 'original': describe(original), 'alternatives': {}}
+        comparison = compared[original]
+        comparison['roles'].append(role)
+        options = comparison['alternatives']
+        def add(score, reason):
+            if score == original or score not in SCORES or odds(prices.get(score)) is None:
+                return
+            if score not in options:
+                path = describe(score)
+                if odds(path['total_odds']) is None:
+                    return
+                options[score] = {**path, 'checks': []}
+            if reason not in options[score]['checks']:
+                options[score]['checks'].append(reason)
+
+        # A dissenting analyst's first reasoned alternative and risk stay
+        # visible even if both analysts started with the same score.
+        for field, explanation, tag in [('top3', 'logic', 'second'),
+                                        ('risk_score_candidates', 'reason', 'risk')]:
+            items = report.get(field)
+            for item in items[:3] if isinstance(items, list) else []:
+                if not isinstance(item, dict) or not str(item.get(explanation) or '').strip():
+                    continue
+                score = normalize_score(item.get('score'))
+                add(score, role + '_' + tag)
+                if score in options:
+                    break
+        if len(comparison['roles']) > 1:
+            continue
+
+        home, away = map(int, original.split('-'))
+        if home:
+            add(f'{home-1}-{away}', 'home_one_less')
+        if away:
+            add(f'{home}-{away-1}', 'away_one_less')
+        if line and all(odds(markets['handicap'].get(k)) for k in ('home_cover', 'draw', 'away_cover')):
+            add(f'{max(0, -line)}-{max(0, line)}', 'handicap_draw_shutout')
+        if home != away and abs(home - away) == 1:
+            # A one-goal forecast can fail through a single counter and a shutout.
+            add('0-1' if home > away else '1-0', 'reverse_shutout')
+        if signals['flags']['0']:
+            add('0-0', 'nil_nil')
+        if signals['complete'] and all(signals['flags'][key] for key in ('4', '5', '7+')):
+            # Keep the same direction. Compare the nearest margin for each
+            # higher total, using only explicitly quoted, two-sided scores.
+            add(f'{home+1}-{away+1}', 'same_margin_open_game')
+            for goals in (4, 5, 6):
+                if goals <= home + away:
+                    continue
+                candidates = []
+                for h in range(1, goals):
+                    a = goals - h
+                    if (h > a) - (h < a) != (home > away) - (home < away):
+                        continue
+                    score = f'{h}-{a}'
+                    price = odds(prices.get(score))
+                    if score in SCORES and price:
+                        candidates.append((abs(h - a - (home - away)), price, score))
+                if candidates:
+                    add(min(candidates)[2], 'higher_total')
+    return [{**item, 'alternatives': list(item['alternatives'].values())}
+            for item in compared.values() if item['alternatives']]
 
 
 def candidate_market_paths(pred, quotes, line):

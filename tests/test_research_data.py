@@ -55,6 +55,17 @@ def test_first_observation_is_not_opening_and_quotes_need_provenance(store):
     assert quote_records(row) == []
 
 
+def test_referee_cannot_see_quotes_dated_after_their_collection():
+    from scripts.research_data import sourced_evidence
+    row = dict(match(), analysis_cutoff='2026-10-01T13:00:00Z', ttg_change={'4': 1},
+               market_quotes={'correct_score': {'1-0': 8}}, v2_odds_dict={'a6': 12})
+    assert markets(sourced_evidence(row))['total_goals']['6'] == 12
+    row['quoted_at'] = '2026-10-01T12:01:00Z'
+    filtered = sourced_evidence(row)
+    assert not any(markets(filtered).values()) and 'ttg_change' not in filtered
+    assert any(d['status'] == 'invalid_quote_time_order' for d in filtered['collection_diagnostics'])
+
+
 def test_import_idempotent_and_timeline_orders_quotes_as_of_cutoff(store):
     first = match()
     second = {**first, 'captured_at': '2026-10-01T13:00:00Z', 'quoted_at': '2026-10-01T12:30:00Z', 'sp_home': 1.9}

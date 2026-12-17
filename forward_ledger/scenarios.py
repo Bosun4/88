@@ -8,8 +8,8 @@ from scripts import auto_actuals, espn_results
 from scripts.team_names import TEAM_NAME_MAPPING
 from scripts.fixture_identity import kickoff_time, match_actual, parse_time
 from scripts.metrics_ledger import normalize_score, score_channels
-from scripts.linked_markets import prior_quotes, compare_quotes, linked_markets, price_group
-from scripts.research_data import markets
+from scripts.linked_markets import prior_quotes, compare_quotes, linked_markets, price_group, score_path
+from scripts.research_data import markets, handicap_value
 from scripts.goal_anchors import summarize_anchors
 from scripts.research_data import ResearchStore, valid_url
 from scripts import secondary_score
@@ -22,6 +22,37 @@ POLICY = 'joint-refine-v30'
 def direction(score):
     home, away = map(int, score.split('-'))
     return (home > away) - (home < away)
+
+
+def verified_half_time(half, final):
+    half = normalize_score(half)
+    if half and all(int(h) <= int(f) for h, f in zip(half.split('-'), final.split('-'))):
+        return half
+    return None
+
+
+def rank_counts():
+    return {name: dict.fromkeys(('samples', 'primary_hits', 'alternative_hits',
+                                'direction_gained', 'direction_lost'), 0)
+            for name in ('second', 'third', 'one_less_same', 'one_less_shift')}
+
+
+def count_ranks(groups, primary, alternatives, actual):
+    if not primary:
+        return
+    for name, score in zip(('second', 'third'), alternatives):
+        keys = [name]
+        if name == 'second':
+            delta = [int(a) - int(b) for a, b in zip(primary.split('-'), score.split('-'))]
+            if sorted(delta) == [0, 1]:
+                keys.append('one_less_same' if direction(primary) == direction(score) else 'one_less_shift')
+        for key in keys:
+            counts = groups[key]
+            counts['samples'] += 1
+            counts['primary_hits'] += primary == actual
+            counts['alternative_hits'] += score == actual
+            counts['direction_gained'] += direction(score) == direction(actual) != direction(primary)
+            counts['direction_lost'] += direction(primary) == direction(actual) != direction(score)
 
 
 def summarize(entries, results, cutoff):
@@ -39,6 +70,7 @@ def summarize(entries, results, cutoff):
     eligible = {digest for *_, digest in price_history}
     anchor_samples = []
     tail_review, price_review = {}, {}
+    ranks = rank_counts()
     secondary_counts = secondary_score.empty_counts()
     balance_counts = score_balance.empty_results()
     balance_groups = score_balance.empty_results(score_balance.GROUPS)
@@ -85,6 +117,9 @@ def summarize(entries, results, cutoff):
                 candidate = normalize_score(item.get('score') if isinstance(item, dict) else item)
                 if candidate and candidate != primary and candidate not in ranked:
                     ranked.append(candidate)
+        # The primary always consumes a slot, even if an old top3 omitted it.
+        ranked = ranked[:2]
+        count_ranks(ranks, primary, ranked, score)
         if paired:
             paired_count += 1
             for name, value in scores.items():
@@ -166,7 +201,13 @@ def summarize(entries, results, cutoff):
             counts['actual_draw'] += actual_dir == 0
             counts['primary_band'] += bool(primary and in_band(sum(map(int, primary.split('-')))))
             counts['risk_band'] += any(in_band(sum(map(int, r.split('-')))) for r in risks)
+        half = verified_half_time(actual.get('half_time_score'), score)
+        line = handicap_value(row.get('give_ball'))
+        settlement = score_path(score, quotes, line)
         games.append({
+            **({'half_time_score': half} if half else {}),
+            'home_handicap': line, 'handicap_result': settlement['handicap'],
+            'total_selection': settlement['total'], 'score_selection': settlement['score_selection'],
             'fixture_key': key, 'lock_hash': entry['entry_sha256'], 'locked_at': locked.isoformat(),
             'league': row.get('league'), 'home_team': row.get('home_team'), 'away_team': row.get('away_team'),
             'kickoff_at': kickoff.isoformat(), **scores, 'paired': paired,
@@ -177,8 +218,9 @@ def summarize(entries, results, cutoff):
         })
     return {'policy': POLICY, 'scope': 'strict_forward', 'as_of': cutoff.isoformat(),
             'samples': paired_count, 'hits': hits, 'settled': len(games), 'pending': pending,
-            'matrix_to_draw': draw_shifts,
+            'rank_comparison': ranks, 'matrix_to_draw': draw_shifts,
             'anchor_review': summarize_anchors(anchor_samples),
+            'price_groups_review': score_balance.price_groups(anchor_samples),
             'balance_settlement': {'version': score_balance.VERSION, 'counts': balance_counts,
                                    'by_score': balance_groups, 'published_n': balance_published},
             'published_one_one': one_one,
@@ -243,7 +285,8 @@ def collect(data_dir):
                     and valid_url(game.get('source_url')) and normalize_score(game.get('actual_score'))
                     and game.get('period', '90min') == '90min'):
                 results.append({**entry, 'period': '90min', 'actual_score': game['actual_score'],
-                                'published_at': game['observed_at'], 'source_url': game['source_url']})
+                                'published_at': game['observed_at'], 'source_url': game['source_url'],
+                                'half_time_score': game.get('half_time_score')})
         if match_actual(row, results):
             continue
         if API_FOOTBALL_KEY and row.get('api_football_fixture_id'):

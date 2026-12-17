@@ -414,6 +414,10 @@ test('settled historical tiers use original quotes and retain fixtures absent fr
     source_url:'https://example.org/result',linked_markets:{watch_bands:['7+'],seven_plus_paths:[],
       price_groups:{'7+':'15≤价<23'},historical_tail:{code_matches:['5','6','7+'],prices:{'5':7.3,'6':12,'7+':17}}}};
   assert.match(ui.renderMatch({...view(m),settled:game}),/15≤价&lt;23.*7\+ 球 @17/);
+  m.prediction.linked_markets = {...game.linked_markets,historical_tail:{code_matches:['7+'],prices:{'7+':21}}};
+  const latest = ui.renderMatch({...view(m),settled:game});
+  assert.match(latest,/报价观察 · 页面快照.*7\+ 球 @21/);
+  assert.doesNotMatch(latest,/7\+ 球 @17/);
   assert.match(ui.renderRun({runtime:{scenario_review:{games:[game]}}},[]),/马竞 · 贝蒂斯.*5-6/);
 });
 
@@ -459,4 +463,36 @@ test('a rejected matrix switch cannot be presented as the primary score or addit
   const item=view(m);
   assert.match(ui.renderMatch(item), /保留 GPT 原判 · 矩阵改平依据不足/);
   assert.equal(ui.filterMatches([item],{status:'risk'}).length,0);
+});
+
+
+test('round compares the same fixtures, keeps first-lock rank and excludes quote-only scores', () => {
+  const m=clone(match), p=m.prediction;
+  p.predicted_score='1-1'; p.top3=[{score:'1-1'},{score:'1：0'},{score:'0-0'}];
+  p.referee_comparisons=[{original:{score:'1-1'},alternatives:[{score:'3-2',checks:['higher_total'],score_odds:'<img onerror=bad>'}]}];
+  const g={league:m.league,home_team:m.home_team,away_team:m.away_team,kickoff_at:m.kickoff_at,
+    primary:'1-0',actual_score:'1-0',period:'90min',half_time_score:'0-0',home_handicap:-1,handicap_result:'draw',
+    observed_at:'2026-09-19T14:00:00Z',ranked_alternatives:['1-1','2-1']};
+  const d={...snapshot,runtime:{scenario_review:{games:[g]}}};
+  const get=()=>view(m,d,Date.parse('2026-09-19T15:00:00Z'));
+  assert.equal(ui.renderRound([view(m,d)]),'');
+  const html=ui.renderRound([get()]);
+  assert.match(html,/首次锁档.*主线 1\/1.*页面快照.*主线 0\/1/);
+  assert.match(html,/改判丢失比分.*第 2 位命中.*-1 让平.*半全场 平胜/);
+  g.actual_score='3-2';
+  assert.equal((ui.renderRound([get()]).match(/前三未中/g)||[]).length,2);
+  assert.doesNotMatch(ui.renderMatch(get()),/<img onerror/);
+  g.period='penalties';
+  assert.equal(ui.renderRound([get()]),'');
+});
+
+test('goal ranges use counts from both price groups, never average rates or treat missing as zero', () => {
+  const review = {price_groups_review:{
+    '0':{near:{n:3,small:2,exact:0},above:{n:7,small:6,exact:2},off:{n:15,small:7,exact:1}},
+    '7+':{lt13:{n:4,five_six:1,exact:2},'13to23':{n:2,five_six:1,exact:0}}
+  }};
+  const html = ui.renderRun({runtime:{scenario_review:review}},[]);
+  assert.match(html,/≤2 球 8\/10 对 7\/15；0-0 2\/10 对 1\/15/);
+  assert.match(html,/5–6 球 2\/6 对 无样本；至少 7 球 2\/6 对 无样本/);
+  assert.doesNotMatch(html,/NaN|低于 5.25/);
 });
