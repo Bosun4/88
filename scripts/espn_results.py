@@ -36,7 +36,7 @@ LEAGUES.update({
 ALIASES.update({
     "大阪钢巴": "Gamba Osaka", "柏太阳神": "Kashiwa Reysol", "鹿岛鹿角": "Kashima Antlers",
     "町田泽维": "Machida Zelvia", "马姆洛迪": "Mamelodi Sundowns",
-    "埃因霍温": "PSV Eindhoven", "维迪斯": "Vitesse",
+    "埃因霍温": "PSV Eindhoven", "维迪斯": "Vitesse", "考文垂": "Coventry City",
 })
 
 

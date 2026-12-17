@@ -138,3 +138,75 @@ def test_espn_settles_only_a_unique_full_time_home_away_pair(status):
         assert match_result({**row, 'home_team': '都灵'}, [event], stamp) is None
     else:
         assert actual is None
+
+
+def test_half_time_rank_and_handicap_are_settled_from_the_first_lock_only():
+    row = {'league': '杯赛', 'home_team': '甲', 'away_team': '乙', 'give_ball': -2,
+           'kickoff_at': '2026-12-16T20:00:00Z', 'prediction': {'predicted_score': '3-0',
+           'top3': ['3-0', {'score': '2：0'}, '2-0'], 'score_scenarios': {'policy': scenarios.POLICY, 'gpt': '3-0'}}}
+    lock = {'fixture_key': 'g', 'entry_sha256': 'a', 'strict_forward': True,
+            'prediction_snapshot': row, 'locked_at_utc': '2026-12-16T11:00:00Z'}
+    result = {**row, 'actual_score': '2-0', 'half_time_score': '1:0', 'period': '90min',
+              'source_url': 'https://example.org/game', 'published_at': '2026-12-17T06:00:00+08:00'}
+    cutoff = datetime.fromisoformat(result['published_at'])
+    later = {**lock, 'entry_sha256': 'b', 'prediction_snapshot': {**row, 'prediction': {
+        **row['prediction'], 'predicted_score': '2-0'}}}
+    report = scenarios.summarize([lock, later], [result, result], cutoff)
+    assert report['settled'] == 1
+    game = report['games'][0]
+    assert (game['half_time_score'], game['handicap_result'], game['total_selection']) == ('1-0', 'draw', '2')
+    assert game['primary'] == '3-0' and game['ranked_alternatives'] == ['2-0']
+    counts = report['rank_comparison']
+    assert counts['second']['alternative_hits'] == counts['one_less_same']['alternative_hits'] == 1
+    assert counts['third']['samples'] == counts['one_less_shift']['samples'] == 0
+    impossible = scenarios.summarize([lock], [dict(result, half_time_score='1-1')], cutoff)
+    assert 'half_time_score' not in impossible['games'][0]
+    assert not scenarios.summarize([lock], [dict(result, period='penalties')], cutoff)['settled']
+    row['prediction']['top3'] = ['1-0','1-1','2-0']
+    clipped = scenarios.summarize([lock], [result], cutoff)
+    assert clipped['games'][0]['ranked_alternatives'] == ['1-0','1-1']
+    assert not clipped['channels']['ranked_alternatives']['hits']
+
+
+def test_referee_checks_mirror_prices_and_do_not_fabricate_unquoted_scores():
+    from scripts.linked_markets import referee_comparisons
+    quotes = {'correct_score': {'0-2': 6, '1-3': 9, '2-4': 26, '负其他': 12},
+              'total_goals': {'0': 15, '1': 6, '2': 4, '3': 3.5, '4': 4, '5': 8, '6': 12, '7+': 18},
+              'handicap': {'home_cover': 2.1, 'draw': 3.4, 'away_cover': 2.8}}
+    evidence = {'market_quotes': quotes, 'handicap': {'home_goal_adjustment': 2}}
+    analyst = {'context_risk': {'predicted_score': '0-3'}}
+    def paths():
+        checks = referee_comparisons(evidence, analyst)
+        return {p['score']: p for item in checks for p in item['alternatives']}
+    assert paths()['0-2']['checks'] == ['away_one_less', 'handicap_draw_shutout']
+    assert paths()['0-2']['handicap'] == 'draw' and '2-4' in paths()
+    quotes['total_goals']['7+'] = 23
+    assert set(paths()) == {'0-2'}
+    del quotes['total_goals']['2']
+    assert not paths()
+
+
+def test_matching_first_choices_still_compare_both_analysts_and_venue_goal_counts():
+    from scripts.linked_markets import referee_comparisons
+    quotes = {'correct_score': {'1-0': 7, '1-1': 6, '0-0': 10.5, '0-2': 15, '2-2': 11},
+              'total_goals': {'0': 10.5, '1': 4.7, '2': 3.25, '4': 5.8}}
+    day = '2026-12-16T05:00:00Z'
+    recent = {'fixture_id': 1, 'kickoff_at': '2026-12-10T10:00:00Z', 'venue_side': 'home',
+              'source_url': 'https://example.org/match', 'source': 'espn', 'captured_at': day,
+              'goals_for': 1, 'goals_against': 0}
+    late = {**recent, 'fixture_id': 2, 'venue_side': 'away', 'captured_at': '2026-12-16T07:00:00Z'}
+    evidence = {'market_quotes': quotes, 'analysis_cutoff': day, 'recent_form': {
+        'home': {'matches': [recent, recent]}, 'away': {'matches': [late]}}}
+    reports = {'market_history': {'predicted_score': '1-1', 'top3': [{'score':'0-2','logic':'反击'}]},
+               'context_risk': {'predicted_score': '1:1', 'risk_score_candidates': [{'score':'2-2','reason':'互攻'}]}}
+    check, = referee_comparisons(evidence, reports)
+    assert check['roles'] == ['market_history','context_risk']
+    options = {v['score']: v for v in check['alternatives']}
+    assert options['2-2']['checks'] == ['context_risk_risk']
+    assert options['0-2']['checks'] == ['market_history_second']
+    assert options['0-0']['checks'] == ['nil_nil']
+    assert check['original']['venue_support']['away']['opponent_conceded'] == {'hits':0,'n':1}
+    shutout = options['1-0']['venue_support']
+    assert shutout['away']['scored'] is None and shutout['away']['condition'] == 'exact_zero'
+    assert shutout['away']['opponent_conceded'] == shutout['home']['scored'] == {'hits':1,'n':1}
+    assert options['2-2']['venue_support']['home']['scored'] == {'hits':0,'n':1}

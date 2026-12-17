@@ -142,7 +142,8 @@ def main():
     print()
     print("逐场:")
     for s in scored:
-        f = "✓" if s["dir_hit"] else "✗"
+        # Redirected Windows consoles may use GBK, which cannot encode checkmarks.
+        f = "OK" if s["dir_hit"] else "--"
         sf = "S" if s["score_hit"] else " "
         ai = s["ai_probs"]; im = s["implied"]
         aistr = f"AI[{ai[0]*100:.0f}/{ai[1]*100:.0f}/{ai[2]*100:.0f}]" if ai else "AI[?]"

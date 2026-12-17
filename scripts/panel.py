@@ -16,18 +16,20 @@ try:
     from .score_policy import SYSTEM, INSTRUCTIONS, score_only_row
     from .prematch_guard import prematch_status
     from .fixture_identity import parse_time
+    from .linked_markets import referee_comparisons
 except ImportError:
     from single_pass import compact_evidence, _digest, _load_cache, _save_cache
     from score_policy import SYSTEM, INSTRUCTIONS, score_only_row
     from prematch_guard import prematch_status
     from fixture_identity import parse_time
+    from linked_markets import referee_comparisons
 
-VERSION = 'gpt-panel-v30.2'
+VERSION = 'gpt-panel-v30.3'
 ANALYSTS = ('market_history', 'context_risk')
 ROLES = {
     'market_history': '你是GPT盘口与历史分析师。交叉胜平负、竞彩让球、比分、总进球、半全场；从开盘定价者视角解释报价结构与赔付风险，核对官方初盘和首次采集的区别。阅读历史相似案例的样本期、成功与失败及缺口；缺初盘不得声称复原开盘策略。给出主线、相邻比分与最强反证，不推导胜率。',
     'context_risk': '你是GPT近况与风险分析师。审计近30天及近5/10场、主客场、对手、休息、伤停首发与赛程。以市场风险管理者视角比较热门、平局、反向与高分路径；为报价变化提供阵容消息、正常风控等替代解释，不编造资金流或庄家意图，不为博冷而博冷。',
-    'final': '你是GPT唯一终审。先核原始证据，再按review_context审查可用初审，逐份说明采纳、驳回、分歧与失效条件。两份初审均由同一GPT产生，不是独立机构确认，不能多数投票。不得复制初审的调用状态叙述，不把自己列为初审。独立审查原主线为什么可能错，再核对一个最强竞争比分。若该比分依据更强，可直接作为主线。两个初审雷同不能替代反证。',
+    'final': '你是GPT唯一终审。先核原始证据，再按review_context审查可用初审，逐份说明采纳、驳回、分歧与失效条件。两份初审均由同一GPT产生，不是独立机构确认，不能多数投票。不得复制初审的调用状态叙述，不把自己列为初审。独立审查原主线为什么可能错，再核对一个最强竞争比分。若该比分依据更强，可直接作为主线。两个初审雷同不能替代反证。逐一核对 score_checks 中差一球的真实报价、让平和零封路径。解释主队或客队多进这一球需要哪些已知事实，谁的进球更脆弱。若总球多档同时偏低，另审领先后被追回的高球情景。用最强反证决定主线和前三的实际顺序，给出具体淘汰理由。对照表仅列可能路径，不自动增加候选名额。',
 }
 ANALYST_STAGE = ('这是独立初审阶段，analyst_outputs为空是正常隔离，不表示任何模型调用失败。'
                  '五步摘要只写你自己的比赛证据、候选比较和失效条件，不评价其他模型是否缺席，不声称已执行终审。')
@@ -139,6 +141,8 @@ async def _run_panel(engine, evidence):
                           'stage': 'final_review' if phase == 'panel_final' else 'independent_analysis',
                           'analyst_availability': availability or {}, 'final_referee': 'gpt'}
         packet = {'review_context': review_context, 'evidence': entry, 'analyst_outputs': analysts or {}}
+        if role == 'final':
+            packet['score_checks'] = referee_comparisons(entry, analysts or {})
         instructions = ROLES[role] + '\n' + (ANALYST_STAGE if phase == 'panel_analysis' else '') + '\n' + INSTRUCTIONS
         key = _digest({'version': VERSION, 'model': engine._model_for(name),
                        'endpoint': engine.get_url_for_ai(name), 'phase': phase, 'role': role,
@@ -210,6 +214,8 @@ async def _run_panel(engine, evidence):
         if row:
             row = score_only_row(verified_sources(row, entry))
             row['review_context'] = copy.deepcopy(review_context)
+            if role == 'final':
+                row['referee_comparisons'] = packet['score_checks']
         valid = bool(row and row.get('final_direction') in {'home', 'draw', 'away'} and not row.get('is_abstain'))
         status = {**status, 'ai_name': name, 'role': role, 'phase': phase, 'match_ids': [idx],
                   'model': engine._model_for(name), 'evidence_hash': key,

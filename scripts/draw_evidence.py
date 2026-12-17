@@ -38,8 +38,8 @@ def count_zero(groups, price, actual):
         group['nil_nil'] += goals == 0
 
 
-def one_one_evidence(form, cutoff):
-    """Count matches, not goals: one cup rout must never represent several matches."""
+def verified_venue_rows(form, cutoff):
+    """Return one uncontested, same-venue observation per kickoff within 30 days."""
     until = parse_time(cutoff)
     out = {}
     for side in ('home', 'away'):
@@ -61,13 +61,34 @@ def one_one_evidence(form, cutoff):
             if when in unique and unique[when] != record:
                 conflicts.add(when)
             unique[when] = record
-        rows = [r for k,r in unique.items() if k not in conflicts]
+        out[side] = [r for k,r in unique.items() if k not in conflicts]
+    return out
+
+
+def one_one_evidence(form, cutoff):
+    """Count matches, not goals: one cup rout must never represent several matches."""
+    out = {}
+    for side, rows in verified_venue_rows(form, cutoff).items():
         def counts(items):
             return {'n': len(items), 'scored': sum(gf > 0 for gf, _, _ in items),
                     'conceded': sum(ga > 0 for _, ga, _ in items)}
         out[side] = {**counts(rows), 'by_competition': {
             comp: counts([r for r in rows if r[2] == comp]) for comp in sorted({r[2] for r in rows})}}
     return out
+
+
+def goal_evidence(rows, score):
+    """Separate the two samples: scoring and opposing concessions are not votes."""
+    support = {}
+    for side, opponent, target in zip(('home', 'away'), ('away', 'home'), map(int, score.split('-'))):
+        def tally(games, index):
+            if not games:
+                return None
+            return {'hits': sum(v[index] >= target if target else v[index] == 0 for v in games),
+                    'n': len(games)}
+        support[side] = {'goals': target, 'condition': 'at_least' if target else 'exact_zero',
+                         'scored': tally(rows[side], 0), 'opponent_conceded': tally(rows[opponent], 1)}
+    return support
 
 
 def scoring_paths(samples):
