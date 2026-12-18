@@ -481,6 +481,13 @@ test('round compares the same fixtures, keeps first-lock rank and excludes quote
   assert.match(html,/改判丢失比分.*第 2 位命中.*-1 让平.*半全场 平胜/);
   g.actual_score='3-2';
   assert.equal((ui.renderRound([get()]).match(/前三未中/g)||[]).length,2);
+  assert.match(ui.renderRound([get()]),/仅报价对照/);
+  p.risk_score_candidates=[{score:'3：2',reason:'追分'}];
+  assert.match(ui.renderRound([get()]),/风险栏命中/);
+  assert.doesNotMatch(ui.renderRound([get()]),/仅报价对照/);
+  p.is_abstain=true;
+  assert.doesNotMatch(ui.renderRound([get()]),/风险栏命中|仅报价对照/);
+  p.is_abstain=false;
   assert.doesNotMatch(ui.renderMatch(get()),/<img onerror/);
   g.period='penalties';
   assert.equal(ui.renderRound([get()]),'');

@@ -364,13 +364,19 @@ var Dashboard = (() => {
     const half = canonicalScore(g.half_time_score);
     const lock = rankedResult(g.primary,g.ranked_alternatives,actual);
     const current = m.abstain ? rankedResult(null,[],actual) : rankedResult(m.p.predicted_score,m.p.top3,actual);
+    const chosen = items=>Array.isArray(items) && items.some(v=>canonicalScore(v?.score ?? v)===actual);
+    const comparison = Array.isArray(m.p.referee_comparisons) && m.p.referee_comparisons.some(c=>chosen(c?.alternatives));
+    const attribution = m.abstain || current.index>=0 ? '' :
+      chosen(m.p.risk_score_candidates) ? '风险栏命中' :
+      canonicalScore(m.p.score_scenarios?.challenger?.score)===actual ? '正式备选命中' :
+      comparison ? '仅报价对照' : '';
     const change = lock.first && current.first && lock.first !== current.first;
     const right = score=>resultLabel(score)===resultLabel(actual);
     const note = !change ? '' : lock.index === 0 ? '改判丢失比分' : current.index === 0 ? '改判命中比分' :
       right(lock.first) !== right(current.first) ? (right(current.first) ? '改对方向' : '改错方向') : '主线变更';
     const line = g.home_handicap;
     const handicap = Number.isInteger(line) && handicapLabel[g.handicap_result] ? (line>0?'+':'')+line+' '+handicapLabel[g.handicap_result] : '让球未知';
-    return {m,actual,half,lock,current,note,handicap,halfFull:half ? resultLabel(half)+resultLabel(actual) : '—'};
+    return {m,actual,half,lock,current,note,attribution,handicap,halfFull:half ? resultLabel(half)+resultLabel(actual) : '—'};
   }
   function renderRound(rows) {
     const games = rows.map(settledRow).filter(Boolean);
@@ -382,12 +388,15 @@ var Dashboard = (() => {
       '</span><span>前三覆盖 '+hits(key,r=>r.index>=0)+'/'+pair.length+'</span></div>';
     const rank = r=>'<span class="round-rank '+(r.index===0?'exact':r.index>0?'placed':'')+'"><b>'+esc(r.first || '—')+'</b><small>'+esc(r.label)+'</small></span>';
     const items = games.map(g=>'<a class="round-row" href="#'+esc(g.m.key)+'"><span class="round-teams">'+esc(g.m.home)+' · '+esc(g.m.away)+
-      '<small>'+esc(g.note || g.m.league)+'</small></span><span class="round-final"><b>'+esc(g.actual)+'</b><small>半场 '+esc(g.half || '—')+'</small></span>'+
+      '<small>'+esc([g.note,g.attribution].filter(Boolean).join(' · ') || g.m.league)+'</small></span><span class="round-final"><b>'+esc(g.actual)+'</b><small>半场 '+esc(g.half || '—')+'</small></span>'+
       rank(g.lock)+rank(g.current)+'<span class="round-line">'+esc(g.handicap)+'<small>半全场 '+esc(g.halfFull)+'</small></span></a>').join('');
+    const directions = new Set(pair.map(g=>resultLabel(g.current.first)));
+    const baseline = pair.length>1 && directions.size===1 ? '<p>可比的 '+pair.length+' 场主线全部选了'+
+      ({胜:'主胜',平:'平局',负:'客胜'})[resultLabel(pair[0].current.first)]+'，这组成绩无法衡量区分胜平负的能力。</p>' : '';
     return '<section class="round-review" id="round-review"><h2>本轮赛果 <small>'+games.length+' / '+rows.length+' 场已核验</small></h2>'+
       (pair.length ? '<div class="round-totals">'+summary('lock','首次锁档')+summary('current','页面快照')+'</div>' : '')+
       '<div class="round-head"><span>比赛</span><span>90 分钟</span><span>首锁</span><span>页面快照</span><span>主队让球</span></div>'+items+
-      '<p>同场对比仅统计两版均有主线的比赛。前三每场最多计一次覆盖。点选比赛可查看候选与赛果来源。</p></section>';
+      baseline+'<p>仅比较两版均有主线的比赛。前三每场最多计一次；风险栏、正式备选与报价对照另列。点选比赛查看赛果来源。</p></section>';
   }
   function renderRefereeChecks(p) {
     const checks = p.referee_comparisons;

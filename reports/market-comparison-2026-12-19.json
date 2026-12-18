@@ -1,0 +1,154 @@
+[
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52320\",\"2026-12-17\"]",
+    "lock_hash": "8a897fccb9bdb55d4b3a9ba4562db127435d7823cc5f95663d3ffbfcb03b857b",
+    "league": "欧协联",
+    "home_team": "贝红星",
+    "away_team": "特拉布宗",
+    "kickoff_at": "2026-12-17T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915622",
+    "provider_teams": {
+      "home": "Red Star Belgrade",
+      "away": "Trabzonspor"
+    },
+    "actual_score": "2-1",
+    "source_url": "https://www.espn.com/soccer/commentary/_/gameId/401915622",
+    "observed_at": "2026-12-18T19:47:21.636290+00:00",
+    "half_time_score": "0-1"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52319\",\"2026-12-17\"]",
+    "lock_hash": "176e6fbdbd12d5e6cd4e504287eb81d87882416476b9484e981085bdebb006ee",
+    "league": "欧协联",
+    "home_team": "特温特",
+    "away_team": "阿拉木图",
+    "kickoff_at": "2026-12-17T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915624",
+    "provider_teams": {
+      "home": "FC Twente",
+      "away": "Kairat Almaty"
+    },
+    "actual_score": "1-0",
+    "source_url": "https://www.espn.com/soccer/commentary/_/gameId/401915624",
+    "observed_at": "2026-12-18T19:47:21.636290+00:00",
+    "half_time_score": "1-0"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52328\",\"2026-12-17\"]",
+    "lock_hash": "faaca764ab41347c019ad47dfb5e52c176c49619ce6f3c3e12e4320925222bd6",
+    "league": "欧协联",
+    "home_team": "中日德兰",
+    "away_team": "斯海杜克",
+    "kickoff_at": "2026-12-17T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915730",
+    "provider_teams": {
+      "home": "FC Midtjylland",
+      "away": "Hajduk Split"
+    },
+    "actual_score": "0-0",
+    "source_url": "https://www.espn.com/soccer/commentary/_/gameId/401915730",
+    "observed_at": "2026-12-18T19:47:21.636290+00:00",
+    "half_time_score": "0-0"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52318\",\"2026-12-17\"]",
+    "lock_hash": "7dff2ee4b39b5432f0988c768abc042400aaaa95b2e1f8969e5c9a5fbbf91054",
+    "league": "欧协联",
+    "home_team": "亚特兰大",
+    "away_team": "米亚尔比",
+    "kickoff_at": "2026-12-17T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915626",
+    "provider_teams": {
+      "home": "Atalanta",
+      "away": "Mjällby AIF"
+    },
+    "actual_score": "4-0",
+    "source_url": "https://www.espn.com/soccer/commentary/_/gameId/401915626",
+    "observed_at": "2026-12-18T19:47:21.636290+00:00",
+    "half_time_score": "3-0"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52327\",\"2026-12-17\"]",
+    "lock_hash": "1288ddc111f0e56d2be6db6bd4d79fdd529e086f7bf9b254653fa47e5067c4b4",
+    "league": "欧协联",
+    "home_team": "北西兰",
+    "away_team": "库奥皮奥",
+    "kickoff_at": "2026-12-17T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915729",
+    "provider_teams": {
+      "home": "FC Nordsjælland",
+      "away": "KuPS Kuopio"
+    },
+    "actual_score": "5-1",
+    "source_url": "https://www.espn.com/soccer/commentary/_/gameId/401915729",
+    "observed_at": "2026-12-18T19:47:21.636290+00:00",
+    "half_time_score": "2-0"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52326\",\"2026-12-17\"]",
+    "lock_hash": "9bf3dc9d24069e40cad372e242efc2db3e870962f3e2b18dd44d66191d59775d",
+    "league": "欧协联",
+    "home_team": "摩纳哥",
+    "away_team": "红色小鬼",
+    "kickoff_at": "2026-12-17T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915627",
+    "provider_teams": {
+      "home": "AS Monaco",
+      "away": "Lincoln Red Imps"
+    },
+    "actual_score": "6-0",
+    "source_url": "https://www.espn.com/soccer/commentary/_/gameId/401915627",
+    "observed_at": "2026-12-18T19:47:21.636290+00:00",
+    "half_time_score": "5-0"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52317\",\"2026-12-17\"]",
+    "lock_hash": "d784c7b99e228b9203d725becc7fd1d226caf8e1c653cbf4bdd6a907e526ad56",
+    "league": "欧协联",
+    "home_team": "根特",
+    "away_team": "布兰",
+    "kickoff_at": "2026-12-17T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915618",
+    "provider_teams": {
+      "home": "KAA Gent",
+      "away": "SK Brann"
+    },
+    "actual_score": "2-0",
+    "source_url": "https://www.espn.com/soccer/commentary/_/gameId/401915618",
+    "observed_at": "2026-12-18T19:47:21.636290+00:00",
+    "half_time_score": "1-0"
+  },
+  {
+    "fixture_key": "[\"fixture\",\"wencai\",\"52316\",\"2026-12-17\"]",
+    "lock_hash": "526eb8fb461e4d990ebc30e27e6cc3f62675a36cfd0326a79ac7e009d9bfeff3",
+    "league": "欧协联",
+    "home_team": "阿贾克斯",
+    "away_team": "赫塔费",
+    "kickoff_at": "2026-12-17T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401915731",
+    "provider_teams": {
+      "home": "Ajax Amsterdam",
+      "away": "Getafe"
+    },
+    "actual_score": "1-2",
+    "source_url": "https://www.espn.com/soccer/commentary/_/gameId/401915731",
+    "observed_at": "2026-12-18T19:47:21.636290+00:00",
+    "half_time_score": "1-0"
+  }
+]

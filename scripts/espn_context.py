@@ -28,14 +28,23 @@ def fixture_teams(match, events):
 
 def read_schedule(team_id, future):
     url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/{team_id}/schedule"
-    response = requests.get(url, params={"fixture": "true"} if future else {}, timeout=6)
-    response.raise_for_status()
-    data = response.json()
-    if (not isinstance(data, dict) or str((data.get("team") or {}).get("id")) != team_id
-            or not isinstance(data.get("events"), list)):
-        raise ValueError("unverified_schedule_identity")
-    return data["events"], {"source": "espn", "source_url": response.url,
-                            "captured_at": datetime.now(timezone.utc).isoformat()}
+
+    def load(params):
+        response = requests.get(url, params=params, timeout=6)
+        response.raise_for_status()
+        data = response.json()
+        if (not isinstance(data, dict) or str((data.get("team") or {}).get("id")) != team_id
+                or not isinstance(data.get("events"), list)):
+            raise ValueError("unverified_schedule_identity")
+        return data["events"], {"source": "espn", "source_url": response.url,
+                                "captured_at": datetime.now(timezone.utc).isoformat()}
+
+    events, proof = load({"fixture": "true"} if future else {})
+    # Some clubs have no default competition. Ask for the explicit season once,
+    # only on a valid empty history, and retain that response's own timestamp.
+    if not events and not future:
+        return load({'season': datetime.now(timezone.utc).year})
+    return events, proof
 
 
 def schedule_facts(events, team_id, proof, kickoff, future):
@@ -77,7 +86,15 @@ def schedule_facts(events, team_id, proof, kickoff, future):
 def fill_missing_context(matches):
     """Bound concurrency, share league/day schedules, and isolate provider or identity failures."""
     now = datetime.now(timezone.utc)
-    rows = [m for m in matches if m.get("league") in LEAGUES and kickoff_time(m) and now < kickoff_time(m)]
+    rows = []
+    for match in matches:
+        kickoff = kickoff_time(match)
+        if not kickoff or kickoff <= now:
+            continue
+        if match.get('league') not in LEAGUES:
+            match.setdefault('collection_diagnostics', []).append({'source': 'espn', 'status': 'unsupported_league'})
+            continue
+        rows.append(match)
     def read(function, *args):
         try:
             return function(*args), None
