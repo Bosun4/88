@@ -511,6 +511,10 @@ test('v31 ties late starters to the same early record and escapes names and desc
   const late={...m,early_capture:m.captured_at,checked_at:'2026-09-19T07:59:59Z',minutes:60,late_lineup_diff:{home:{start:['<svg onload=alert(1)>']}}};
   const html=ui.renderMatch(view(m,{...snapshot,lateMatches:[late]}));
   assert.match(html,/33.0%/);assert.match(html,/已更新临场/);assert.match(html,/第 3 位/);
+  m.prediction.adaptive_lines.goal_curve={centre:3.47,mode:3};
+  m.prediction.adaptive_lines.goal_ladder={peak_hits:['4'],peaks:{'4':{over:4.05,cut:4.15,test:{same:4,n:13},status:'supported'}},crossings:[{from:'<i>4</i>',to:5}]};
+  const peaks=ui.renderMatch(view(m));
+  assert.match(peaks,/本场落入/);assert.ok(peaks.includes('4/13'));assert.match(peaks,/重心 3.47/);assert.doesNotMatch(peaks,/<i>4/);
   assert.doesNotMatch(html,/<svg onload|<i>name/);
   assert.doesNotMatch(ui.renderMatch(view(m,{...snapshot,lateMatches:[{...late,early_capture:'different'}]})),/已更新临场/);
 });
