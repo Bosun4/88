@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>主比分调整复盘 · 小鱼儿</title>
+<style>
+:root{color-scheme:dark;--green:#7fe2b8;--muted:#b1bfce;--line:#2a4055}*{box-sizing:border-box}body{margin:0;background:#0b1421;color:#eff5fb;font:15px/1.7 system-ui,'Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums}main{max-width:1120px;padding:30px 18px 60px;margin:auto}a{color:var(--green);text-underline-offset:4px}nav,.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}h1{font-size:clamp(24px,4vw,34px);line-height:1.3;margin:24px 0 10px}h2{font-size:19px;margin:24px 0 8px}p,small{color:var(--muted);margin:6px 0 14px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}article,.scroll,details{background:#112235;border:1px solid var(--line);border-radius:12px}article,details{padding:15px}article strong{display:block;color:var(--green);font-size:22px}summary{cursor:pointer}details{margin-top:14px}details p{margin:12px 0 0}.scroll{overflow:auto;max-height:68vh}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-size:14px}th,td{padding:10px 13px;border-bottom:1px solid var(--line)}th{position:sticky;top:0;background:#193046}tr.gain td:last-child{color:var(--green)}tr.loss td:last-child,.warn{color:#ffca86}input,select{font:inherit;padding:6px 10px;max-width:100%;background:#132739;color:inherit;border:1px solid #47647f;border-radius:8px}.controls{margin:12px 0}@media(max-width:720px){main{padding:18px 12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}article{padding:10px}article strong{font-size:18px}th,td{padding:8px 10px}}
+</style></head><body><main>
+<nav><a href="../">← 预测首页</a><a href="score-ladder.html">全比分逐档收窄</a><a href="score-pairs.html">四组比分专题</a><a href="goal-curves.html">总球曲线</a></nav>
+<h1>副选升为主线，哪些场次改对了？</h1>
+<p>v32 赛后重放 · 2026 年 9 月 19 日至 12 月 17 日 · 常规时间。规则设计参考了已知赛果，只用各场赛前留下的报价与资料重排。<strong class="warn">不计入真实赛前成绩。</strong></p>
+<div class="cards"><article>主比分命中<strong>36 → 39 / 283</strong></article><article>前三覆盖<strong>94 → 97 / 283</strong></article><article>胜平负命中<strong>149 → 151 / 283</strong></article><article>实际 4+ 球中识别<strong>9 → 18 / 98</strong></article></div>
+<p>13 场改分中，4 场改对，1 场改错，8 场两版都没中。主推至少四球的场次从 15 增至 27，其中 18 场实际达到四球。点实际比分查看赛前曲线。</p>
+<div class="controls"><select aria-label="复盘范围" id="filter"><option value="changed">全部改分</option><option value="gain">改对</option><option value="loss">改错</option><option value="miss">两版都未中且改分</option><option value="draw">2–2 报价窗口</option><option value="diff">账本与页面不一致</option><option value="all">全部有主比分</option></select><input id="search" type="search" aria-label="搜索球队" placeholder="搜索球队"><span id="count" role="status">读取中…</span></div>
+<div class="scroll"><table><thead><tr><th>开球日 UTC</th><th>主队 / 客队</th><th>页面原判</th><th>v32 重放</th><th>实际</th><th>候选来源</th><th>得失</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details open><summary>三种判断的依据和反例</summary>
+<p><b>三球到四球：</b>亚特兰大主让二球，三球 3.60、四球 3.70，风险栏的 4–0 仍让胜，3–1 则让平。新版选 4–0。英格兰对捷克也满足条件，却把正确的 3–0 改错了。</p>
+<p><b>六球和 7+：</b>摩纳哥主让三球，六球 5.50、7+ 4.30，本赛事 13 分对 3 分。六球路径中 6–0 高于 5–1 和 4–2。胜其他 3.25 是整组报价。拜仁对斯拉维亚的 5–1 则错在强弱方向，实际 3–5。</p>
+<p><b>2–2：</b>比分低于 10、四球在 4.00–5.25 时，19 场中 4 场打出，两场原来弃权。正式副选或风险与平赔、让球及矩阵相符时可以升到主线。另有同公司大 3 与受让方报价核验；这批没有可用的同场亚洲报价，不能拿它解释历史命中。</p></details>
+<details><summary>样本、日期和版本</summary><p>363 条锁档中，355 场有赛前曲线，339 场有赛果，扣除 56 场弃权后为 283 场。只替换最后一步；未重新请求 GPT。8 场账本摘要与页面主线不同，按快照中与前三一致的页面主线计，切换筛选查看差异。12 月 6 日前精确比分 24 → 24 / 176，此后 12 → 15 / 107。两段均参与规则研究。</p><p><a href="score-review.json" download>下载逐场复核数据</a>　<a href="https://github.com/Bosun4/88/blob/main/reports/v32-score-transitions.md">规则、边界与复算方法</a></p></details>
+</main><script>
+'use strict';
+const el=id=>document.getElementById(id);
+async function load(){
+  const read=async name=>{const r=await fetch(name);if(!r.ok)throw Error();return r.json()};
+  const [review,quotes]=await Promise.all([read('score-review.json'),read('goal-curves.json')]);
+  const byID=new Map(review.pairs.map(r=>[r.id,r]));
+  const windows=review.draw_window.map(r=>byID.get(r.id)||quotes.matches.find(q=>q.id===r.id));
+  function render(){
+    const f=el('filter').value,q=el('search').value.trim().toLowerCase();
+    const rows=el('rows');rows.replaceChildren();
+    for(const r of f==='draw'?windows:review.pairs){
+      const home=r.home||r.home_team, away=r.away||r.away_team;
+      const kind=!r.before?'abstain':r.before===r.after?'keep':r.after===r.actual?'gain':r.before===r.actual?'loss':'miss';
+      if(!(home+away).toLowerCase().includes(q))continue;
+      if(f==='changed'?kind==='keep':f==='diff'?r.before===r.ledger_score:!['all','draw',kind].includes(f))continue;
+      const tr=rows.insertRow();tr.className=kind;
+      const cell=v=>{const td=tr.insertCell();td.textContent=v;return td};
+      cell(r.date||r.kickoff_at.slice(0,10));cell(home+' / '+away);cell(r.before||'弃权');cell(r.after||'弃权');
+      const a=document.createElement('a');a.textContent=r.actual||r.score;a.href='goal-curves.html#'+encodeURIComponent(r.id);cell('').append(a);
+      cell(f==='diff'?'账本 '+r.ledger_score:r.origin||'—');cell(({keep:'保留',gain:'改对',loss:'改错',miss:'均未中',abstain:'未改'})[kind]);
+    }
+    el('count').textContent=rows.rows.length+' 场';
+  }
+  el('filter').onchange=el('search').oninput=render;render();
+}
+load().catch(()=>{el('count').textContent='逐场数据暂不可用，请刷新重试。'});
+</script></body></html>

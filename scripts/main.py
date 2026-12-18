@@ -349,7 +349,7 @@ def main():
 
         final_output = {
             "update_time": now_time.strftime("%Y-%m-%d %H:%M:%S"),
-            "version": "MAX-v31-GPT-RESEARCH",
+            "version": "MAX-v32-GPT-RESEARCH",
             "scope": "today_only",
             "top4": [],
             "matches": {
