@@ -34,6 +34,7 @@ LEAGUES.update({
     "日职": "jpn.1", "杯赛": "all", "欧协联": "uefa.europa.conf",
 })
 ALIASES.update({
+    "摩纳哥": "AS Monaco", "鹿岛": "Kashima Antlers",
     "大阪钢巴": "Gamba Osaka", "柏太阳神": "Kashiwa Reysol", "鹿岛鹿角": "Kashima Antlers",
     "町田泽维": "Machida Zelvia", "马姆洛迪": "Mamelodi Sundowns",
     "埃因霍温": "PSV Eindhoven", "维迪斯": "Vitesse", "考文垂": "Coventry City",

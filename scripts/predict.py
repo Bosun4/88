@@ -594,17 +594,23 @@ def normalize_match(raw_m: Dict[str, Any]) -> Dict[str, Any]:
     m["guest"] = away
 
     skip = {"vote", "change", "points", "information", "prediction", "stats", "smart_signals", "recommendation"}
-    if m.get("sp_home") is None:
+    # A missing official price must not inherit a bookmaker or historical quote.
+    official = m.get('source') == 'wencai' and m.get('market_type') in ('open', 'incomplete', 'handicap_only')
+    if official:
+        from scripts.research_data import odds
+        for key in ('sp_home', 'sp_draw', 'sp_away'):
+            m[key] = None if m['market_type'] == 'handicap_only' else odds(raw_m.get(key))
+    if not official and m.get("sp_home") is None:
         v = _deep_find_value(m, ["win", "odds_win", "spf_sp3", "sp3", "胜"], skip)
         if v is not None:
             m["sp_home"] = v
             m["win"] = v
-    if m.get("sp_draw") is None:
+    if not official and m.get("sp_draw") is None:
         v = _deep_find_value(m, ["draw", "same", "odds_draw", "spf_sp1", "sp1", "平"], skip)
         if v is not None:
             m["sp_draw"] = v
             m["same"] = v
-    if m.get("sp_away") is None:
+    if not official and m.get("sp_away") is None:
         v = _deep_find_value(m, ["lose", "away_win", "odds_lose", "spf_sp0", "sp0", "负"], skip)
         if v is not None:
             m["sp_away"] = v
@@ -4238,7 +4244,7 @@ def run_predictions(raw: Dict[str, Any], use_ai: bool = True):
     ms = [normalize_match(m) for m in raw_ms]
 
     print("\n" + "=" * 92)
-    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | GPT 终审 / v30 联合比分矩阵 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
+    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | GPT 终审 / v31 联合比分矩阵 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
     print("=" * 92)
 
     try:
@@ -5049,12 +5055,12 @@ _score_total = _BASE_SCORE_TOTAL
 _score_btts = _BASE_SCORE_BTTS
 _score_goal_band = _BASE_SCORE_GOAL_BAND
 
-ENGINE_VERSION = "MAX-v30.3-GPT-RESEARCH"
+ENGINE_VERSION = "MAX-v31-GPT-RESEARCH"
 ENGINE_ARCHITECTURE = (
     "逐场 GPT 盘口与历史 / GPT 近况与风险独立初审 → GPT 终审；最多三次调用，禁止重试；"
     "保留HHAD让球语义、CRS比分簇、总进球及变化证据和相邻比分审计；"
     "外部事实以实际输入来源为准，证据缺口与推荐闸门独立展示；"
-    "GPT 终审后由 v30 联合矩阵检查兜底比分，记录原比分、方向变化及风险。"
+    "GPT 终审后由 v31 联合矩阵、动态报价和同场地证据核对主次顺序。"
 )
 
 
@@ -6648,8 +6654,8 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
         candidates = pred.get("top3", [])
         first = next((c for c in candidates if c.get("score") == score), None)
         if audit.get("changed"):
-            first = {"score": score, "prob": None, "logic": "v30 主比分 · " + pred["score_scenarios"]["selection"]}
-            pred["decision_source"] = "gpt_panel:v30_joint_matrix"
+            first = {"score": score, "prob": None, "logic": "联合矩阵主比分 · " + pred["score_scenarios"]["selection"]}
+            pred["decision_source"] = "gpt_panel:v31_joint_matrix"
             pred["goal_band"] = _score_goal_band(score)
         pred["top3"] = ([first or {"score": score, "prob": None, "logic": "GPT 终审"}] +
                         [c for c in candidates if c.get("score") != score])[:3]
@@ -6657,6 +6663,8 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
         register_comparison(pred, quotes, match_obj.get('forward_score_review') or {})
         from scripts.score_balance import apply_balance
         apply_balance(pred, quotes, match_obj)
+        from scripts.adaptive_lines import apply_lines
+        apply_lines(pred)
         if pred["predicted_score"] != score:
             pred["goal_band"] = _score_goal_band(pred["predicted_score"])
         pred["candidate_market_paths"] = candidate_market_paths(pred, quotes, pred["linked_markets"]["home_handicap"])
@@ -6803,7 +6811,7 @@ def _enrich_v27(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> Dict[str, An
 
             # 应用庄家调整（可能降低信心度或推荐等级）
             pred = apply_bookmaker_adjustment(pred, bookmaker_analysis)
-            if pred.get("analysis_policy") in {"score-first-v29", "score-first-v30"}:
+            if pred.get("analysis_policy") in {"score-first-v29", "score-first-v30", "score-first-v31"}:
                 grade = pred["recommendation_grade"]
                 rec = pred["recommendation"]
                 rec.update(tier=grade, bet_confidence=pred["confidence"])

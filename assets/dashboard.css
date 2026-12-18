@@ -64,3 +64,11 @@
 .jm-bar{height:9px;border-radius:5px;background:#e8ebf1;overflow:hidden}
 .jm-bar i{display:block;height:100%;background:linear-gradient(90deg,#6c8cff,#9db4ff);border-radius:5px}
 .jm-p{font-variant-numeric:tabular-nums;opacity:.8}
+
+/* Match evidence and the independently labelled replay */
+.monaco31,.lines31{font-size:13px;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow-wrap:anywhere;color:var(--text)}
+.monaco31{margin:0 0 14px;border-left:3px solid var(--green)}.monaco31 summary,.lines31 summary{padding:11px 15px;font-weight:600;color:var(--green)}.monaco31 summary b{font-weight:500;margin-left:18px;color:var(--muted)}
+.lines31{margin:0 20px 14px}.grid31{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-radius:10px;overflow:hidden}
+.grid31 section{padding:14px 16px;background:var(--panel);min-width:0}.grid31 small,.grid31 span,.grid31 strong{display:block}.grid31 small{font-size:12px}.grid31 strong{font-size:16px;margin:4px 0;color:var(--green);font-variant-numeric:tabular-nums}.grid31 span{font-size:12px;line-height:1.65}
+.lines-body,.monaco31 p,.line-reason{padding:10px 15px}.lines-body p{margin-bottom:8px}.lines-table{overflow-x:auto}.lines-table table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;text-align:left}.lines-table :is(td,th){padding:7px 5px;border-bottom:1px solid var(--line)}.late-note{border-left:3px solid var(--green);padding:10px;margin:10px 0}
+@media(max-width:900px){.grid31{grid-template-columns:repeat(2,minmax(0,1fr))}.lines31{margin:0 10px 10px}.grid31 section{padding:10px}.grid31 strong{font-size:14px}.monaco31 summary b{display:block;margin:4px 0 0 16px}.lines-table table{font-size:11px}.lines-body{padding:10px}}

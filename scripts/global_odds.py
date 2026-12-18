@@ -132,7 +132,7 @@ def _extract_1x2(event: Dict[str, Any], now=None) -> Optional[Dict[str, Any]]:
     return {"home_team": home, "away_team": away, "odds": odds,
             "event_id": event["id"], "sport_key": event.get("sport_key"),
             "kickoff_at": kickoff.isoformat(), "captured_at": now.isoformat(),
-            "market": "h2h", "quotes": selected, "quality": "eligible",
+            "market": "h2h", "quotes": selected, "all_books": quotes, "quality": "eligible",
             "aggregation": "pinnacle" if selected[0]["bookmaker"] == PREFERRED_BOOKMAKER
                            else "selection_median_complete_books",
             "last_update": min(q["last_update"] for q in selected)}
@@ -148,7 +148,7 @@ def _fetch_sport(sport_key: str) -> List[Dict[str, Any]]:
     if not base.endswith("/v4"):
         base = base + "/v4" if "the-odds-api" in base else base
     url = (f"{base}/sports/{sport_key}/odds/"
-           f"?apiKey={ODDS_API_KEY}&regions=eu,uk&markets=h2h&oddsFormat=decimal")
+           f"?apiKey={ODDS_API_KEY}&regions=eu,uk&markets=h2h,spreads,totals&oddsFormat=decimal")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     try:
         with urllib.request.urlopen(req, timeout=12) as r:
@@ -178,7 +178,9 @@ def enrich_with_global_odds(matches: List[Dict[str, Any]], now=None) -> int:
     after each HTTP response. Exact normalized aliases are the per-side threshold
     (1.0); fuzzy names never establish a sporting entity.
     """
+    from scripts.international import paired, same_name
     for match in matches:
+        match.pop("international_lines", None)
         for key in list(match):
             if key.startswith("global_"):
                 match.pop(key)
@@ -187,6 +189,8 @@ def enrich_with_global_odds(matches: List[Dict[str, Any]], now=None) -> int:
             "source": "the_odds_api", "market": "h2h", "quotes": [],
         }
     if not ODDS_API_KEY:
+        for match in matches:
+            match.setdefault('collection_diagnostics', []).append({'source':'the_odds_api','status':'missing_api_key'})
         return 0
     groups = {}
     for match in matches:
@@ -208,7 +212,7 @@ def enrich_with_global_odds(matches: List[Dict[str, Any]], now=None) -> int:
             candidates = [e for e in events if isinstance(e, dict)
                           and e.get("id") and e.get("sport_key") == sport
                           and parse_time(e.get("commence_time")) == kickoff
-                          and all(names[s] and names[s] == str(e.get(f"{s}_team", "")).strip().casefold()
+                          and all(same_name(match.get(f"{s}_team"), e.get(f"{s}_team"), names[s])
                                   for s in ("home", "away"))]
             # Ambiguity is checked before quote availability; a stale duplicate
             # is still a second possible event, not evidence of the first one.
@@ -218,6 +222,14 @@ def enrich_with_global_odds(matches: List[Dict[str, Any]], now=None) -> int:
                 quote = _extract_1x2(candidates[0], now=captured)
             except (TypeError, ValueError, KeyError, AttributeError):
                 continue
+            other = paired(candidates[0], captured)
+            books = quote.pop('all_books', []) if quote else []
+            cards = [{'bookmaker':b['bookmaker'], 'last_update':b['last_update'], 'market':'h2h',
+                      'prices':b['odds']} for b in books] + other
+            if cards:
+                match['international_lines'] = {**{k:match.get(k) for k in ('league','home_team','away_team','kickoff_at')},
+                    'event_id':candidates[0]['id'], 'captured_at':captured.isoformat(), 'source':'the_odds_api',
+                    'source_url':f"{ODDS_API_BASE.rstrip('/')}/sports/{sport}/odds/", 'quotes':cards}
             if not quote:
                 continue
             quote.update({"source": "the_odds_api",
@@ -230,6 +242,12 @@ def enrich_with_global_odds(matches: List[Dict[str, Any]], now=None) -> int:
                           "global_odds_match_score": 1.0,
                           "global_odds_evidence": quote})
             matched += 1
+    for match in matches:
+        kinds = {r['market'] for r in (match.get('international_lines') or {}).get('quotes', [])}
+        missing = sorted({'h2h', 'spreads', 'totals'} - kinds)
+        if missing:
+            match.setdefault('collection_diagnostics', []).append({'source':'the_odds_api',
+                'status':'incomplete_markets' if kinds else 'no_verified_fresh_quote','missing':missing})
     print(f"  [global_odds] verified fresh event quotes {matched}/{len(matches)}")
     return matched
 
@@ -239,5 +257,5 @@ async def enrich_with_global_odds_async(matches: List[Dict[str, Any]]) -> int:
     try:
         return await asyncio.to_thread(enrich_with_global_odds, matches)
     except Exception as e:
-        print(f"  [global_odds] 注入异常,降级单轨: {type(e).__name__}: {str(e)[:80]}")
+        print(f"  [global_odds] 注入异常,降级单轨: {type(e).__name__}")
         return 0

@@ -113,7 +113,7 @@ def apply_joint_refine(pred, match):
     audit = {
         "policy": VERSION, "matrix_policy": MATRIX_VERSION,
         "matrix": [[s["P"][h, a] for a in range(N)] for h in range(N)],
-        "matrix_top_scores": s["top_scores"],
+        "matrix_top_scores": s["top_scores"], "basis": s.get("basis", "1x2"),
         "matrix_direction_probs": s["direction_probs"],
         "matrix_total_goals_curve": s["total_goals_curve"],
         "matrix_expected_goals": s["expected_goals"],

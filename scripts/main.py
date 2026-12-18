@@ -123,6 +123,13 @@ def publish_prediction_outputs(data_dir: str, target_date: str, session: str, pa
         if current is not None:
             selected.append({**candidate, **current})
     payload["top4"] = selected
+    # Analysts receive the common review in memory, never duplicate it in each lock.
+    for item in [*rows, *selected]:
+        item.pop('adaptive_history', None)
+        common = item.pop('forward_score_review', None)
+        if common:
+            if payload.setdefault('forward_score_review', common) != common:
+                raise ValueError('conflicting forward reviews')
     payload["published_at"] = now_time.isoformat()
     payload["target_date"] = target_date
     runtime = payload.setdefault("runtime", {})
@@ -297,6 +304,8 @@ def main():
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
     repo_dir = os.path.dirname(script_dir)
+    if repo_dir not in sys.path:
+        sys.path.insert(0, repo_dir)
     data_dir = os.path.join(repo_dir, "data")
     os.makedirs(data_dir, exist_ok=True)
 
@@ -340,7 +349,7 @@ def main():
 
         final_output = {
             "update_time": now_time.strftime("%Y-%m-%d %H:%M:%S"),
-            "version": "MAX-v30.3-GPT-RESEARCH",
+            "version": "MAX-v31-GPT-RESEARCH",
             "scope": "today_only",
             "top4": [],
             "matches": {
@@ -415,8 +424,6 @@ def main():
             print(f"✅ 已落盘空 today 结构，快照: {paths['snapshot']}")
             return
 
-        if repo_dir not in sys.path:
-            sys.path.insert(0, repo_dir)
         from forward_ledger.scenarios import collect as review_locked_scenarios
         review = review_locked_scenarios(data_dir)
         final_output['runtime']['scenario_review'] = review
@@ -426,6 +433,7 @@ def main():
             match['forward_score_review']['rank_comparison'] = review.get('rank_comparison', {})
             match['forward_score_review']['price_groups_review'] = review.get('price_groups_review', {})
             match['forward_score_review']['balance_settlement'] = review.get('balance_settlement', {})
+        from scripts.adaptive_lines import rolling
         from scripts.espn_context import fill_missing_context
         from scripts.linked_markets import prior_quotes, compare_quotes, verified_observations
         from scripts.league_patterns import league_rows, attach_league_review
@@ -443,6 +451,7 @@ def main():
         for match in raw_data['matches']:
             match['league_quote_comparison'] = compare_quotes(match, history, cutoff, observations)
             attach_league_review(match, league_sample, cutoff)
+            match['adaptive_history'] = rolling(match, history, observations, cutoff)
         from research_data import attach_research
         final_output['runtime']['history_coverage'] = attach_research(raw_data['matches'], data_dir)
 

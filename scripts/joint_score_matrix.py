@@ -7,7 +7,7 @@ try:
 except ImportError:
     from research_data import markets, handicap_value
 
-VERSION = "joint-matrix-v30"
+VERSION = "joint-matrix-v31"
 N = 8              # 单队 0..7
 IPF_ROUNDS = 80
 EPS = 1e-12
@@ -67,14 +67,14 @@ def _prior(lh, la, rho=0.06):
     return {k: v/s for k,v in P.items()}
 
 
-def _lambdas(pdir, eg):
+def _lambdas(pdir, eg, offset=0):
     total = max(0.3, min(6.5, eg if eg else 2.6))
     target = pdir.get("home",1/3) - pdir.get("away",1/3)
     lo, hi = 0.05, 0.95
     for _ in range(50):
         f = (lo+hi)/2
         ph, pa = _poisson(total*f), _poisson(total*(1-f))
-        diff = sum(ph[i]*pa[j]*(1 if i>j else -1 if i<j else 0) for i in range(N) for j in range(N))
+        diff = sum(ph[i]*pa[j]*(1 if i+offset>j else -1 if i+offset<j else 0) for i in range(N) for j in range(N))
         if diff < target: lo = f
         else: hi = f
     f = (lo+hi)/2
@@ -104,8 +104,6 @@ def solve_matrix(match, use=("1x2","ttg","hhad","crs")):
     """联合反解。use 控制参与约束的玩法，便于消融实验。"""
     quotes = markets(match)
     p1 = complete_prices(quotes['result'], 3)
-    if not p1:
-        return {"available": False, "reason": "胜平负三项报价不完整"}
     totals = {min(7, int(k.rstrip('+'))): v for k, v in quotes['total_goals'].items()}
     pt = complete_prices(totals, 8)
     handicap = quotes['handicap']
@@ -117,11 +115,16 @@ def solve_matrix(match, use=("1x2","ttg","hhad","crs")):
     score_mode = 'complete' if len(correct) == 31 else 'conditional' if len(correct) >= 2 else 'unavailable'
 
     eg = sum(g*p for g,p in pt.items()) if pt else None
-    lh, la = _lambdas(p1, eg)
+    # Fit the sign of (H-A+line) when only the integer handicap is offered.
+    # A partial 1X2 is a damaged feed, not a handicap-only market.
+    if not p1 and (quotes['result'] or not ph or not pt or line is None or abs(line) >= N
+                   or not {'hhad', 'ttg'} <= set(use)):
+        return {"available": False, "reason": "胜平负缺失且完整让球与总球约束不可用"}
+    lh, la = _lambdas(p1 or ph, eg, 0 if p1 else line)
     P = _prior(lh, la)
 
     cons = []
-    if "1x2" in use:
+    if "1x2" in use and p1:
         cons.append(("胜平负", {c: _dir(*c) for c in CELLS}, p1))
     if "ttg" in use and pt:
         cons.append(("总进球", {c: min(c[0]+c[1],7) for c in CELLS}, pt))
@@ -164,7 +167,7 @@ def solve_matrix(match, use=("1x2","ttg","hhad","crs")):
     ranked = sorted(P.items(), key=lambda x: -x[1])
     return {
         "available": True, "policy": VERSION,
-        "P": P,
+        "P": P, "basis": "1x2" if p1 else "handicap_totals",
         "top_scores": [{"score":"%d-%d"%k,"prob":round(v,4)} for k,v in ranked[:10]],
         "direction_probs": {k: round(v,4) for k,v in dirp.items()},
         "total_goals_curve": {str(g): round(p,4) for g,p in enumerate(ttg)},
