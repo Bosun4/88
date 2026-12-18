@@ -4244,7 +4244,7 @@ def run_predictions(raw: Dict[str, Any], use_ai: bool = True):
     ms = [normalize_match(m) for m in raw_ms]
 
     print("\n" + "=" * 92)
-    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | GPT 终审 / v31 联合比分矩阵 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
+    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | GPT 终审 / v32 联合比分复核 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
     print("=" * 92)
 
     try:
@@ -5055,12 +5055,12 @@ _score_total = _BASE_SCORE_TOTAL
 _score_btts = _BASE_SCORE_BTTS
 _score_goal_band = _BASE_SCORE_GOAL_BAND
 
-ENGINE_VERSION = "MAX-v31-GPT-RESEARCH"
+ENGINE_VERSION = "MAX-v32-GPT-RESEARCH"
 ENGINE_ARCHITECTURE = (
     "逐场 GPT 盘口与历史 / GPT 近况与风险独立初审 → GPT 终审；最多三次调用，禁止重试；"
     "保留HHAD让球语义、CRS比分簇、总进球及变化证据和相邻比分审计；"
     "外部事实以实际输入来源为准，证据缺口与推荐闸门独立展示；"
-    "GPT 终审后由 v31 联合矩阵、动态报价和同场地证据核对主次顺序。"
+    "GPT 终审后由 v32 核对联合矩阵、相邻总球、让球结算与副选风险。"
 )
 
 
@@ -6659,12 +6659,15 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
             pred["goal_band"] = _score_goal_band(score)
         pred["top3"] = ([first or {"score": score, "prob": None, "logic": "GPT 终审"}] +
                         [c for c in candidates if c.get("score") != score])[:3]
+        original_ranking = list(pred["top3"])
         from scripts.secondary_score import register_comparison
         register_comparison(pred, quotes, match_obj.get('forward_score_review') or {})
         from scripts.score_balance import apply_balance
         apply_balance(pred, quotes, match_obj)
         from scripts.adaptive_lines import apply_lines
         apply_lines(pred)
+        from scripts.score_transition import apply_transitions
+        apply_transitions(pred, original_ranking)
         if pred["predicted_score"] != score:
             pred["goal_band"] = _score_goal_band(pred["predicted_score"])
         pred["candidate_market_paths"] = candidate_market_paths(pred, quotes, pred["linked_markets"]["home_handicap"])

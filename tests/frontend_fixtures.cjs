@@ -504,6 +504,18 @@ test('goal ranges use counts from both price groups, never average rates or trea
   assert.doesNotMatch(html,/NaN|低于 5.25/);
 });
 
+test('v32 promotion explains source, settlement, invalidation, and supersedes the earlier order',()=>{
+  const m=clone(match),p=m.prediction;
+  p.predicted_score='4-0';p.adaptive_lines={version:'v31',decision:{reason:'obsolete-third'},context:{}};
+  p.score_scenarios={primary:'4-0',gpt:'3-0',selection:'score_transition',transition_review:{version:'score-transition-v32',
+    baseline:'3-0',action:'promote',origin:'风险',chosen:'4-0',reason:'三四球接近',invalidation:'轮换 <svg onload=x>',
+    comparisons:[{score:'4-0',selection:'4-0',quote:9,total:'4',handicap:'让胜',handicap_odds:2.08,trigger:'<script>bad</script>'}],asian_books:['<img src=x>']}};
+  const html=ui.renderMatch(view(m));
+  for(const text of ['风险升为主线 · 3-0 → 4-0','让胜 @ 2.08','失效条件：轮换','三四球接近','GPT 原判']) assert.ok(html.includes(text));
+  assert.doesNotMatch(html.split('<details class="technical-details">')[0],/obsolete-third/);
+  assert.doesNotMatch(html,/<script>|<svg onload|<img src=x>/);
+});
+
 test('v31 ties late starters to the same early record and escapes names and descriptions',()=>{
   const m=clone(match);
   m.match_id='wencai:1';m.captured_at='2026-09-19T04:00:00Z';
