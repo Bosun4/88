@@ -232,15 +232,17 @@ async def scrape_wencai_jczq_async(session, date_str, diagnostics=None):
             try:
                 data = json.loads(raw_text)
             except json.JSONDecodeError:
-                print(f"  ❌ 问财响应不是有效 JSON: {raw_text[:200]!r}")
+                print("  ❌ 问财响应不是有效 JSON")
                 return []
 
             if data.get("code") not in (0, "0", None):
-                print(f"  ❌ 问财业务拒绝 code={data.get('code')} msg={data.get('msg', '')}")
+                code = str(data.get('code'))
+                print("  ❌ 问财业务拒绝 code=" + (code if code.isdecimal() else 'unknown') +
+                      (' 非法请求' if code == '301' else ''))
                 return []
 
             if "data" not in data or not data["data"]:
-                print(f"  ⚠️ 接口未返回数据: {str(data)[:200]}")
+                print("  ⚠️ 接口未返回数据")
                 return []
 
             matches_raw = data.get("data",{}).get("matches",{})
@@ -285,11 +287,17 @@ async def scrape_wencai_jczq_async(session, date_str, diagnostics=None):
                     l_c = _get_float(chg.get("lose"),0)
                     odds_mov = f"主胜{'升水' if w_c>0 else '降水' if w_c<0 else '平稳'}，客胜{'升水' if l_c>0 else '降水' if l_c<0 else '平稳'}"
 
-                    # 深度提取情报
-                    h_inj = str(info.get("home_injury") or "未知").replace("\n"," ").strip()[:150]
-                    g_inj = str(info.get("guest_injury") or "未知").replace("\n"," ").strip()[:150]
-                    home_bad = str(info.get("home_bad_news","")).replace("\n"," ").strip()[:150]
-                    guest_bad = str(info.get("guest_bad_news","")).replace("\n"," ").strip()[:150]
+                    from scripts.adaptive_lines import complete_news
+                    from scripts.research_data import odds, handicap_value
+                    h_inj = ' '.join(str(info.get('home_injury') or '未知').split())
+                    g_inj = ' '.join(str(info.get('guest_injury') or '未知').split())
+                    home_bad = complete_news(info.get('home_bad_news'))
+                    guest_bad = complete_news(info.get('guest_bad_news'))
+                    regular = [odds(item.get(k)) for k in ('win', 'same', 'lose')]
+                    handicap = [odds(item.get(k)) for k in ('hhad_win', 'hhad_same', 'hhad_lose')]
+                    market_type = 'open' if all(regular) else (
+                        'handicap_only' if not any(regular) and all(handicap) and
+                        handicap_value(item.get('give_ball')) is not None else 'incomplete')
 
                     def parse_rank(pos):
                         if not pos: return 0
@@ -305,7 +313,7 @@ async def scrape_wencai_jczq_async(session, date_str, diagnostics=None):
                               "hhad_win","hhad_same","hhad_lose",
                               "ss","sp","sf","ps","pp","pf","fs","fp","ff"]:
                         val = item.get(k)
-                        if val is not None: v2_odds[k] = _get_float(val)
+                        if val is not None: v2_odds[k] = odds(val)
 
                     football_matches.append({
                         "match_id": match_id,
@@ -321,15 +329,17 @@ async def scrape_wencai_jczq_async(session, date_str, diagnostics=None):
                         "away_team": str(item.get("guest","未知")),
                         "league": str(item.get("cup","未知")),
                         "match_num": m_num,
-                        "sp_home": _get_float(item.get("win")),
-                        "sp_draw": _get_float(item.get("same")),
-                        "sp_away": _get_float(item.get("lose")),
+                        "market_type": market_type,
+                        "sp_home": regular[0],
+                        "sp_draw": regular[1],
+                        "sp_away": regular[2],
                         "give_ball": _get_float(item.get("give_ball"), None),
                         "change": chg,
                         **{key: _safe_dict(item.get(key)) for key in ("hhad_change", "crs_change", "ttg_change", "hafu_change")},
                         "vote": _safe_dict(item.get("vote")),
                         "odds_movement": odds_mov,
-                        "intelligence": {"h_inj":h_inj,"g_inj":g_inj,"home_bad_news":home_bad,"guest_bad_news":guest_bad},
+                        "intelligence": {"source":"wencai", "source_url":url, "captured_at":captured.isoformat(),
+                                         "h_inj":h_inj,"g_inj":g_inj,"home_bad_news":home_bad,"guest_bad_news":guest_bad},
                         "expert_intro": str(item.get("intro","")).strip(),
                         "baseface": str(analyse.get("baseface","")).strip(),
                         "had_analyse": analyse.get("had_analyse",[]),
@@ -337,13 +347,13 @@ async def scrape_wencai_jczq_async(session, date_str, diagnostics=None):
                         "away_rank": parse_rank(pts.get("guest_position",item.get("guest_position",""))),
                         "v2_odds_dict": v2_odds,
                     })
-                except Exception:
-                    continue
+                except (KeyError, ValueError, TypeError, AttributeError, OverflowError) as exc:
+                    diagnostics.setdefault('row_errors', []).append(type(exc).__name__)
 
     except Exception as e:
         diagnostics['source_status'] = 'source_error'
         diagnostics['error_type'] = type(e).__name__
-        print(f"  ❌ 网络抓取异常: {e}")
+        print(f"  ❌ 网络抓取异常: {type(e).__name__}")
 
     print(f"  ⚽ 足球赛事: {len(football_matches)} 场")
     return football_matches
@@ -445,6 +455,7 @@ async def _enrich_match_data(session, m, i, date_str, sema):
         value = TEAM_NAME_MAPPING.get(value, NATIONAL_TEAM_MAPPING.get(value, value))
         return str(value or "").strip().casefold()
 
+    from scripts.international import same_name
     candidates = await async_fetch_api(
         session, "/fixtures", {"date": kickoff.date().isoformat(),
                                "league": league_id, "timezone": "UTC"}, sema)
@@ -455,7 +466,8 @@ async def _enrich_match_data(session, m, i, date_str, sema):
         f, league, teams = (row.get(k) or {} for k in ("fixture", "league", "teams"))
         if (f.get("id") and league.get("id") == league_id
                 and parse_time(f.get("date")) == kickoff
-                and all(name(m.get(f"{s}_team")) == name((teams.get(s) or {}).get("name"))
+                and (teams.get("home") or {}).get("id") != (teams.get("away") or {}).get("id")
+                and all(same_name(m.get(f"{s}_team"), (teams.get(s) or {}).get("name"), name(m.get(f"{s}_team")))
                         and (teams.get(s) or {}).get("id") for s in ("home", "away"))):
             hits.append(row)
     if len(hits) != 1 or not hits[0]["league"].get("season"):

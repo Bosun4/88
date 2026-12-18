@@ -1,0 +1,65 @@
+name: Late match evidence
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '8,38 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: late-observation
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.publish.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Check published kickoffs
+        id: window
+        run: |
+          python - <<'PY'
+          import os,json,datetime as dt
+          rows=json.load(open('data/predictions.json'))['matches']['today']
+          now=dt.datetime.now(dt.timezone.utc)
+          if any(r.get('kickoff_at') and 35 <= (dt.datetime.fromisoformat(r['kickoff_at'])-now).total_seconds()/60 <= 70 for r in rows):
+              print('due=yes',file=open(os.environ['GITHUB_OUTPUT'],'a'))
+          PY
+      - if: steps.window.outputs.due == 'yes'
+        run: python -m pip install -r requirements.txt
+      - name: Collect late prices and starters
+        if: steps.window.outputs.due == 'yes'
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          WENCAI_AUTHORIZATION: ${{ secrets.WENCAI_AUTHORIZATION }}
+        run: python -m scripts.late_check
+      - name: Publish sidecar only
+        if: steps.window.outputs.due == 'yes'
+        id: publish
+        run: |
+          if test -f data/late_review.json; then
+            git add -- data/late_review.json
+            if ! git diff --cached --quiet; then
+              git config user.name 'github-actions[bot]'
+              git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+              git commit -m 'data: record prematch lineup and market differences'
+              git push origin HEAD:main
+              echo 'changed=yes' >> "$GITHUB_OUTPUT"
+            fi
+          fi
+  deploy:
+    needs: collect
+    if: needs.collect.outputs.changed == 'yes'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

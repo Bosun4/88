@@ -349,6 +349,8 @@ def sourced_evidence(match):
                     and (not value.get('published_at') or
                          (parse_time(value['published_at']) and parse_time(value['published_at']) <= captured)))
 
+    from scripts.international import confirmed
+    row["international_lines"] = confirmed(row, cutoff)
     comparison = row.get('titan_1x2')
     if not (kickoff and verified(comparison) and parse_time(comparison.get('kickoff_at')) == kickoff
             and all(comparison.get(k) == row.get(k) for k in ('league', 'home_team', 'away_team'))

@@ -1,0 +1,467 @@
+{
+  "scope": "retrospective_price_research",
+  "history": {
+    "as_of": "2026-12-18T19:47:21.636290+00:00",
+    "n": 310,
+    "league_n": 0,
+    "days": 90,
+    "source": "wencai",
+    "league": null,
+    "bands": {
+      "0": {
+        "watch": 11,
+        "reference": 9,
+        "at_price": {
+          "n": 8,
+          "exact": 1,
+          "zone": 4,
+          "five_six": 1
+        },
+        "within": {
+          "n": 24,
+          "exact": 5,
+          "zone": 14,
+          "five_six": 1
+        },
+        "league": {
+          "n": 0,
+          "exact": 0,
+          "zone": 0,
+          "five_six": 0
+        },
+        "exact_cut": {
+          "cut": 9.0,
+          "train": {
+            "n": 19,
+            "exact": 5,
+            "zone": 11,
+            "five_six": 1
+          },
+          "other": {
+            "n": 183,
+            "exact": 7,
+            "zone": 70,
+            "five_six": 26
+          },
+          "test": {
+            "n": 5,
+            "exact": 0,
+            "zone": 3,
+            "five_six": 0
+          },
+          "control": {
+            "n": 103,
+            "exact": 6,
+            "zone": 42,
+            "five_six": 18
+          },
+          "split": "2026-12-06",
+          "confirmed": false
+        },
+        "zone_cut": {
+          "cut": 8.75,
+          "train": {
+            "n": 14,
+            "exact": 4,
+            "zone": 9,
+            "five_six": 0
+          },
+          "other": {
+            "n": 188,
+            "exact": 8,
+            "zone": 72,
+            "five_six": 27
+          },
+          "test": {
+            "n": 2,
+            "exact": 0,
+            "zone": 1,
+            "five_six": 0
+          },
+          "control": {
+            "n": 106,
+            "exact": 6,
+            "zone": 44,
+            "five_six": 18
+          },
+          "split": "2026-12-06",
+          "confirmed": false
+        }
+      },
+      "4": {
+        "watch": 5.25,
+        "reference": 4.3,
+        "at_price": {
+          "n": 13,
+          "exact": 0,
+          "zone": 2,
+          "five_six": 2
+        },
+        "within": {
+          "n": 106,
+          "exact": 14,
+          "zone": 42,
+          "five_six": 20
+        },
+        "league": {
+          "n": 0,
+          "exact": 0,
+          "zone": 0,
+          "five_six": 0
+        },
+        "exact_cut": null,
+        "zone_cut": {
+          "cut": 4.75,
+          "train": {
+            "n": 108,
+            "exact": 14,
+            "zone": 41,
+            "five_six": 18
+          },
+          "other": {
+            "n": 94,
+            "exact": 13,
+            "zone": 23,
+            "five_six": 9
+          },
+          "test": {
+            "n": 60,
+            "exact": 9,
+            "zone": 27,
+            "five_six": 13
+          },
+          "control": {
+            "n": 48,
+            "exact": 8,
+            "zone": 14,
+            "five_six": 5
+          },
+          "split": "2026-12-06",
+          "confirmed": true
+        }
+      },
+      "5": {
+        "watch": 10,
+        "reference": 8.75,
+        "at_price": {
+          "n": 4,
+          "exact": 0,
+          "zone": 0,
+          "five_six": 0
+        },
+        "within": {
+          "n": 188,
+          "exact": 19,
+          "zone": 45,
+          "five_six": 31
+        },
+        "league": {
+          "n": 0,
+          "exact": 0,
+          "zone": 0,
+          "five_six": 0
+        },
+        "exact_cut": {
+          "cut": 5.25,
+          "train": {
+            "n": 9,
+            "exact": 4,
+            "zone": 7,
+            "five_six": 5
+          },
+          "other": {
+            "n": 193,
+            "exact": 15,
+            "zone": 30,
+            "five_six": 22
+          },
+          "test": {
+            "n": 5,
+            "exact": 0,
+            "zone": 2,
+            "five_six": 1
+          },
+          "control": {
+            "n": 103,
+            "exact": 9,
+            "zone": 22,
+            "five_six": 17
+          },
+          "split": "2026-12-06",
+          "confirmed": false
+        },
+        "zone_cut": {
+          "cut": 5.25,
+          "train": {
+            "n": 9,
+            "exact": 4,
+            "zone": 7,
+            "five_six": 5
+          },
+          "other": {
+            "n": 193,
+            "exact": 15,
+            "zone": 30,
+            "five_six": 22
+          },
+          "test": {
+            "n": 5,
+            "exact": 0,
+            "zone": 2,
+            "five_six": 1
+          },
+          "control": {
+            "n": 103,
+            "exact": 9,
+            "zone": 22,
+            "five_six": 17
+          },
+          "split": "2026-12-06",
+          "confirmed": true
+        }
+      },
+      "6": {
+        "watch": 13,
+        "reference": 9,
+        "at_price": {
+          "n": 8,
+          "exact": 0,
+          "zone": 0,
+          "five_six": 1
+        },
+        "within": {
+          "n": 39,
+          "exact": 4,
+          "zone": 9,
+          "five_six": 10
+        },
+        "league": {
+          "n": 0,
+          "exact": 0,
+          "zone": 0,
+          "five_six": 0
+        },
+        "exact_cut": {
+          "cut": 12.0,
+          "train": {
+            "n": 78,
+            "exact": 6,
+            "zone": 13,
+            "five_six": 16
+          },
+          "other": {
+            "n": 124,
+            "exact": 2,
+            "zone": 5,
+            "five_six": 11
+          },
+          "test": {
+            "n": 42,
+            "exact": 3,
+            "zone": 8,
+            "five_six": 10
+          },
+          "control": {
+            "n": 66,
+            "exact": 6,
+            "zone": 7,
+            "five_six": 8
+          },
+          "split": "2026-12-06",
+          "confirmed": false
+        },
+        "zone_cut": {
+          "cut": 11.0,
+          "train": {
+            "n": 58,
+            "exact": 4,
+            "zone": 11,
+            "five_six": 12
+          },
+          "other": {
+            "n": 144,
+            "exact": 4,
+            "zone": 7,
+            "five_six": 15
+          },
+          "test": {
+            "n": 34,
+            "exact": 3,
+            "zone": 6,
+            "five_six": 8
+          },
+          "control": {
+            "n": 74,
+            "exact": 6,
+            "zone": 9,
+            "five_six": 10
+          },
+          "split": "2026-12-06",
+          "confirmed": true
+        }
+      },
+      "7+": {
+        "watch": 23,
+        "reference": 7,
+        "at_price": {
+          "n": 0,
+          "exact": 0,
+          "zone": 0,
+          "five_six": 0
+        },
+        "within": {
+          "n": 10,
+          "exact": 2,
+          "zone": 2,
+          "five_six": 5
+        },
+        "league": {
+          "n": 0,
+          "exact": 0,
+          "zone": 0,
+          "five_six": 0
+        },
+        "exact_cut": {
+          "cut": 12.0,
+          "train": {
+            "n": 45,
+            "exact": 7,
+            "zone": 7,
+            "five_six": 7
+          },
+          "other": {
+            "n": 157,
+            "exact": 3,
+            "zone": 3,
+            "five_six": 20
+          },
+          "test": {
+            "n": 24,
+            "exact": 3,
+            "zone": 3,
+            "five_six": 6
+          },
+          "control": {
+            "n": 84,
+            "exact": 3,
+            "zone": 3,
+            "five_six": 12
+          },
+          "split": "2026-12-06",
+          "confirmed": true
+        },
+        "zone_cut": {
+          "cut": 12.0,
+          "train": {
+            "n": 45,
+            "exact": 7,
+            "zone": 7,
+            "five_six": 7
+          },
+          "other": {
+            "n": 157,
+            "exact": 3,
+            "zone": 3,
+            "five_six": 20
+          },
+          "test": {
+            "n": 24,
+            "exact": 3,
+            "zone": 3,
+            "five_six": 6
+          },
+          "control": {
+            "n": 84,
+            "exact": 3,
+            "zone": 3,
+            "five_six": 12
+          },
+          "split": "2026-12-06",
+          "confirmed": true
+        }
+      }
+    },
+    "league_goals": {}
+  },
+  "monaco": {
+    "id": "wencai:52326",
+    "locked_at": "2026-12-17T10:17:15.680211+00:00",
+    "cutoff": "2026-12-17T10:09:50.733625+00:00",
+    "before": [
+      "4-0",
+      "3-0",
+      "5-0"
+    ],
+    "after": [
+      "4-0",
+      "3-0",
+      "6-0"
+    ],
+    "matrix": [
+      {
+        "score": "3-0",
+        "prob": 0.126
+      },
+      {
+        "score": "4-0",
+        "prob": 0.1256
+      },
+      {
+        "score": "5-0",
+        "prob": 0.1015
+      },
+      {
+        "score": "6-0",
+        "prob": 0.0811
+      },
+      {
+        "score": "2-0",
+        "prob": 0.0786
+      }
+    ],
+    "handicap": -3.0,
+    "totals": {
+      "0": 65.0,
+      "1": 17.0,
+      "2": 8.2,
+      "3": 5.0,
+      "4": 4.35,
+      "5": 4.7,
+      "6": 5.5,
+      "7+": 4.3
+    },
+    "team_table": {
+      "home": {
+        "played": 5,
+        "points": 13,
+        "rank": 1
+      },
+      "away": {
+        "played": 5,
+        "points": 3,
+        "rank": 34
+      },
+      "round": 6,
+      "rank_conflict": true
+    },
+    "six": {
+      "score": "6-0",
+      "score_odds": null,
+      "score_selection": "胜其他",
+      "selection_odds": 3.25,
+      "result": "home",
+      "result_odds": null,
+      "total": "6",
+      "total_odds": 5.5,
+      "handicap": "home_cover",
+      "handicap_odds": 1.94,
+      "possible_half_full_time": {
+        "ss": null,
+        "ps": null
+      }
+    },
+    "actual": "6-0",
+    "observed_at": "2026-12-18T19:47:21.636290+00:00",
+    "source": "https://www.espn.com/soccer/commentary/_/gameId/401915627"
+  }
+}

@@ -56,7 +56,9 @@ var Dashboard = (() => {
       g.home_team === m.home_team && g.away_team === m.away_team && awareTime(g.kickoff_at) === kickoff &&
       awareTime(g.observed_at) >= kickoff + 90*60000 && awareTime(g.observed_at) <= now &&
       canonicalScore(g.actual_score) && g.period === '90min');
-    return {raw:m,p,settled,index,key:'match-'+index,home:m.home_team || m.home || '主队',away:m.away_team || m.guest || '客队',league:m.league || '未知联赛',tier,kickoff,state,eligible,abstain,today:matchDay === day(now),risks:riskScores(p)};
+    const late = (d.lateMatches||[]).find(x=>x?.match_id && x.match_id===m.match_id && x.league===m.league && x.home_team===m.home_team && x.away_team===m.away_team &&
+      x.early_capture===m.captured_at && awareTime(x.kickoff_at)===kickoff && awareTime(x.checked_at)<kickoff && awareTime(x.checked_at)<=now);
+    return {raw:m,p,settled,late,index,key:'match-'+index,home:m.home_team || m.home || '主队',away:m.away_team || m.guest || '客队',league:m.league || '未知联赛',tier,kickoff,state,eligible,abstain,today:matchDay === day(now),risks:riskScores(p)};
   }
   function models(p) {
     if (p.role_reports && Object.keys(p.role_reports).length) {
@@ -471,7 +473,7 @@ var Dashboard = (() => {
     const alternative = canonicalScore(s.secondary_review?.candidates?.referee_text?.score);
     const market = canonicalScore(p.joint_matrix_audit?.matrix_top_scores?.[0]?.score);
     const matches = original && original === main && (market ? market === main : s.matrix_agrees || s.selection === 'matrix_mode');
-    const labels = {matrix_mode:'矩阵调整',reviewed_challenger:'风险情景升主线',referee_text:'终审次选升主线',reviewed_risk:'风险次选升主线',price_balance:'报价复核调整'};
+    const labels = {adaptive_lines:'多档报价与近况复核',matrix_mode:'矩阵调整',reviewed_challenger:'风险情景升主线',referee_text:'终审次选升主线',reviewed_risk:'风险次选升主线',price_balance:'报价复核调整'};
     const source = original && original !== main ? (labels[s.selection] || '发布调整') + ' · ' + original + ' → ' + main :
       s.matrix_veto ? '保留 GPT 原判 · 矩阵改平依据不足' : matches ? 'GPT 终审与矩阵同分' : original ? '保留 GPT 终审' : '原判来源未记录';
     const totals = p.market_quotes?.total_goals || {};
@@ -522,7 +524,7 @@ var Dashboard = (() => {
     const s = p.score_scenarios;
     if (!s || p.is_abstain) return '';
     const c = s.challenger;
-    const origin = {gpt:'GPT 终审',matrix_mode:'矩阵首选',reviewed_challenger:'逆向或高球候选升为主线',referee_text:'终审副选升为主线',reviewed_risk:'风险备选升为主线',price_balance:'报价复核调整'};
+    const origin = {adaptive_lines:'多档报价与近况复核',gpt:'GPT 终审',matrix_mode:'矩阵首选',reviewed_challenger:'逆向或高球候选升为主线',referee_text:'终审副选升为主线',reviewed_risk:'风险备选升为主线',price_balance:'报价复核调整'};
     const review = s.secondary_review;
     origin.price_balance = '报价候选经前向核验升为主线';
     const methods = {referee_text:'终审点名的次选',reviewed_risk:'终审与矩阵都保留的风险比分'};
@@ -600,6 +602,45 @@ var Dashboard = (() => {
     const selected = rows.filter(m=>m.eligible).sort((a,b)=>'SAB'.indexOf(a.tier)-'SAB'.indexOf(b.tier)).slice(0,4);
     return '<div class="watchlist-heading"><div><p class="eyebrow">MATCH FOCUS</p><h2>赛前关注</h2></div><p>依据完整度与行动状态筛选 · 最多四场</p></div>'+(selected.length ? '<div class="featured-grid">'+selected.map(m=>`<a class="featured-card" href="#${m.key}"><div><span>${esc(m.league)}</span><span class="badge tier-${esc(m.tier)}">${esc(m.tier)} 级</span></div><p>${esc(m.home)} <span>vs</span> ${esc(m.away)}</p><strong>${esc(m.p.predicted_score)}</strong><small>${esc(m.p.recommendation?.why_recommended || m.p.reason || '完整依据见下方分析')}</small><span class="featured-link">查看赛前分析 ↗</span></a>`).join('')+'</div>' : '<div class="focus-empty"><strong>暂无当前可关注比赛</strong><p>当前筛选范围内，尚无同时满足赛前时点、证据和行动条件的比赛。完整分析继续保留在下方。</p></div>');
   }
+  function renderLines(m) {
+    const p=m.p, a=p.adaptive_lines, late=m.late;
+    if (!a || a.version!=='v31' || m.abstain) return '';
+    const ranges=Object.entries(a.ranges||{}).filter(([,v])=>num(v)!==null).sort((x,y)=>y[1]-x[1]);
+    const c=a.context||{}, decision=a.decision||{}, team=c.teams||{}, table=c.table||{};
+    const headline=(label,value,note)=>'<section><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong><span>'+esc(note)+'</span></section>';
+    const standings=side=>{
+      const t=team[side]||{}, raw=t.verified_table?.rank?t.verified_table:table[side], v=t.venue_30||{}, f=c.reported_form?.[side];
+      const record=Object.entries(v.scores_for_against||{}).slice(0,3).map(([s,n])=>s+' × '+n).join('、');
+      return '<p><b>'+esc(side==='home'?m.home:m.away)+'</b>　'+esc([raw?.rank?'第 '+raw.rank+' 位 · '+raw.points+' 分':'名次待核',
+        v.n?'同场地 '+v.n+' 场，零封 '+v.clean+' 场，未进球 '+v.blank+' 场':'同场地样本不足',record?'本队进球在前：'+record:'',
+        f?'近 '+f.n+' 场 '+f.w+' 胜 '+f.d+' 平 '+f.l+' 负':'',t.next_hours?'下场距本场 '+t.next_hours+' 小时 · '+t.next_opponent:'',
+        t.short_turnaround?'短休，需核对轮换':'',t.missing_players?.length?'缺阵：'+t.missing_players.join('、'):t.reported_absence_mentions?'伤停标记 '+t.reported_absence_mentions+' 条，待确认':'伤停待核'].filter(Boolean).join('；'))+'</p>';
+    };
+    const risk=m.risks.find(x=>x.label!=='副文比分'), roster=late?.late_lineup_diff;
+    const xi=roster?.home?.start?.length===11 && roster?.away?.start?.length===11;
+    const books=new Set((p.international_lines?.quotes||[]).map(q=>q.market));
+    const multi=books.size>0 || p.titan_1x2?.quotes?.length>0;
+    const stars=xi && ['h2h','spreads','totals'].every(k=>books.has(k))?'★★★':multi?'★★☆':'★☆☆';
+    const explain=v=>v?.confirmed?'≤ '+v.cut+' · 后段通过':v?'≤ '+v.cut+' · 待验证':'样本不足';
+    const bands=['0','4','5','6','7+'].map(k=>{
+      const b=a.bands?.[k]||{},h=b.history||{},w=h.within;
+      return '<tr><th>'+esc(k)+' 球</th><td>'+esc(b.quote??'—')+'</td><td>'+esc(b.reference??'—')+'</td><td>'+esc(w?.n?w.exact+'/'+w.n:'—')+'</td><td>'+esc(explain(h.zone_cut))+'</td></tr>';
+    }).join('');
+    const lateDetails=late?'<div class="late-note"><b>开球前 '+esc(late.minutes)+' 分钟复核</b> · '+esc(dateTime(awareTime(late.checked_at)))+'<p>'+esc(['home','away'].map(s=>{
+      const t=roster?.[s];return (s==='home'?'主队':'客队')+'：'+(Array.isArray(t?.start)?t.start.join('、'):'首发未确认')+(Array.isArray(t?.entered)?'；新增 '+t.entered.length+' 人':'');
+    }).join('　'))+'</p>'+detail('相比早盘的报价变化',late.price_changes)+detail('主队让球变化',late.line_changes)+'</div>':'';
+    const ranked=(p.top3||[]).map(x=>canonicalScore(x.score)).filter(Boolean).join(' / ');
+    return '<div class="lines31"><div class="grid31">'+headline('主线与次选',ranked||'—',a.market_type==='handicap_only'?'让球与总球联合推算':'按赛前证据排序')+
+      headline('进球区间 · 报价占比',ranges.slice(0,2).map(([k,v])=>k+' 球 '+(100*v).toFixed(1)+'%').join(' · ')||'报价不全','完整八档去水，非赛果保证')+
+      headline('风险情景',risk?.score||'未列出',risk?.reason||'证据不足')+headline('资料完整度',stars,(multi?'跨源赔率':'单源赔率')+' · '+(xi?'临场首发已核实':c.confirmed_lineup?'早盘首发已核实':'首发待核'))+'</div>'+
+      (decision.reason?'<p class="line-reason">'+esc(({third:'第三候选调整',promote:'主线调整',keep:'报价核对'})[decision.action])+' · '+esc(decision.reason)+'</p>':'')+
+      '<details><summary>查看五档锚点、积分和轮换依据'+(late?' · 已更新临场':'')+'</summary><div class="lines-body">'+standings('home')+standings('away')+
+      (table.rank_conflict?'<p>通用排名与当前赛事不同，按本赛事核对。</p>':'')+
+      '<p>滚动 90 天 · 同源 '+esc(a.n)+' 场，同赛事 '+esc(a.league_n)+' 场。参考价内统计精确档；区间看零球档的 0–2 球，其余看至少该球数。</p>'+
+      '<div class="lines-table"><table><thead><tr><th>总球</th><th>本场</th><th>参考价</th><th>价内命中</th><th>区间切点</th></tr></thead><tbody>'+bands+'</tbody></table></div>'+
+      lateDetails+detail('让平、零封及高球的跨玩法对照',a.paths)+detail('国际公司 · 欧赔与让球、大小球',p.international_lines)+detail('时间分组与同联赛样本',a.bands)+'</div></details></div>';
+  }
+
   function renderMatch(m) {
     const p = m.p, r = m.raw;
     const scorePolicy = String(p.analysis_policy || '').startsWith('score-first-');
@@ -649,6 +690,7 @@ var Dashboard = (() => {
         <div class="team-name away-team">${esc(m.away)}<small>客队</small></div>
       </div>
       ${renderSettlement(m.settled,m)}
+      ${renderLines(m)}
       ${renderDecision(m)}
       <div class="scenario-strip">
         <section class="risk-summary"><span class="column-label">风险比分 <small>独立于评级</small></span><div class="score-chips">${scoreChips(risk) || '<span class="muted">未提供</span>'}</div></section>
@@ -784,7 +826,7 @@ var Dashboard = (() => {
       const stamp = snapshotTime(data), stale = !Number.isFinite(stamp) || Date.now()-stamp>86400000 || stamp>Date.now()+300000;
       $('snapshot-status').className = 'snapshot-banner'+(stale?' stale':'');
       $('snapshot-status').innerHTML = `<strong>${stale ? '历史快照' : '赛前快照'}</strong><p>${esc(dateTime(stamp))} 更新${stale ? ' · 仅回看原判断，暂无当前推荐' : ' · 北京时间'}</p>`;
-      $('version').textContent = '页面 v30.3 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
+      $('version').textContent = '页面 v31 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
       $('watchlist').hidden = false;
       $('watchlist').innerHTML = renderWatchlist(filtered);
     }
@@ -812,6 +854,15 @@ var Dashboard = (() => {
             }
           }
         } catch { /* The saved prediction still carries its original review. */ }
+        if (next.version?.startsWith('MAX-v31')) {
+          try {
+            const response=await fetch('data/late_review.json',{cache:'no-store'});
+            if (response.ok) {
+              const aux=await response.json();
+              if (aux.snapshot && aux.snapshot===next.published_at) data.lateMatches=Object.values(aux.games||{});
+            }
+          } catch { /* Late evidence is optional. */ }
+        }
         const selected = $('league').value;
         $('league').innerHTML = '<option value="">全部联赛</option>'+[...new Set(getMatches(data).map(m=>m.league || '未知联赛'))].sort().map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('');
         $('league').value = selected;

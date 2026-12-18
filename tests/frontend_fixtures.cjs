@@ -503,3 +503,14 @@ test('goal ranges use counts from both price groups, never average rates or trea
   assert.match(html,/5–6 球 2\/6 对 无样本；至少 7 球 2\/6 对 无样本/);
   assert.doesNotMatch(html,/NaN|低于 5.25/);
 });
+
+test('v31 ties late starters to the same early record and escapes names and descriptions',()=>{
+  const m=clone(match);
+  m.match_id='wencai:1';m.captured_at='2026-09-19T04:00:00Z';
+  m.prediction.adaptive_lines={version:'v31',ranges:{'6+':.33},bands:{},context:{table:{home:{rank:3,points:9}},teams:{home:{missing_players:['<i>name</i>']}}}};
+  const late={...m,early_capture:m.captured_at,checked_at:'2026-09-19T07:59:59Z',minutes:60,late_lineup_diff:{home:{start:['<svg onload=alert(1)>']}}};
+  const html=ui.renderMatch(view(m,{...snapshot,lateMatches:[late]}));
+  assert.match(html,/33.0%/);assert.match(html,/已更新临场/);assert.match(html,/第 3 位/);
+  assert.doesNotMatch(html,/<svg onload|<i>name/);
+  assert.doesNotMatch(ui.renderMatch(view(m,{...snapshot,lateMatches:[{...late,early_capture:'different'}]})),/已更新临场/);
+});
