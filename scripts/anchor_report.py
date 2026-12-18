@@ -20,6 +20,7 @@ def report(root):
     evidence = [g for f in sorted((root/'reports').glob('market-comparison-*.json')) for g in json.loads(f.read_bytes())]
     observations = verified_observations(entries, evidence+review['games'])
     sample = rolling({'source':'wencai'}, history, observations, parse_time(review['as_of']))
+    sample.pop('goal_ladder', None)  # Preserve the archived v31 report schema.
     cases = []
     for e in entries:
         raw = e['prediction_snapshot']

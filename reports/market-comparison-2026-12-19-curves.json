@@ -1,0 +1,205 @@
+[
+  {
+    "home_team": "弗鲁米嫩",
+    "away_team": "科里蒂巴",
+    "league": "巴甲",
+    "kickoff_at": "2026-10-09T00:30:00+00:00",
+    "fixture_key": "[\"fixture\",\"wencai\",\"50659\",\"2026-10-09\"]",
+    "lock_hash": "4010d9ad659cb5466ac3f0f79b4c57f3788249e859f08a0ada8fc440bb95d477",
+    "period": "90min",
+    "provider_teams": [
+      "Fluminense",
+      "Coritiba"
+    ],
+    "observed_at": "2026-12-18T21:24:37.377507+00:00",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841248",
+    "status": "STATUS_FULL_TIME",
+    "actual_score": "4-0"
+  },
+  {
+    "home_team": "帕梅拉斯",
+    "away_team": "巴伊亚",
+    "league": "巴甲",
+    "kickoff_at": "2026-10-09T00:30:00+00:00",
+    "fixture_key": "[\"fixture\",\"wencai\",\"50641\",\"2026-10-09\"]",
+    "lock_hash": "1d8e6032e13a53b918b402274224efcdab875e6887fc8d87ab7dc01f016557d1",
+    "period": "90min",
+    "provider_teams": [
+      "Palmeiras",
+      "Bahia"
+    ],
+    "observed_at": "2026-12-18T21:24:37.377507+00:00",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841254",
+    "status": "STATUS_FULL_TIME",
+    "actual_score": "1-0"
+  },
+  {
+    "home_team": "圣保罗",
+    "away_team": "维多利亚",
+    "league": "巴甲",
+    "kickoff_at": "2026-10-11T00:00:00+00:00",
+    "fixture_key": "[\"fixture\",\"wencai\",\"50718\",\"2026-10-11\"]",
+    "lock_hash": "087277395e784174b671d3a8c88ee34913c04fc858759603c619335212db8edf",
+    "period": "90min",
+    "provider_teams": [
+      "São Paulo",
+      "Vitória"
+    ],
+    "observed_at": "2026-12-18T21:24:37.378507+00:00",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401841259",
+    "status": "STATUS_FULL_TIME",
+    "actual_score": "2-1"
+  },
+  {
+    "home_team": "美国",
+    "away_team": "智利",
+    "league": "国际赛",
+    "kickoff_at": "2026-09-30T00:00:00+00:00",
+    "fixture_key": "[\"fixture\",\"wencai\",\"50604\",\"2026-09-30\"]",
+    "lock_hash": "1ad0a43bab7439d9186f47900cd460e4b60969eab2e338a53cc8b2912c47d88d",
+    "period": "90min",
+    "provider_teams": [
+      "United States",
+      "Chile"
+    ],
+    "observed_at": "2026-12-18T21:24:37.379509+00:00",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401905189",
+    "status": "STATUS_FULL_TIME",
+    "actual_score": "4-2"
+  },
+  {
+    "home_team": "美国",
+    "away_team": "加拿大",
+    "league": "国际赛",
+    "kickoff_at": "2026-10-07T00:00:00+00:00",
+    "fixture_key": "[\"fixture\",\"wencai\",\"50648\",\"2026-10-07\"]",
+    "lock_hash": "2a9ab0fe39ad36c24d1ddd5a76c4012a9ff8d3ab84cdbf93964a73698357805f",
+    "period": "90min",
+    "provider_teams": [
+      "United States",
+      "Canada"
+    ],
+    "observed_at": "2026-12-18T21:24:37.381514+00:00",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401905188",
+    "status": "STATUS_FULL_TIME",
+    "actual_score": "1-0"
+  },
+  {
+    "home_team": "芝加哥",
+    "away_team": "温哥华",
+    "league": "美职",
+    "kickoff_at": "2026-10-07T00:30:00+00:00",
+    "fixture_key": "[\"fixture\",\"wencai\",\"50647\",\"2026-10-07\"]",
+    "lock_hash": "a1f7951bb65282d4a04a3b849335cdd78da720db8b56406c2d8e9c4300faf04e",
+    "period": "90min",
+    "provider_teams": [
+      "Chicago Fire FC",
+      "Vancouver Whitecaps"
+    ],
+    "observed_at": "2026-12-18T21:24:37.382837+00:00",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/761660",
+    "status": "STATUS_FULL_TIME",
+    "actual_score": "3-1"
+  },
+  {
+    "home_team": "新英格兰",
+    "away_team": "迈国际",
+    "league": "美职",
+    "kickoff_at": "2026-11-02T00:00:00+00:00",
+    "fixture_key": "[\"fixture\",\"wencai\",\"51270\",\"2026-11-02\"]",
+    "lock_hash": "af09f6df971b61f100acac2119b9bb62b33cabb4a107b86fb1c3fdb3f43fada2",
+    "period": "90min",
+    "provider_teams": [
+      "New England Revolution",
+      "Inter Miami CF"
+    ],
+    "observed_at": "2026-12-18T21:24:37.383872+00:00",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/761932",
+    "status": "STATUS_FULL_TIME",
+    "actual_score": "1-2"
+  },
+  {
+    "home_team": "勒沃库森",
+    "away_team": "莱红牛",
+    "league": "德国杯",
+    "kickoff_at": "2026-12-02T17:00:00+00:00",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52022\",\"2026-12-02\"]",
+    "lock_hash": "98dfa0dc49ef7128df9489a8517192776d37bf8dfdb74564e295156d36a05575",
+    "period": "90min",
+    "provider_teams": [
+      "Bayer Leverkusen",
+      "RB Leipzig"
+    ],
+    "observed_at": "2026-12-18T21:24:37.386873+00:00",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401932936",
+    "status": "STATUS_FINAL_AET",
+    "first_two_periods": [
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "period_source": "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.dfb_pokal/summary?event=401932936",
+    "actual_score": "3-3"
+  },
+  {
+    "home_team": "威廉二世",
+    "away_team": "SBV精英",
+    "league": "荷兰杯",
+    "kickoff_at": "2026-12-01T19:00:00+00:00",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52026\",\"2026-12-01\"]",
+    "lock_hash": "b9a2148863d96bae5cc7659ee1d80fd3c64fd5f3241a143f422c93563fbc0c56",
+    "period": "90min",
+    "provider_teams": [
+      "Willem II",
+      "Excelsior"
+    ],
+    "observed_at": "2026-12-18T21:24:37.389513+00:00",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401932628",
+    "status": "STATUS_FINAL_PEN",
+    "first_two_periods": [
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "period_source": "https://site.api.espn.com/apis/site/v2/sports/soccer/ned.cup/summary?event=401932628",
+    "actual_score": "1-1"
+  },
+  {
+    "home_team": "帕梅拉斯",
+    "away_team": "马姆洛迪",
+    "league": "杯赛",
+    "kickoff_at": "2026-12-12T17:00:00+00:00",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52275\",\"2026-12-12\"]",
+    "lock_hash": "f79237dca34a0f13e2d6824781c3b39c8178ecb3d43342d4100111b0189a4c7e",
+    "period": "90min",
+    "provider_teams": [
+      "Palmeiras",
+      "Mamelodi Sundowns"
+    ],
+    "observed_at": "2026-12-18T21:24:37.389513+00:00",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401931575",
+    "status": "STATUS_FINAL_PEN",
+    "first_two_periods": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "period_source": "https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=401931575",
+    "actual_score": "0-0"
+  }
+]

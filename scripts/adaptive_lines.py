@@ -1,8 +1,9 @@
 """Rolling, cutoff-safe total-price evidence and competition-specific match facts."""
 from collections import Counter
 from datetime import timedelta
-from math import sqrt
 import re
+
+from scripts.goal_peaks import LABELS, curve, lower, peak_model, signals as goal_signals
 
 from scripts.fixture_identity import fixture_key, kickoff_time, parse_time
 from scripts.research_data import valid_url, handicap_value
@@ -18,12 +19,6 @@ def count(rows, band):
     return {'n': len(rows), 'exact': sum(min(goals, 7) == target for goals in rows),
             'zone': sum(goals <= 2 if target == 0 else goals >= target for goals in rows),
             'five_six': sum(goals in (5, 6) for goals in rows)}
-
-
-def lower(hits, n):
-    # Penalise tiny, perfect-looking neighbourhoods. This is a ranking score,
-    # not a confidence claim after scanning many overlapping cuts.
-    return (hits + 1.9208 - 1.96 * sqrt(hits*(n-hits)/n + .9604)) / (n + 3.8416)
 
 
 def scan(samples, band, broad, key):
@@ -55,7 +50,7 @@ def scan(samples, band, broad, key):
             'split': str(split), 'confirmed': confirmed}
 
 
-def rolling(row, history, observations, cutoff):
+def prior_sample(row, history, observations, cutoff):
     end = min(cutoff, kickoff_time(row) or cutoff)
     sample, local, seen = [], [], set()
     current = fixture_key(row)
@@ -71,6 +66,11 @@ def rolling(row, history, observations, cutoff):
         sample.append((when.date(), totals, goals))
         if league == row.get('league'):
             local.append((totals, goals))
+    return end, sample, local
+
+
+def rolling(row, history, observations, cutoff):
+    end, sample, local = prior_sample(row, history, observations, cutoff)
     bands = {}
     for band, (broad, reference) in BANDS.items():
         rows = [(day, prices[band], goals) for day, prices, goals in sample]
@@ -82,6 +82,7 @@ def rolling(row, history, observations, cutoff):
                        'zone_cut': scan(rows, band, broad, 'zone')}
     return {'as_of': end.isoformat(), 'n': len(sample), 'league_n': len(local), 'days': 90,
             'source': row.get('source'), 'league': row.get('league'), 'bands': bands,
+            'goal_ladder': peak_model(sample, BANDS),
             'league_goals': dict(Counter(str(min(g, 7)) if g < 7 else '7+' for _, g in local))}
 
 
@@ -257,6 +258,8 @@ def build_lines(row, quotes, league):
             plans['deep'] = [inspect(f'{i}-{j}' if line < 0 else f'{j}-{i}')
                              for i,j in [(5,0),(6,0),(5,1),(6,1),(7,0)]]
     return {'version': 'v31', 'market_type': kind, 'bands': bands, 'ranges': ranges, 'context': context,
+            'goal_curve': curve(totals) if context['source'] else {},
+            'goal_ladder': goal_signals(history.get('goal_ladder'), totals) if context['source'] else {},
             'paths': plans, 'league_goals': history.get('league_goals', {}),
             'as_of': history.get('as_of'), 'league_n': history.get('league_n', 0), 'n': history.get('n', 0)}
 
@@ -295,6 +298,29 @@ def apply_lines(pred):
         if items:
             choice = max(items, key=lambda p: weight(p['score']))['score']
             why = '总球低价与让平净胜差相交，复核双方进球路径。'
+    # Only compare one step from the actual baseline. Multiple overlapping
+    # prices do not multiply a matrix weight or create a second promotion.
+    ladder = lines.get('goal_ladder') or {}
+    h0, a0 = map(int, baseline.split('-'))
+    current = LABELS[min(h0+a0, 7)]
+    next_band = next((v['to'] for v in ladder.get('crossings', []) if v['from'] == current), None)
+    targets = set(ladder.get('peak_hits', []))
+    if next_band:
+        targets.add(next_band)
+    if not choice and targets:
+        neighbours = []
+        for score in pred['market_quotes']['correct_score']:
+            if not re.fullmatch(r'[0-9]+-[0-9]+', score):
+                continue
+            total = LABELS[min(sum(map(int, score.split('-'))), 7)]
+            if total in targets:
+                neighbours.append((weight(score), score, total))
+        if neighbours:
+            value, option, band = max(neighbours)
+            if value > 0 and value >= .8*max(map(max, matrix)):
+                choice = option
+                why = (f'{current}→{band} 球的两档报价符合历史衔接条件，复核 {option}。'
+                       if band == next_band else f'{band} 球落入动态峰值区间，联合比分矩阵支持复核 {option}。')
     if not choice:
         # Range evidence is not an exact-band signal. Compare all supported
         # neighbouring totals before choosing the best concrete score.

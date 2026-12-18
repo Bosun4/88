@@ -626,6 +626,16 @@ var Dashboard = (() => {
       const b=a.bands?.[k]||{},h=b.history||{},w=h.within;
       return '<tr><th>'+esc(k)+' 球</th><td>'+esc(b.quote??'—')+'</td><td>'+esc(b.reference??'—')+'</td><td>'+esc(w?.n?w.exact+'/'+w.n:'—')+'</td><td>'+esc(explain(h.zone_cut))+'</td></tr>';
     }).join('');
+    const ladder=a.goal_ladder, curve=a.goal_curve;
+    const peakRows=ladder?.peaks?['0','1','2','3','4','5','6','7+'].map(k=>{
+      const q=ladder.peaks[k], passed=q?.status==='supported';
+      const price=p.market_quotes?.total_goals?.[k];
+      const note=passed?(ladder.peak_hits?.includes(k)?'本场落入':'本场在区间外'):q?'待验证':'样本不足';
+      return '<tr>'+[k,price??'—',q?'('+q.over+', '+q.cut+']':'—',q?.test?.n?q.test.same+'/'+q.test.n:'—',note].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>';
+    }).join(''):'';
+    const steps=Array.isArray(ladder?.crossings)?ladder.crossings.map(x=>x.from+'→'+x.to).join('、'):'';
+    const goalNote=num(curve?.centre)!==null?'<p><b>总进球报价曲线</b> · 重心 '+curve.centre.toFixed(2)+'，最低赔 '+esc(curve.mode===7?'7+':curve.mode)+' 球。'+esc(steps?'满足衔接条件：'+steps:'暂无通过检验的相邻档衔接。')+'</p>':'';
+    const peakTable=peakRows?'<div class="lines-table"><table><thead><tr><th>档位</th><th>本场</th><th>峰值候选区间</th><th>后段命中</th><th>状态</th></tr></thead><tbody>'+peakRows+'</tbody></table></div>':'';
     const lateDetails=late?'<div class="late-note"><b>开球前 '+esc(late.minutes)+' 分钟复核</b> · '+esc(dateTime(awareTime(late.checked_at)))+'<p>'+esc(['home','away'].map(s=>{
       const t=roster?.[s];return (s==='home'?'主队':'客队')+'：'+(Array.isArray(t?.start)?t.start.join('、'):'首发未确认')+(Array.isArray(t?.entered)?'；新增 '+t.entered.length+' 人':'');
     }).join('　'))+'</p>'+detail('相比早盘的报价变化',late.price_changes)+detail('主队让球变化',late.line_changes)+'</div>':'';
@@ -638,7 +648,7 @@ var Dashboard = (() => {
       (table.rank_conflict?'<p>通用排名与当前赛事不同，按本赛事核对。</p>':'')+
       '<p>滚动 90 天 · 同源 '+esc(a.n)+' 场，同赛事 '+esc(a.league_n)+' 场。参考价内统计精确档；区间看零球档的 0–2 球，其余看至少该球数。</p>'+
       '<div class="lines-table"><table><thead><tr><th>总球</th><th>本场</th><th>参考价</th><th>价内命中</th><th>区间切点</th></tr></thead><tbody>'+bands+'</tbody></table></div>'+
-      lateDetails+detail('让平、零封及高球的跨玩法对照',a.paths)+detail('国际公司 · 欧赔与让球、大小球',p.international_lines)+detail('时间分组与同联赛样本',a.bands)+'</div></details></div>';
+      goalNote+peakTable+lateDetails+detail('让平、零封及高球的跨玩法对照',a.paths)+detail('国际公司 · 欧赔与让球、大小球',p.international_lines)+detail('时间分组与同联赛样本',a.bands)+'</div></details></div>';
   }
 
   function renderMatch(m) {

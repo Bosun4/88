@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#09121e">
+<title>0–7+ 球 · 报价曲线与逐场复盘 | 小鱼儿</title><link rel="stylesheet" href="goal-curves.css"><script defer src="goal-curves.js"></script></head>
+<body><main>
+<header><a href="../">← 小鱼儿 · 足球分析</a><a href="goal-curves.json" download>下载逐场数据 ↓</a></header>
+<h1>0–7+ 球报价曲线</h1><p id="scope" role="status">正在读取赛前锁档…</p>
+<div id="content" hidden>
+<div class="controls"><label>联赛<select id="league"><option value="">全部赛事</option></select></label><label>实际进球<select id="total"><option value="">全部档位</option></select></label><label>重心与改档<select id="kind"><option value="">全部比赛</option><option value="high">重心 ≥ 4</option><option value="low">重心 &lt; 2.5</option><option value="change">峰值改档</option><option value="tight">4 球 ≤ 4.05</option><option value="window">4 球 4.10–4.15</option><option value="miss">偏差超过一档</option><option value="pending">待核实赛果</option></select></label><label>查找球队<input id="search" type="search" placeholder="例如 摩纳哥"></label><button id="reset">重置</button></div>
+<section><div class="title"><h2>逐场看报价和落点</h2><span id="position"></span></div>
+<div class="nav"><button id="prev" aria-label="上一场">←</button><select id="match" aria-label="选择比赛"></select><button id="next" aria-label="下一场">→</button></div>
+<div id="case" aria-live="polite"></div></section>
+<section><div class="title"><h2>同一批比赛的实际分布</h2><span id="size"></span></div><div id="distribution"></div>
+<details><summary>逐场误差和完整名单</summary><p>点比赛名查看对应曲线。偏差 = 最低赔档 − 实际档，正数代表估高。</p><div class="scroll list" id="list"></div></details></section>
+<section><h2>每降一档报价，结果去了哪里？</h2><label>选择档位<select id="target"></select></label><div id="ladder"></div><details><summary>展开所有单价及累计命中</summary><div class="scroll list" id="ticks"></div></details></section>
+<section><h2>动态峰值与相邻档</h2><p id="split"></p><div class="scroll" id="peaks"></div><p>价带左开右闭；后段的命中与对照均只看本档。衔接要同时满足原档峰值、相邻报价和后段分组检验。7+ 包括所有 7 球及以上赛果。</p><div class="scroll" id="links"></div></section>
+<section><h2>同场对比</h2><div id="methods"></div><p>每场只选一个总进球档。重心按 7+ 计 7，四舍五入；中位档取累计权重首次过半的位置。峰值试验只看相邻一档，没有足够历史时沿用最低赔档。矩阵只同有完整矩阵的场次比较。</p><details><summary>样本、计算方法与未纳入记录</summary><p>同场八档报价取倒数，除以倒数之和得到报价权重。横轴为不同进球数，不是时间变化。重心是各档编号的加权平均；相邻两档权重之差为斜率，再对斜率作差为曲率。权重用于对比报价形状，不能当作实际命中率。</p><p>动态试验以每次分析截止前已录入的赛果为准，旧记录缺分析时刻取采集时刻。名次并列取较低进球档。仅计 90 分钟及伤停补时，不计加时和点球。全部为离线重放，非新模型的真实赛前成绩。</p><div id="excluded"></div><a href="https://github.com/Bosun4/88/blob/main/reports/goal-curves.md">查看数据来源与公式 ↗</a></details></section></div>
+</main></body></html>
