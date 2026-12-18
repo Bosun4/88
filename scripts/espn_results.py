@@ -31,13 +31,25 @@ ALIASES = {**TEAM_NAME_MAPPING, "赫尔城":"Hull City", "海伦芬":"Heerenveen
 
 LEAGUES.update({
     "英联赛杯": "eng.league_cup", "意大利杯": "ita.coppa_italia", "荷兰杯": "ned.cup",
-    "日职": "jpn.1", "杯赛": "all",
+    "日职": "jpn.1", "杯赛": "all", "欧协联": "uefa.europa.conf",
 })
 ALIASES.update({
     "大阪钢巴": "Gamba Osaka", "柏太阳神": "Kashiwa Reysol", "鹿岛鹿角": "Kashima Antlers",
     "町田泽维": "Machida Zelvia", "马姆洛迪": "Mamelodi Sundowns",
     "埃因霍温": "PSV Eindhoven", "维迪斯": "Vitesse", "考文垂": "Coventry City",
 })
+
+# Match this competition's display names without overriding domestic aliases.
+COMPETITION_NAMES = {'欧协联': {
+    '贝红星': 'Red Star Belgrade', '特拉布宗': 'Trabzonspor',
+    '特温特': 'FC Twente', '阿拉木图': 'Kairat Almaty',
+    '中日德兰': 'FC Midtjylland', '斯海杜克': 'Hajduk Split',
+    '亚特兰大': 'Atalanta', '米亚尔比': 'Mjällby AIF',
+    '北西兰': 'FC Nordsjælland', '库奥皮奥': 'KuPS Kuopio',
+    '摩纳哥': 'AS Monaco', '红色小鬼': 'Lincoln Red Imps',
+    '根特': 'KAA Gent', '布兰': 'SK Brann',
+    '阿贾克斯': 'Ajax Amsterdam', '赫塔费': 'Getafe',
+}}
 
 
 def verified_teams(row, event, game):
@@ -49,14 +61,16 @@ def verified_teams(row, event, game):
     teams = {t.get('homeAway'): t for t in contestants}
     if set(teams) != {'home', 'away'}:
         return {}
+    local_names = COMPETITION_NAMES.get(row.get('league'), {})
     for key, item in teams.items():
         name = row.get(key + '_team')
-        if not name or item['team'].get('displayName') != ALIASES.get(name, name):
+        if not name or item['team'].get('displayName') != local_names.get(name, ALIASES.get(name, name)):
             return {}
     ids = [str(t['team'].get('id') or '') for t in contestants]
     if any(ids) and (not all(i.isdecimal() for i in ids) or ids[0] == ids[1]):
         return {}
-    if LEAGUES.get(row.get('league')) == 'all' and (not all(ids) or not str(event.get('id') or '').isdecimal()):
+    if (LEAGUES.get(row.get('league')) in ('all', 'uefa.europa.conf')
+            and (not all(ids) or not str(event.get('id') or '').isdecimal())):
         return {}
     return teams
 
