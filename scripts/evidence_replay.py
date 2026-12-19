@@ -8,7 +8,6 @@ from forward_ledger.ledger import read_verified_entries
 from scripts.adaptive_lines import rolling
 from scripts.fixture_identity import parse_time
 from scripts.linked_markets import prior_quotes, verified_observations
-from scripts.score_policy import VERSION
 from scripts.score_watch import total
 from scripts.transition_report import metrics
 
@@ -20,7 +19,7 @@ def read(name):
     return json.loads((ROOT/name).read_bytes())
 
 
-def replay(raw, history, observations):
+def replay(raw, history, observations, *, policy='score-first-v33'):
     from scripts import predict
     x = deepcopy(raw)
     old = x.pop('prediction')
@@ -28,7 +27,7 @@ def replay(raw, history, observations):
     assert parse_time(x['captured_at']) <= cutoff < parse_time(x['kickoff_at'])
     x['adaptive_history'] = rolling(x, history, observations, cutoff)
     answer = deepcopy(old['role_reports']['final']['report'])
-    answer['analysis_policy'] = VERSION
+    answer['analysis_policy'] = policy
     new = predict.adapt_ai_to_frontend(answer, predict.normalize_match(x))
     assert new['top3'][0]['score'] == new['predicted_score']
     assert predict._score_direction(new['predicted_score']) == new['final_direction']

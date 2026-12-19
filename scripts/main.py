@@ -353,7 +353,7 @@ def main():
 
         final_output = {
             "update_time": now_time.strftime("%Y-%m-%d %H:%M:%S"),
-            "version": "MAX-v33-GPT-RESEARCH",
+            "version": "MAX-v34-GPT-RESEARCH",
             "scope": "today_only",
             "top4": [],
             "matches": {
@@ -397,12 +397,9 @@ def main():
             traceback.print_exc()
             raise
 
-        raw_data = asyncio.run(async_collect_all(target_date))
+        raw_data = asyncio.run(async_collect_all(target_date, official_schedule=True))
         schedule = (raw_data or {}).get('schedule', {})
         target_date = (raw_data or {}).get('date', target_date)
-        if (raw_data or {}).get('matches'):
-            from scripts.schedule_check import cross_check
-            schedule['sporttery'] = cross_check(raw_data['matches'], target_date)
         final_output['runtime']['schedule'] = schedule
         write_json_atomic(os.path.join(data_dir, 'ai_phase_results', 'schedule.json'), schedule)
         summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
@@ -445,7 +442,7 @@ def main():
         from scripts.linked_markets import prior_quotes, compare_quotes, verified_observations
         from scripts.league_patterns import league_rows, attach_league_review
         from forward_ledger.ledger import read_verified_entries
-        fill_missing_context(raw_data['matches'])
+        fill_missing_context(raw_data['matches'], standings=True)
         from scripts.titan007 import attach_titan
         attach_titan(raw_data['matches'])
         entries = read_verified_entries(Path(data_dir) / 'forward_ledger.jsonl')

@@ -31,10 +31,12 @@ ALIASES = {**TEAM_NAME_MAPPING, "赫尔城":"Hull City", "海伦芬":"Heerenveen
 
 LEAGUES.update({
     "英联赛杯": "eng.league_cup", "意大利杯": "ita.coppa_italia", "荷兰杯": "ned.cup",
-    "日职": "jpn.1", "澳超": "aus.1", "杯赛": "all", "欧协联": "uefa.europa.conf",
+    "法国杯": "fra.coupe_de_france", "日职": "jpn.1", "澳超": "aus.1", "杯赛": "all", "欧协联": "uefa.europa.conf",
 })
 ALIASES.update({
     "摩纳哥": "AS Monaco", "鹿岛": "Kashima Antlers",
+    "伯明翰": "Birmingham City", "西汉姆联": "West Ham United", "诺丁汉": "Nottingham Forest",
+    "里昂": "Lyon", "南锡": "AS Nancy Lorraine",
     "水户蜀葵": "Mito Hollyhock", "东京FC": "FC Tokyo", "长崎航海": "V-Varen Nagasaki",
     "浦和红钻": "Urawa Red Diamonds", "神户胜利": "Vissel Kobe", "横滨水手": "Yokohama F. Marinos",
     "川崎前锋": "Kawasaki Frontale", "墨尔本城": "Melbourne City FC", "墨胜利": "Melbourne Victory",

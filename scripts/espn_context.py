@@ -83,7 +83,7 @@ def schedule_facts(events, team_id, proof, kickoff, future):
     return recent_form(history, team_id, observed, proof, kickoff)
 
 
-def fill_missing_context(matches):
+def fill_missing_context(matches, *, standings=False):
     """Bound concurrency, share league/day schedules, and isolate provider or identity failures."""
     now = datetime.now(timezone.utc)
     rows = []
@@ -107,6 +107,9 @@ def fill_missing_context(matches):
             slot = (m["league"], kickoff_time(m).date().isoformat())
             if slot not in boards:
                 boards[slot] = pool.submit(read, fetch_events, *slot)
+        from scripts.espn_table import endpoint, load_table, bind
+        tables = {lg:pool.submit(read, load_table, lg) for lg in {r['league'] for r in rows}
+                  if standings and endpoint(lg)}
         requests_by_team, jobs = {}, []
         for m in rows:
             diagnostics = m.setdefault("collection_diagnostics", [])
@@ -115,6 +118,14 @@ def fill_missing_context(matches):
             if not ids:
                 diagnostics.append({"source":"espn", "status":error or malformed or "fixture_not_uniquely_matched"})
                 continue
+            m['espn_ids'] = ids
+            if m['league'] in tables:
+                packet, failure = tables[m['league']].result()
+                note, issue = read(bind, m, ids, packet) if packet else (None, None)
+                if note:
+                    m['espn_standings'] = note
+                else:
+                    diagnostics.append({'source':'espn','field':'standings','status':failure or issue or 'unverified_table'})
             for side, team_id in ids.items():
                 for future in (True, False):
                     if not future and ((m.get("recent_form") or {}).get(side) or {}).get("available"):

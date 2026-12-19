@@ -602,9 +602,33 @@ var Dashboard = (() => {
     const selected = rows.filter(m=>m.eligible).sort((a,b)=>'SAB'.indexOf(a.tier)-'SAB'.indexOf(b.tier)).slice(0,4);
     return '<div class="watchlist-heading"><div><p class="eyebrow">MATCH FOCUS</p><h2>赛前关注</h2></div><p>依据完整度与行动状态筛选 · 最多四场</p></div>'+(selected.length ? '<div class="featured-grid">'+selected.map(m=>`<a class="featured-card" href="#${m.key}"><div><span>${esc(m.league)}</span><span class="badge tier-${esc(m.tier)}">${esc(m.tier)} 级</span></div><p>${esc(m.home)} <span>vs</span> ${esc(m.away)}</p><strong>${esc(m.p.predicted_score)}</strong><small>${esc(m.p.recommendation?.why_recommended || m.p.reason || '完整依据见下方分析')}</small><span class="featured-link">查看赛前分析 ↗</span></a>`).join('')+'</div>' : '<div class="focus-empty"><strong>暂无当前可关注比赛</strong><p>当前筛选范围内，尚无同时满足赛前时点、证据和行动条件的比赛。完整分析继续保留在下方。</p></div>');
   }
+  function pathSummary(paths) {
+    if (!paths?.home || !paths?.away) return '';
+    const count=x=>x?.n && Number.isInteger(x.hits)?x.hits+'/'+x.n:'未知';
+    return '<br><small>'+esc(['home','away'].map(side=>{
+      const x=paths[side], title=side==='home'?'主队':'客队';
+      return title+(x.target===0?'未进球':'至少进 '+x.target+' 球')+'：本方 '+count(x.attack)+'，对手'+(x.target===0?'零封 ':'失球 ')+count(x.against);
+    }).join('；'))+'</small>';
+  }
+
+  function renderSources(p,table) {
+    const other=p.official_comparison, source=p.market_source||{};
+    const time=t=>esc(dateTime(awareTime(t)));
+    const parts=[];
+    if (source.source==='sporttery') parts.push('<p>体彩在售补齐 · '+time(source.captured_at)+' · '+sourceLink(source.source_url)+'</p>'+detail('各玩法报价时间',source.market_timestamps));
+    if (other?.source==='sporttery') {
+      const n=Object.values(other.differences||{}).filter(Number.isInteger).reduce((a,b)=>a+b,0);
+      parts.push('<p>体彩同场核对 · '+time(other.captured_at)+' · '+sourceLink(other.source_url)+' · '+
+        esc(other.line_changed?'让球值不同，暂停自动改分和精选':n+' 项报价与原采集不同，两个时点不重复计票')+'</p>'+
+        detail('核对报价与时间',{prices:other.prices,market_timestamps:other.market_timestamps}));
+    }
+    if (table?.source==='espn') parts.push('<p>ESPN 同赛事积分榜 · '+esc(table.season)+' 赛季 · '+time(table.captured_at)+' · '+sourceLink(table.source_url)+'</p>');
+    return parts.join('');
+  }
+
   function renderTransition(p) {
     const a=p.score_scenarios?.transition_review;
-    if (!['score-transition-v32','score-transition-v33'].includes(a?.version) || p.is_abstain) return '';
+    if (!['score-transition-v32','score-transition-v33','score-transition-v34'].includes(a?.version) || p.is_abstain) return '';
     const changed=a.action==='promote' && canonicalScore(a.chosen)===canonicalScore(p.predicted_score);
     const items=Array.isArray(a.comparisons)?a.comparisons:[];
     const title=changed?a.origin+'升为主线 · '+a.baseline+' → '+a.chosen:'保留主线 · '+a.baseline;
@@ -614,7 +638,7 @@ var Dashboard = (() => {
       const decision=c.blocked || (c.score===a.chosen?'已采用':'同组比较后未选');
       return '<p><b>'+esc(c.score)+'</b> · '+esc([price,c.total+' 球',c.handicap+' @ '+c.handicap_odds,decision].join(' · '))+
         (c.reason?'<br><small>'+esc(c.reason)+'</small>':'')+
-        (c.trigger?'<br><small>原条件：'+esc(c.trigger)+'</small>':'')+'</p>';
+        pathSummary(c.paths)+(c.trigger?'<br><small>原条件：'+esc(c.trigger)+'</small>':'')+'</p>';
     }).join('');
     const shape=a.reviewed && Number.isFinite(a.weight_0_2) && Number.isFinite(a.weight_4_plus)
       ? '<p>报价权重 · 0–2 球 '+(100*a.weight_0_2).toFixed(1)+'%　4+ 球 '+(100*a.weight_4_plus).toFixed(1)+'% · 不是赛果概率</p>':'';
@@ -625,7 +649,7 @@ var Dashboard = (() => {
     const exclusions=Array.isArray(a.excluded) && a.excluded.length?'<p>原文排除或否决：'+esc(a.excluded.join('、'))+'</p>':'';
     return '<section class="transition32"><b>'+esc(title)+'</b><p>'+esc(a.reason)+'</p>'+shape+
       (changed?'<p>失效条件：'+esc(a.invalidation)+'</p>':'')+
-      (rows?'<details><summary>查看 '+items.length+' 条候选及让球结算</summary>'+exclusions+(cautions?'<p>'+esc(cautions)+'</p>':'')+rows+
+      (rows?'<details><summary>查看 '+items.length+' 条候选及让球结算</summary>'+exclusions+(a.baseline_paths?'<p>原判 '+esc(a.baseline)+' · 近 30 天同场地'+pathSummary(a.baseline_paths)+'</p>':'')+(cautions?'<p>'+esc(cautions)+'</p>':'')+rows+
       '<small>'+esc(books?'大 3 及受让方同公司核对：'+books:'缺少一致的大 3 与受让方报价支持。')+' 组合报价覆盖多个比分。</small></details>':'')+'</section>';
   }
 
@@ -673,7 +697,7 @@ var Dashboard = (() => {
     return '<div class="lines31"><div class="grid31">'+headline('主线与次选',ranked||'—',a.market_type==='handicap_only'?'让球与总球联合推算':'按赛前证据排序')+
       headline('进球区间 · 报价占比',ranges.slice(0,2).map(([k,v])=>k+' 球 '+(100*v).toFixed(1)+'%').join(' · ')||'报价不全','完整八档去水，非赛果保证')+
       headline('风险情景',risk?.score||'未列出',risk?.reason||'证据不足')+headline('资料完整度',stars,(multi?'跨源赔率':'单源赔率')+' · '+(xi?'临场首发已核实':c.confirmed_lineup?'早盘首发已核实':'首发待核'))+'</div>'+
-      renderTransition(p)+
+      renderTransition(p)+renderSources(p,table)+
       (decision.reason && decision.action!=='compare_only' && p.score_scenarios?.transition_review?.action!=='promote'?'<p class="line-reason">'+esc(({third:'第三候选调整',promote:'主线调整',keep:'报价核对'})[decision.action])+' · '+esc(decision.reason)+'</p>':'')+
       '<details><summary>查看五档锚点、积分和轮换依据'+(late?' · 已更新临场':'')+'</summary><div class="lines-body">'+standings('home')+standings('away')+
       (table.rank_conflict?'<p>通用排名与当前赛事不同，按本赛事核对。</p>':'')+
@@ -812,8 +836,8 @@ var Dashboard = (() => {
   function renderRun(d, rows) {
     const run = d.runtime?.ai_run || {};
     const check = d.runtime?.schedule?.sporttery;
-    const gaps = Array.isArray(check?.missing) ? check.missing : [];
-    const schedule = check ? '<p class="pipeline-note">'+esc(check.status==='checked'?'体彩在售赛程核对：同场 '+check.matched+' 场，身份待核 '+(check.conflicts?.length||0)+' 场。'+(gaps.length?'缺失场次：'+gaps.map(r=>r.match_num+' '+r.home_team+' vs '+r.away_team).join('；'):''):'体彩在售赛程未能核对。')+'</p>' : '';
+    const gaps = Array.isArray(check?.unresolved) ? check.unresolved : Array.isArray(check?.missing) ? check.missing : [];
+    const schedule = check ? '<p class="pipeline-note">'+esc(check.status==='checked'?'体彩在售赛程核对：同场 '+check.matched+' 场，补齐 '+(check.added?.length||0)+' 场，身份待核 '+(check.conflicts?.length||0)+' 场。'+(gaps.length?'缺失场次：'+gaps.map(r=>r.match_num+' '+r.home_team+' vs '+r.away_team).join('；'):''):'体彩在售赛程未能核对。')+'</p>' : '';
     const counts = d.runtime?.score_distribution;
     const alerts = Array.isArray(counts?.warnings) ? counts.warnings : [];
     const concentration = counts ? '<div class="transition32"><b>本轮比分自检 · '+esc(counts.reviewed)+' / '+esc(counts.n)+' 场完成比较</b><p>'+esc('2-1 或 2-0：'+counts.common+' 场，四球以上：'+counts.four_plus+' 场，替换终审：'+counts.changed+' 场，暂停精选：'+counts.held+' 场。')+'</p>'+(alerts.length?'<p>集中提醒：'+esc(alerts.join('；'))+'。只提示核验，不按比例改分。</p>':'')+'</div>':'';
@@ -873,7 +897,7 @@ var Dashboard = (() => {
       const stamp = snapshotTime(data), stale = !Number.isFinite(stamp) || Date.now()-stamp>86400000 || stamp>Date.now()+300000;
       $('snapshot-status').className = 'snapshot-banner'+(stale?' stale':'');
       $('snapshot-status').innerHTML = `<strong>${stale ? '历史快照' : '赛前快照'}</strong><p>${esc(dateTime(stamp))} 更新${stale ? ' · 仅回看原判断，暂无当前推荐' : ' · 北京时间'}</p>`;
-      $('version').textContent = '页面 v33 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
+      $('version').textContent = '页面 v34 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
       $('watchlist').hidden = false;
       $('watchlist').innerHTML = renderWatchlist(filtered);
     }
@@ -901,7 +925,7 @@ var Dashboard = (() => {
             }
           }
         } catch { /* The saved prediction still carries its original review. */ }
-        if (/^MAX-v3[123](?:-|$)/.test(next.version||'')) {
+        if (/^MAX-v3[1234](?:-|$)/.test(next.version||'')) {
           try {
             const response=await fetch('data/late_review.json',{cache:'no-store'});
             if (response.ok) {

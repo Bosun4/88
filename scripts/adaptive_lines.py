@@ -133,12 +133,22 @@ def extract_context(row, league):
     until, start = parse_time(row.get('analysis_cutoff')), kickoff_time(row)
     captured = parse_time(row.get('captured_at'))
     fresh = bool(start and captured and until and captured <= until < start and valid_url(row.get('source_url'))
-                 and row.get('source') == 'wencai')
+                 and row.get('source') in ('wencai','sporttery'))
     table = standings(row) if fresh else {}
     from scripts.schedule_check import observed_rank
+    from scripts.espn_table import confirmed_table
+    secondary = confirmed_table(row) if fresh else {}
+    if not table and secondary:
+        table = {**secondary['table'], 'source':'espn', 'source_url':secondary['source_url'],
+                 'captured_at':secondary['captured_at'], 'season':secondary['season']}
     facts = {'table': table, 'official_rank_note': observed_rank(row) if fresh else {},
              'teams': {}, 'gaps': [], 'source': row.get('source') if fresh else None,
              'source_url': row.get('source_url') if fresh else None, 'captured_at': row.get('captured_at') if fresh else None}
+    if (row.get('official_comparison') or {}).get('line_changed'):
+        facts['gaps'].append('official_handicap_conflict')
+    if secondary and table.get('source') != 'espn' and any(
+            table[side][k] != secondary['table'][side][k] for side in ('home','away') for k in ('rank','points','played')):
+        facts['gaps'].append('espn_standings_conflict')
     intel = row.get('intelligence') or {}
     details = row.get('fixture_details') or {}
     venue = verified_venue_rows(row.get('recent_form') or {}, row.get('analysis_cutoff'))

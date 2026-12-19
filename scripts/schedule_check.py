@@ -5,7 +5,7 @@ import re
 import requests
 from scripts.fixture_identity import kickoff_time, parse_time
 
-URL = 'https://webapi.sporttery.cn/gateway/uniform/football/getMatchCalculatorV1.qry?channel=c&poolCode=hhad,had,ttg,crs,hafu'
+from scripts.sporttery import URL, complete_schedule
 
 
 def check(rows, day, fixtures, stamp):
@@ -60,7 +60,7 @@ def observed_rank(row):
     return {'home':ranks['home'], 'away':ranks['away'], 'source':'sporttery', 'source_url':URL, 'captured_at':note['captured_at']}
 
 
-def cross_check(rows, day):
+def cross_check(rows, day, *, supplement=False):
     try:
         response = requests.get(URL, headers={'Referer':'https://www.sporttery.cn/','User-Agent':'Mozilla/5.0'},timeout=6)
         response.raise_for_status()
@@ -68,6 +68,8 @@ def cross_check(rows, day):
         if body.get('success') is not True:
             return {'status':'source_rejected'}
         entries = [g for group in body['value']['matchInfoList'] for g in group['subMatchList']]
-        return check(rows, day, entries, datetime.now(timezone.utc))
+        now = datetime.now(timezone.utc)
+        report = check(rows, day, entries, now)
+        return complete_schedule(rows, day, entries, now, report) if supplement else report
     except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as exc:
         return {'status':'unavailable','reason':type(exc).__name__}

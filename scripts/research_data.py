@@ -88,9 +88,12 @@ def quote_records(row):
     return [{'fixture_key': key, 'identity': identity, 'market': market, 'odds': values,
              'handicap': handicap_value(row.get('give_ball')) if market == 'handicap' else None,
              'source': row['source'], 'source_url': row['source_url'],
-             'quoted_at': quoted.isoformat() if quoted else None, 'captured_at': captured.isoformat(),
+             'quoted_at': (row.get('market_timestamps') or {}).get(market) if row.get('market_timestamps') else (
+                 quoted.isoformat() if quoted else None), 'captured_at': captured.isoformat(),
              'quote_kind': kind, 'collection_mode': 'prematch' if captured < kickoff else 'retrospective'}
             for market, values in markets(row).items() if values
+            and (not row.get('market_timestamps') or (isinstance(row['market_timestamps'],dict)
+                 and parse_time(row['market_timestamps'].get(market)) and parse_time(row['market_timestamps'][market]) <= captured))
             and (market != 'handicap' or handicap_value(row.get('give_ball')) is not None)]
 
 
@@ -350,6 +353,8 @@ def sourced_evidence(match):
                          (parse_time(value['published_at']) and parse_time(value['published_at']) <= captured)))
 
     from scripts.international import confirmed
+    from scripts.sporttery import verified_comparison
+    row['official_comparison'] = verified_comparison(row,cutoff)
     row["international_lines"] = confirmed(row, cutoff)
     comparison = row.get('titan_1x2')
     if not (kickoff and verified(comparison) and parse_time(comparison.get('kickoff_at')) == kickoff
@@ -403,6 +408,11 @@ def sourced_evidence(match):
     captured = parse_time(row.get('captured_at'))
     quoted = parse_time(row.get('quoted_at'))
     invalid_order = row.get('quoted_at') and (not quoted or not captured or quoted > captured)
+    if row.get('source')=='sporttery' and row.get('market_timestamps') is not None:
+        clocks = row['market_timestamps']
+        invalid_order = invalid_order or not captured or not isinstance(clocks,dict) or any(
+            not parse_time(clocks.get(name)) or parse_time(clocks[name]) > captured
+            for name,group in markets(row).items() if group)
     if invalid_order or (captured and (captured > cutoff or (kickoff and captured >= kickoff))):
         for mapping in MARKETS.values():
             for key in mapping.values():

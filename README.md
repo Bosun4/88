@@ -1,4 +1,6 @@
-# 竞彩足球赛前分析 · v31
+# 竞彩足球赛前分析 · v34
+
+[12 月 19–20 日两轮逐场复核](https://bosun4.github.io/88/assets/source-review.html) · [数据覆盖、复现与配置说明](reports/v34-review.md)。体彩补齐在售缺场，ESPN 同赛事赛季与球队身份核对。升档时分别验证本方进球与对手失球。赛前锁档、原始 GPT、版本重放分列。
 
 [0–7+ 球逐场曲线](https://bosun4.github.io/88/assets/goal-curves.html) · [动态峰值、相邻档与误差核验](reports/goal-curves.md)。从仓库根目录运行 `python -m scripts.curve_report` 重建逐场数据。
 
