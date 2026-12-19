@@ -8,7 +8,7 @@ def total(score):
 
 
 def audit_round(rows):
-    live = [r for r in rows if r['prediction'].get('analysis_policy') == 'score-first-v33'
+    live = [r for r in rows if r['prediction'].get('analysis_policy') in ('score-first-v33','score-first-v34')
             and r['prediction'].get('prematch_status') == 'eligible' and not r['prediction'].get('is_abstain')
             and normalize_score(r['prediction'].get('predicted_score'))]
     if not live:

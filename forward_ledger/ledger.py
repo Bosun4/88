@@ -134,12 +134,21 @@ def create_ledger_from_prediction(prediction_json: str, output_jsonl: str, *, on
         os.close(handle)
         existing = read_verified_entries(out)
         by_key = {e.get('lock_key'): e for e in existing if e.get('lock_key')}
+        # A supplemental Sporttery row and a later Wencai row can be the same fixture.
+        from scripts.fixture_identity import kickoff_time
+        def cross_key(row):
+            fields = (row.get('league'), row.get('home_team'), row.get('away_team'), kickoff_time(row))
+            return fields if all(fields) and row.get('source') in ('sporttery','wencai') else None
+        by_event = {key:e for e in existing if (key:=cross_key(e.get('prediction_snapshot') or {}))}
         previous = existing[-1].get('entry_sha256', '') if existing else ''
         locked_at = datetime.now(timezone.utc)
         pending = []
         for index, row in enumerate(rows):
             entry = _entry(row, data, prediction_json, sha, index, len(rows), locked_at)
             old = by_key.get(entry['lock_key'])
+            alias = by_event.get(cross_key(row))
+            if not old and alias and alias['prediction_snapshot'].get('source') != row.get('source'):
+                old = alias
             if old:
                 if (on_conflict == 'error'
                         and old.get('prediction_row_sha256') != entry['prediction_row_sha256']):
@@ -150,6 +159,8 @@ def create_ledger_from_prediction(prediction_json: str, output_jsonl: str, *, on
             previous = entry['entry_sha256']
             pending.append(entry)
             by_key[entry['lock_key']] = entry
+            if key := cross_key(row):
+                by_event[key] = entry
         if pending:
             with out.open('a', encoding='utf-8') as stream:
                 for entry in pending:

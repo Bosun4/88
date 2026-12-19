@@ -504,6 +504,17 @@ test('goal ranges use counts from both price groups, never average rates or trea
   assert.doesNotMatch(html,/NaN|低于 5.25/);
 });
 
+test('v34 distinguishes 0 hits from no games and resolved schedule gaps from missing ones',()=>{
+  const m=clone(match),p=m.prediction;
+  p.adaptive_lines={version:'v31',context:{table:{source:'espn',season:2026,source_url:'https://example.com/table',captured_at:'2026-09-10T12:00:00Z'}}};
+  p.official_comparison={source:'sporttery',source_url:'https://example.com/quotes',line_changed:true,captured_at:'2026-09-10T11:00:00Z'};
+  p.score_scenarios={transition_review:{version:'score-transition-v34',baseline:'2-1',action:'keep',comparisons:[{score:'3-1',blocked:'未确认',paths:{home:{target:3,attack:{hits:2,n:4},against:{hits:0,n:2}},away:{target:1,attack:{hits:null,n:0}}}}]}};
+  const html=ui.renderMatch(view(m));
+  for(const t of ['ESPN 同赛事积分榜','让球值不同','本方 2/4','对手失球 0/2','本方 未知']) assert.ok(html.includes(t),t);
+  const run=ui.renderRun({runtime:{schedule:{sporttery:{status:'checked',matched:12,added:['007'],missing:[{match_num:'007'}],unresolved:[]}}}},[]);
+  assert.match(run,/补齐 1 场/);assert.doesNotMatch(run,/缺失场次/);
+});
+
 test('v33 distinguishes pricing, unconfirmed mentions and concentration from a prediction',()=>{
   const m=clone(match),p=m.prediction;
   p.adaptive_lines={version:'v31',decision:{action:'compare_only',reason:'never-print-this'},context:{}};

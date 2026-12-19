@@ -378,6 +378,12 @@ async def async_fetch_api(session, endpoint, params, sema):
                     d = await r.json()
                     if d.get('errors'):
                         note('provider_rejected')
+                        # Expose the category only. The provider may echo credentials in its message.
+                        fields = d['errors'] if isinstance(d['errors'], dict) else {}
+                        if diagnostics is not None:
+                            diagnostics[-1]['categories'] = sorted(set(fields) & {
+                                'access','token','key','requests','rateLimit','plan','subscription','season',
+                                'league','date','parameters','timezone','from','to','team','required'}) or ['unspecified']
                         return []
                     note('ok' if d.get('response') else 'empty_response')
                     return d.get("response",[])
@@ -459,6 +465,9 @@ async def _enrich_match_data(session, m, i, date_str, sema):
     candidates = await async_fetch_api(
         session, "/fixtures", {"date": kickoff.date().isoformat(),
                                "league": league_id, "timezone": "UTC"}, sema)
+    if not candidates and any(d.get('source')=='api_football' and d.get('endpoint')=='/fixtures'
+                              and d.get('status') not in ('ok','empty_response') for d in m['collection_diagnostics']):
+        return m
     hits = []
     for row in candidates if isinstance(candidates, list) else []:
         if not isinstance(row, dict):
@@ -579,13 +588,16 @@ async def _enrich_match_data(session, m, i, date_str, sema):
     return m
 
 
-async def async_collect_all(date_str):
+async def async_collect_all(date_str, *, official_schedule=False):
     sema = asyncio.Semaphore(8)
     diagnostics = {}
 
     async with aiohttp.ClientSession() as session:
         matches = await scrape_wencai_jczq_async(session, date_str, diagnostics=diagnostics)
         date_str = diagnostics.get('selected_date', date_str)
+        if official_schedule:
+            from scripts.schedule_check import cross_check
+            diagnostics['sporttery'] = await asyncio.to_thread(cross_check, matches, date_str, supplement=True)
         if not matches: return {"date": date_str, "matches": [], "schedule": diagnostics}
 
         print(f"  API-Football 并发补充数据中...")

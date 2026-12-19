@@ -1,0 +1,520 @@
+{
+  "unmatched": {
+    "league": "英冠",
+    "home_team": "伯明翰",
+    "away_team": "西汉姆联",
+    "kickoff_at": "2026-12-19T12:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401880088",
+    "provider_teams": {
+      "home": "Birmingham City",
+      "away": "West Ham United"
+    },
+    "actual_score": "0-2",
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401880088",
+    "observed_at": "2026-12-19T19:58:14.623739+00:00",
+    "half_time_score": "0-1",
+    "half_time_source": "user_screenshot",
+    "match_num": "周六007"
+  },
+  "official_at": "2026-12-19T19:58:14.849952+00:00",
+  "schedule_url": "https://webapi.sporttery.cn/gateway/uniform/football/getMatchCalculatorV1.qry?channel=c&poolCode=hhad,had,ttg,crs,hafu",
+  "official": [
+    {
+      "num": "周日001",
+      "home": "阿德莱德",
+      "away": "纽喷气机",
+      "kickoff": "2026-12-20T08:00:00+00:00",
+      "league": "澳超",
+      "source_id": "sporttery:2043580",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-19T05:25:33+00:00",
+        "handicap": "2026-12-18T01:29:48+00:00",
+        "correct_score": "2026-12-18T01:29:46+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "5321",
+        "away": "5323"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/aus.1/standings",
+      "table_at": "2026-12-19T20:03:57.392124+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日002",
+      "home": "奈梅亨",
+      "away": "海牙",
+      "kickoff": "2026-12-20T11:15:00+00:00",
+      "league": "荷甲",
+      "source_id": "sporttery:2043581",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-18T01:29:46+00:00",
+        "handicap": "2026-12-18T01:29:48+00:00",
+        "correct_score": "2026-12-18T01:29:46+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "147",
+        "away": "2726"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/ned.1/standings",
+      "table_at": "2026-12-19T20:03:57.390508+00:00",
+      "sample": [
+        10,
+        8
+      ]
+    },
+    {
+      "num": "周日003",
+      "home": "佛罗伦萨",
+      "away": "博洛尼亚",
+      "kickoff": "2026-12-20T11:30:00+00:00",
+      "league": "意甲",
+      "source_id": "sporttery:2043582",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-18T01:29:46+00:00",
+        "handicap": "2026-12-18T01:29:48+00:00",
+        "correct_score": "2026-12-19T04:17:41+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "109",
+        "away": "107"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/ita.1/standings",
+      "table_at": "2026-12-19T20:03:56.847376+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日004",
+      "home": "巴列卡诺",
+      "away": "马拉加",
+      "kickoff": "2026-12-20T13:00:00+00:00",
+      "league": "西甲",
+      "source_id": "sporttery:2043583",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-18T01:29:46+00:00",
+        "handicap": "2026-12-18T01:29:48+00:00",
+        "correct_score": "2026-12-18T01:29:46+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "101",
+        "away": "99"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/esp.1/standings",
+      "table_at": "2026-12-19T20:03:56.609940+00:00",
+      "sample": [
+        9,
+        10
+      ]
+    },
+    {
+      "num": "周日005",
+      "home": "里昂",
+      "away": "南锡",
+      "kickoff": "2026-12-20T13:45:00+00:00",
+      "league": "法国杯",
+      "source_id": "sporttery:2043584",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-18T01:29:46+00:00",
+        "handicap": "2026-12-18T01:29:48+00:00",
+        "correct_score": "2026-12-18T01:29:46+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "167",
+        "away": "3267"
+      },
+      "table_url": null,
+      "table_at": null,
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日006",
+      "home": "桑德兰",
+      "away": "水晶宫",
+      "kickoff": "2026-12-20T14:00:00+00:00",
+      "league": "英超",
+      "source_id": "sporttery:2043585",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-18T01:29:46+00:00",
+        "handicap": "2026-12-18T01:29:48+00:00",
+        "correct_score": "2026-12-18T01:29:46+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "366",
+        "away": "384"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings",
+      "table_at": "2026-12-19T20:03:57.077897+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日007",
+      "home": "诺丁汉",
+      "away": "埃弗顿",
+      "kickoff": "2026-12-20T14:00:00+00:00",
+      "league": "英超",
+      "source_id": "sporttery:2043586",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-19T01:26:11+00:00",
+        "handicap": "2026-12-19T01:26:10+00:00",
+        "correct_score": "2026-12-19T01:26:12+00:00",
+        "total_goals": "2026-12-19T01:26:13+00:00",
+        "half_full_time": "2026-12-19T01:26:11+00:00"
+      },
+      "added": true,
+      "espn_ids": {
+        "home": "393",
+        "away": "368"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings",
+      "table_at": "2026-12-19T20:03:57.077897+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日008",
+      "home": "威尼斯",
+      "away": "蒙扎",
+      "kickoff": "2026-12-20T14:00:00+00:00",
+      "league": "意甲",
+      "source_id": "sporttery:2043587",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-18T01:29:46+00:00",
+        "handicap": "2026-12-18T01:29:48+00:00",
+        "correct_score": "2026-12-18T01:29:46+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "17530",
+        "away": "4007"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/ita.1/standings",
+      "table_at": "2026-12-19T20:03:56.847376+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日009",
+      "home": "都灵",
+      "away": "卡利亚里",
+      "kickoff": "2026-12-20T14:00:00+00:00",
+      "league": "意甲",
+      "source_id": "sporttery:2043588",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-18T01:29:46+00:00",
+        "handicap": "2026-12-18T01:29:48+00:00",
+        "correct_score": "2026-12-18T01:29:46+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "239",
+        "away": "2925"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/ita.1/standings",
+      "table_at": "2026-12-19T20:03:56.847376+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日010",
+      "home": "弗赖堡",
+      "away": "斯图加特",
+      "kickoff": "2026-12-20T14:30:00+00:00",
+      "league": "德甲",
+      "source_id": "sporttery:2043589",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-19T01:26:11+00:00",
+        "handicap": "2026-12-19T01:26:10+00:00",
+        "correct_score": "2026-12-19T01:26:12+00:00",
+        "total_goals": "2026-12-19T01:26:13+00:00",
+        "half_full_time": "2026-12-19T01:26:11+00:00"
+      },
+      "added": true,
+      "espn_ids": {
+        "home": "126",
+        "away": "134"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/ger.1/standings",
+      "table_at": "2026-12-19T20:03:56.845374+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日011",
+      "home": "塞尔塔",
+      "away": "马竞",
+      "kickoff": "2026-12-20T15:15:00+00:00",
+      "league": "西甲",
+      "source_id": "sporttery:2043590",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-18T01:29:46+00:00",
+        "handicap": "2026-12-19T05:50:07+00:00",
+        "correct_score": "2026-12-18T01:29:46+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "85",
+        "away": "1068"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/esp.1/standings",
+      "table_at": "2026-12-19T20:03:56.609940+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日012",
+      "home": "阿森纳",
+      "away": "曼联",
+      "kickoff": "2026-12-20T16:30:00+00:00",
+      "league": "英超",
+      "source_id": "sporttery:2043591",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-18T01:29:46+00:00",
+        "handicap": "2026-12-18T01:29:48+00:00",
+        "correct_score": "2026-12-18T01:29:46+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "359",
+        "away": "360"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings",
+      "table_at": "2026-12-19T20:03:57.077897+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日013",
+      "home": "柏林联合",
+      "away": "霍芬海姆",
+      "kickoff": "2026-12-20T16:30:00+00:00",
+      "league": "德甲",
+      "source_id": "sporttery:2043592",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-18T01:29:46+00:00",
+        "handicap": "2026-12-18T01:29:48+00:00",
+        "correct_score": "2026-12-18T01:29:46+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "598",
+        "away": "7911"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/ger.1/standings",
+      "table_at": "2026-12-19T20:03:56.845374+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日014",
+      "home": "沙尔克04",
+      "away": "门兴",
+      "kickoff": "2026-12-20T18:30:00+00:00",
+      "league": "德甲",
+      "source_id": "sporttery:2043593",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-18T01:29:46+00:00",
+        "handicap": "2026-12-18T01:29:48+00:00",
+        "correct_score": "2026-12-18T01:29:46+00:00",
+        "total_goals": "2026-12-18T01:29:45+00:00",
+        "half_full_time": "2026-12-18T01:29:46+00:00"
+      },
+      "added": false,
+      "espn_ids": {
+        "home": "133",
+        "away": "268"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/ger.1/standings",
+      "table_at": "2026-12-19T20:03:56.845374+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    },
+    {
+      "num": "周日015",
+      "home": "亚特兰大",
+      "away": "那不勒斯",
+      "kickoff": "2026-12-20T19:45:00+00:00",
+      "league": "意甲",
+      "source_id": "sporttery:2043594",
+      "market_counts": [
+        3,
+        3,
+        31,
+        8,
+        9
+      ],
+      "clocks": {
+        "result": "2026-12-19T05:52:28+00:00",
+        "handicap": "2026-12-19T05:52:36+00:00",
+        "correct_score": "2026-12-19T05:53:47+00:00",
+        "total_goals": "2026-12-19T01:26:13+00:00",
+        "half_full_time": "2026-12-19T05:52:56+00:00"
+      },
+      "added": true,
+      "espn_ids": {
+        "home": "105",
+        "away": "114"
+      },
+      "table_url": "https://site.api.espn.com/apis/v2/sports/soccer/ita.1/standings",
+      "table_at": "2026-12-19T20:03:56.847376+00:00",
+      "sample": [
+        10,
+        10
+      ]
+    }
+  ]
+}

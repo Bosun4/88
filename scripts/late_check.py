@@ -17,7 +17,7 @@ def due(row, now):
     start = kickoff_time(row)
     capture = parse_time(row.get('captured_at'))
     return bool(start and capture and capture < now < start and 35 <= (start-now).total_seconds()/60 <= 70
-                and row.get('source') == 'wencai' and row.get('match_id') and fixture_key(row))
+                and row.get('source') in ('wencai','sporttery') and row.get('match_id') and fixture_key(row))
 
 
 def names(row, side):
@@ -90,6 +90,11 @@ async def run():
     os.environ['VMAX_TARGET_DATE'] = day
     async with aiohttp.ClientSession() as session:
         rows = await scrape_wencai_jczq_async(session, day)
+        if any(m.get('source') == 'sporttery' for m in pending):
+            from scripts.schedule_check import cross_check
+            supplements = []
+            await asyncio.to_thread(cross_check, supplements, day, supplement=True)
+            rows.extend(supplements)
         sema = asyncio.Semaphore(4)
         for row in pending:
             same = [m for m in rows if fixture_key(m)==fixture_key(row)]

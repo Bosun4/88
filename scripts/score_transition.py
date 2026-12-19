@@ -137,8 +137,51 @@ def _review_pool(pred, picks, rejected, low, high):
             add(score, '高球对照')
 
 
+def side_paths(teams, score):
+    """Independent denominators, never treat unobserved as 0 hits or multiply counts."""
+    result = {}
+    for side, rival, target in zip(('home','away'), ('away','home'), map(int,score.split('-'))):
+        def sample(team, field):
+            venue = teams[team]['venue_30']
+            values = venue.get(field) or []
+            if not values or len(values) != venue['n'] or not all(type(g) is int and g>=0 for g in values):
+                return {'n':0,'hits':None}
+            return {'n':len(values),'hits':sum((g >= target if target else g == 0) for g in values)}
+        attack, defense = sample(side,'goals_for'), sample(rival,'goals_against')
+        status = ('unknown' if min(attack['n'],defense['n']) < 2 else
+                  'supported' if attack['hits'] and defense['hits'] else 'unsupported')
+        venue = teams[side]['venue_30']
+        conceded = int(score.split('-')[1 if side=='home' else 0])
+        pairs = zip(venue.get('goals_for',[]),venue.get('goals_against',[]))
+        distinct = sum((gf>=target if target else gf==0) or (ga>=conceded if conceded else ga==0)
+                       for gf,ga in pairs)
+        result[side] = dict(target=target, attack=attack, against=defense, status=status,
+                            distinct_matches=distinct if venue['n'] else None)
+    return result
+
+
+def path_objection(paths, rule, before):
+    for (side, name), original in zip((('home','主队'),('away','客队')), map(int,before.split('-'))):
+        item = paths[side]
+        # A deep, concentrated tail still needs market corroboration. Sparse venue samples
+        # do not rule out an unprecedented margin. Check the opponent's shutout path.
+        if rule in ('tail','four') and item['status']=='unknown':
+            continue  # independent deep-line tests already passed; missing is not negative
+        if rule == 'tail' and item['target'] > 1:
+            continue
+        if (rule == 'draw_four' and item['status']=='supported' and item['distinct_matches']==1):
+            return name+'攻守依据仅来自同一场比赛，无法交叉确认互进两球'
+        if item['status'] == 'supported' or (rule == 'secondary' and item['target']==original):
+            continue
+        event = f"至少{item['target']}球" if item['target'] else '未进球'
+        detail = '样本不足' if item['status']=='unknown' else '本方进球与对手失球未同时支持'
+        return name+event+'：'+detail
+    return ''
+
+
 def _review_extra(picks, audit, before, quotes, teams, line, t, compare, extreme):
     """Compare each untested path once. These thresholds are hypotheses, not calibrated odds."""
+    split = audit['version']=='score-transition-v34'
     checked = {x['score'] for x in audit['comparisons']}
     base_total = sum(map(int, before.split('-')))
     home, away = (teams[k]['venue_30'] for k in ('home', 'away'))
@@ -161,12 +204,28 @@ def _review_extra(picks, audit, before, quotes, teams, line, t, compare, extreme
                         for v, rival, goals in ((home, away, h), (away, home, a)) if goals)
         if h+a <= 1:
             blank = [v['blank'] and rival['clean'] for v,rival,g in ((home, away, h), (away, home, a)) if not g]
-            valid = (base_total > h+a and t[0] < 11 and low >= .50 and both and all(blank)
+            # Above the 11 screen, a low-game profile and repeated blanks on both sides
+            # can reopen 0-0; an isolated short price alone cannot trigger it.
+            repeated_nil = split and h+a == 0 and all(v['blank']>=2 and v['clean']>=2 for v in venues)
+            valid = (base_total > h+a and (t[0] < 11 or repeated_nil) and low >= .50 and both and all(blank)
                      and supported and (structured or min(home['n'], away['n']) >= 3))
             compare(s, 'low', .6, f'零球 {t[0]:g}、一球 {t[1]:g}；0–2 球报价权重 {low:.1%}。'
                     f'同场地主客未进球 {home["blank"]}/{home["n"]}、{away["blank"]}/{away["n"]}，'
                     f'零封 {home["clean"]}/{home["n"]}、{away["clean"]}/{away["n"]}。',
                     '若任一方前场恢复、后防减员或出现早球，低球依据减弱。', priced and valid)
+        elif (split and structured and 2 <= h+a <= 4 and h+a<=base_total and abs(h+a-base_total)<=1
+              and s!='2-2' and not extreme):
+            # A documented alternative can win on both venue histories plus settlement.
+            # Do not derive a draw from a handicap loss alone.
+            baseline = score_path(before,quotes,line)
+            here, _ = _venue(teams,s)
+            there, _ = _venue(teams,before)
+            handicap_ok = odds(path['handicap_odds']) <= odds(baseline['handicap_odds'])
+            verified = (both and min(here)>=1 and min(v['n'] for v in venues)>=3 and sum(here)>sum(there)
+                        and t[h+a] <= t[base_total] and handicap_ok)
+            compare(s,'redistribute',.8,f'同场地双方分别出现过该比分 {here[0]}/{home["n"]}、{here[1]}/{away["n"]} 次；'
+                    f'原选共 {sum(there)} 次。同步核对总球与让球结算。',
+                    '若双方攻守分配、总球或让球存在反证，保留原判。',priced and verified)
         elif 4 <= h+a <= 6 and h != a and base_total < h+a and not extreme:
             # A cover, a handicap push and an underdog hold settle differently.
             book = quotes['handicap']
@@ -199,7 +258,9 @@ def apply_transitions(pred, ranked=None, *, full_review=False):
     if (pred.get('is_abstain') or not case or 'transition_review' in case or not before
             or normalize_score(before) != before or not top or top[0].get('score') != before):
         return
-    audit = case['transition_review'] = dict(version=CURRENT if full_review else VERSION, baseline=before, action='keep',
+    split = full_review and pred.get('analysis_policy') == 'score-first-v34'
+    version = 'score-transition-v34' if split else CURRENT if full_review else VERSION
+    audit = case['transition_review'] = dict(version=version, baseline=before, action='keep',
         before=[x['score'] for x in top], comparisons=[], reason='没有同时满足比分、总球及让球条件的替代项。')
     context = lines.get('context') or {}
     quotes = pred.get('market_quotes') or {}
@@ -217,11 +278,16 @@ def apply_transitions(pred, ranked=None, *, full_review=False):
         audit['reason'] = '赛前来源、八档总球、让球或矩阵不完整，保留原判。'
         return
     teams = context['teams']
+    if split:
+        audit['baseline_paths'] = side_paths(teams,before)
     if full_review:
         audit.update(weight_4_plus=round(sum(shape['mass'][4:]), 6), weight_0_2=round(sum(shape['mass'][:3]), 6),
                      cautions={k: dict(mentions=v.get('reported_absence_mentions'),
                                        verified_missing=len(v.get('missing_players') or []),
                                        short_rest=bool(v.get('short_turnaround'))) for k,v in teams.items()})
+    if split and (pred.get('official_comparison') or {}).get('line_changed'):
+        audit['reason'] = '两次报价让球值不同，暂停自动替换并等待核实。'
+        return
     if (case.get('selection') in ('price_balance', 'referee_text', 'reviewed_risk', 'adaptive_lines', 'reviewed_challenger')
             or any('conflict' in g or (not full_review and 'absence_review' in g) for g in context['gaps'])
             or (not full_review and any(v.get('short_turnaround') for v in teams.values()))):
@@ -257,6 +323,14 @@ def apply_transitions(pred, ranked=None, *, full_review=False):
                 **picks.get(s, {'origin': '跨玩法推算'})}
         if full_review:
             item.update(baseline_ratio=round(weight(before), 4), total_odds=p['total_odds'])
+        if split:
+            item['paths'] = side_paths(teams,s)
+            reason = path_objection(item['paths'],rule,before)
+            if rule=='open_play' and abs(line)>=2 and fav_edge and cover_edge and audit['weight_4_plus']>=.5:
+                if all(v['status']!='unsupported' for v in item['paths'].values()):
+                    reason = ''
+            if reason and (not problem or problem=='缺少交叉支持'):
+                item['blocked'] = reason
         audit['comparisons'].append(item)
 
     def orient(h, a):
@@ -314,7 +388,7 @@ def apply_transitions(pred, ranked=None, *, full_review=False):
                 weight(s) >= .9*weight(before) and path['handicap_odds'] <= score_path(before, quotes, line)['handicap_odds'])
     if full_review:
         audit['excluded'] = sorted(s for s in rejected if s and s != before)
-        _review_pool(pred, picks, rejected, t[0] < 11, t[4] < 5.25 or t[7] < 23)
+        _review_pool(pred, picks, rejected, split or t[0] < 11, t[4] < 5.25 or t[7] < 23)
         _review_extra(picks, audit, before, quotes, teams, line, t, compare, extreme)
         audit['reviewed'] = True
     candidates = [v for v in audit['comparisons'] if not v['blocked']]
