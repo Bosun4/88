@@ -207,7 +207,7 @@ def referee_comparisons(evidence, analysts):
             if reason not in options[score]['checks']:
                 options[score]['checks'].append(reason)
 
-        # A dissenting analyst's first reasoned alternative and risk stay
+        # All reasoned alternatives and risks stay
         # visible even if both analysts started with the same score.
         for field, explanation, tag in [('top3', 'logic', 'second'),
                                         ('risk_score_candidates', 'reason', 'risk')]:
@@ -217,12 +217,16 @@ def referee_comparisons(evidence, analysts):
                     continue
                 score = normalize_score(item.get('score'))
                 add(score, role + '_' + tag)
-                if score in options:
-                    break
         if len(comparison['roles']) > 1:
             continue
 
         home, away = map(int, original.split('-'))
+        if evidence.get('goal_duel', {}).get('status') == 'ready':
+            add(f'{home+1}-{away}', 'home_one_more')
+            add(f'{home}-{away+1}', 'away_one_more')
+            add(f'{home+1}-{away+1}', 'both_one_more')
+            if home and away:
+                add(f'{home-1}-{away-1}', 'both_one_less')
         if home:
             add(f'{home-1}-{away}', 'home_one_less')
         if away:

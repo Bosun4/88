@@ -315,7 +315,7 @@ def published_audit(pred, match, locked, quotes):
     return audit if expected == audit['after'] and expected[0] == primary else None
 
 
-def apply_balance(pred, quotes, match):
+def apply_balance(pred, quotes, match, *, audit_only=False):
     case = pred.get('score_scenarios') or {}
     if 'price_balance' in case:
         return
@@ -338,6 +338,9 @@ def apply_balance(pred, quotes, match):
             and report.get('version') == VERSION and as_of and as_of <= parse_time(pred['analysis_cutoff'])):
         audit['history'] = (report.get('by_score') or {}).get(candidate['group']) or {}
         audit['history_as_of'] = feedback['as_of']
+    if audit_only:
+        audit.update(after=audit['before'], comparison_only=True)
+        return
     if (candidate['score'] != (case.get('matrix_veto') or {}).get('score')
             and can_promote(audit.get('history') or {})
             and not (case.get('secondary_review') or {}).get('selected_method')):

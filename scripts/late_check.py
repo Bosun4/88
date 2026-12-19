@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 
 from scripts.fixture_identity import kickoff_time, parse_time, fixture_key
+from scripts.goal_peaks import curve
 from scripts.research_data import sourced_evidence, markets, handicap_value, valid_url
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,10 +60,16 @@ def compare(early, late, now):
                        'left':sorted(set(a)-set(b)) if a and b else None}
     if not any(current.values()) and not any(t['start'] for t in teams.values()):
         return None
+    curves = [curve(q.get('total_goals', {})) for q in (previous, current)]
+    shift = None
+    if all(curves):
+        shift = {'centre': [round(c['centre'], 2) for c in curves],
+                 'four_plus': [round(sum(c['mass'][4:]), 4) for c in curves],
+                 'zero_to_two': [round(sum(c['mass'][:3]), 4) for c in curves]}
     return {**{k:late.get(k) for k in ('match_id','home_team','away_team','league','kickoff_at','source_url','captured_at')},
             'minutes':round((start-capture).total_seconds()/60,1), 'checked_at':now.isoformat(),
             'early_capture':early['captured_at'], 'line_changes':lines, 'price_changes':changes,
-            'prices':current, 'late_lineup_diff':teams,
+            'prices':current, 'late_lineup_diff':teams, 'goal_shift':shift,
             'lineup_source':(late['fixture_details'].get('lineups') or {}).get('source_url')}
 
 
