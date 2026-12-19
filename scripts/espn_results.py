@@ -31,10 +31,16 @@ ALIASES = {**TEAM_NAME_MAPPING, "赫尔城":"Hull City", "海伦芬":"Heerenveen
 
 LEAGUES.update({
     "英联赛杯": "eng.league_cup", "意大利杯": "ita.coppa_italia", "荷兰杯": "ned.cup",
-    "日职": "jpn.1", "杯赛": "all", "欧协联": "uefa.europa.conf",
+    "日职": "jpn.1", "澳超": "aus.1", "杯赛": "all", "欧协联": "uefa.europa.conf",
 })
 ALIASES.update({
     "摩纳哥": "AS Monaco", "鹿岛": "Kashima Antlers",
+    "水户蜀葵": "Mito Hollyhock", "东京FC": "FC Tokyo", "长崎航海": "V-Varen Nagasaki",
+    "浦和红钻": "Urawa Red Diamonds", "神户胜利": "Vissel Kobe", "横滨水手": "Yokohama F. Marinos",
+    "川崎前锋": "Kawasaki Frontale", "墨尔本城": "Melbourne City FC", "墨胜利": "Melbourne Victory",
+    "阿德莱德": "Adelaide United FC", "纽喷气机": "Newcastle Jets", "利兹联": "Leeds United", "富勒姆": "Fulham",
+    "SBV精英": "Excelsior", "阿尔克马": "AZ Alkmaar", "奈梅亨": "NEC Nijmegen", "海牙": "ADO Den Haag",
+    "博洛尼亚": "Bologna", "巴列卡诺": "Rayo Vallecano", "门兴": "Borussia Mönchengladbach",
     "大阪钢巴": "Gamba Osaka", "柏太阳神": "Kashiwa Reysol", "鹿岛鹿角": "Kashima Antlers",
     "町田泽维": "Machida Zelvia", "马姆洛迪": "Mamelodi Sundowns",
     "埃因霍温": "PSV Eindhoven", "维迪斯": "Vitesse", "考文垂": "Coventry City",

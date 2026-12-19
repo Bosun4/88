@@ -604,7 +604,7 @@ var Dashboard = (() => {
   }
   function renderTransition(p) {
     const a=p.score_scenarios?.transition_review;
-    if (a?.version!=='score-transition-v32' || p.is_abstain) return '';
+    if (!['score-transition-v32','score-transition-v33'].includes(a?.version) || p.is_abstain) return '';
     const changed=a.action==='promote' && canonicalScore(a.chosen)===canonicalScore(p.predicted_score);
     const items=Array.isArray(a.comparisons)?a.comparisons:[];
     const title=changed?a.origin+'升为主线 · '+a.baseline+' → '+a.chosen:'保留主线 · '+a.baseline;
@@ -613,11 +613,19 @@ var Dashboard = (() => {
       const price=c.quote?c.selection+' @ '+c.quote:'缺少对应报价';
       const decision=c.blocked || (c.score===a.chosen?'已采用':'同组比较后未选');
       return '<p><b>'+esc(c.score)+'</b> · '+esc([price,c.total+' 球',c.handicap+' @ '+c.handicap_odds,decision].join(' · '))+
+        (c.reason?'<br><small>'+esc(c.reason)+'</small>':'')+
         (c.trigger?'<br><small>原条件：'+esc(c.trigger)+'</small>':'')+'</p>';
     }).join('');
-    return '<section class="transition32"><b>'+esc(title)+'</b><p>'+esc(a.reason)+'</p>'+
+    const shape=a.reviewed && Number.isFinite(a.weight_0_2) && Number.isFinite(a.weight_4_plus)
+      ? '<p>报价权重 · 0–2 球 '+(100*a.weight_0_2).toFixed(1)+'%　4+ 球 '+(100*a.weight_4_plus).toFixed(1)+'% · 不是赛果概率</p>':'';
+    const cautions=a.cautions?['home','away'].map(side=>{
+      const x=a.cautions[side]||{};
+      return (side==='home'?'主队':'客队')+'：'+[x.mentions?'伤停提及 '+x.mentions+' 条':'',x.verified_missing?'核实缺阵 '+x.verified_missing+' 人':'缺阵人数待核',x.short_rest?'短休，逐项核查':''].filter(Boolean).join('，');
+    }).join('；'):'';
+    const exclusions=Array.isArray(a.excluded) && a.excluded.length?'<p>原文排除或否决：'+esc(a.excluded.join('、'))+'</p>':'';
+    return '<section class="transition32"><b>'+esc(title)+'</b><p>'+esc(a.reason)+'</p>'+shape+
       (changed?'<p>失效条件：'+esc(a.invalidation)+'</p>':'')+
-      (rows?'<details><summary>查看 '+items.length+' 条候选及让球结算</summary>'+rows+
+      (rows?'<details><summary>查看 '+items.length+' 条候选及让球结算</summary>'+exclusions+(cautions?'<p>'+esc(cautions)+'</p>':'')+rows+
       '<small>'+esc(books?'大 3 及受让方同公司核对：'+books:'缺少一致的大 3 与受让方报价支持。')+' 组合报价覆盖多个比分。</small></details>':'')+'</section>';
   }
 
@@ -630,7 +638,7 @@ var Dashboard = (() => {
     const standings=side=>{
       const t=team[side]||{}, raw=t.verified_table?.rank?t.verified_table:table[side], v=t.venue_30||{}, f=c.reported_form?.[side];
       const record=Object.entries(v.scores_for_against||{}).slice(0,3).map(([s,n])=>s+' × '+n).join('、');
-      return '<p><b>'+esc(side==='home'?m.home:m.away)+'</b>　'+esc([raw?.rank?'第 '+raw.rank+' 位 · '+raw.points+' 分':'名次待核',
+      return '<p><b>'+esc(side==='home'?m.home:m.away)+'</b>　'+esc([raw?.rank?'第 '+raw.rank+' 位 · '+raw.points+' 分':c.official_rank_note?.[side]?'体彩列第 '+c.official_rank_note[side]+' 位，积分待核':'名次待核',
         v.n?'同场地 '+v.n+' 场，零封 '+v.clean+' 场，未进球 '+v.blank+' 场':'同场地样本不足',record?'本队进球在前：'+record:'',
         f?'近 '+f.n+' 场 '+f.w+' 胜 '+f.d+' 平 '+f.l+' 负':'',t.next_hours?'下场距本场 '+t.next_hours+' 小时 · '+t.next_opponent:'',
         t.short_turnaround?'短休，需核对轮换':'',t.missing_players?.length?'缺阵：'+t.missing_players.join('、'):t.reported_absence_mentions?'伤停标记 '+t.reported_absence_mentions+' 条，待确认':'伤停待核'].filter(Boolean).join('；'))+'</p>';
@@ -655,15 +663,18 @@ var Dashboard = (() => {
     const steps=Array.isArray(ladder?.crossings)?ladder.crossings.map(x=>x.from+'→'+x.to).join('、'):'';
     const goalNote=num(curve?.centre)!==null?'<p><b>总进球报价曲线</b> · 重心 '+curve.centre.toFixed(2)+'，最低赔 '+esc(curve.mode===7?'7+':curve.mode)+' 球。'+esc(steps?'满足衔接条件：'+steps:'暂无通过检验的相邻档衔接。')+'</p>':'';
     const peakTable=peakRows?'<div class="lines-table"><table><thead><tr><th>档位</th><th>本场</th><th>峰值候选区间</th><th>后段命中</th><th>状态</th></tr></thead><tbody>'+peakRows+'</tbody></table></div>':'';
+    const shift=late?.goal_shift;
+    const movement=Array.isArray(shift?.centre) && Array.isArray(shift?.four_plus) && shift.four_plus.every(Number.isFinite)
+      ? '<p>早盘 → 临场 · 报价重心 '+esc(shift.centre.join(' → '))+'，4+ 报价权重 '+esc(shift.four_plus.map(v=>(100*v).toFixed(1)+'%').join(' → '))+'。原主线按赛前记录结算。</p>':'';
     const lateDetails=late?'<div class="late-note"><b>开球前 '+esc(late.minutes)+' 分钟复核</b> · '+esc(dateTime(awareTime(late.checked_at)))+'<p>'+esc(['home','away'].map(s=>{
       const t=roster?.[s];return (s==='home'?'主队':'客队')+'：'+(Array.isArray(t?.start)?t.start.join('、'):'首发未确认')+(Array.isArray(t?.entered)?'；新增 '+t.entered.length+' 人':'');
-    }).join('　'))+'</p>'+detail('相比早盘的报价变化',late.price_changes)+detail('主队让球变化',late.line_changes)+'</div>':'';
+    }).join('　'))+'</p>'+movement+detail('相比早盘的报价变化',late.price_changes)+detail('主队让球变化',late.line_changes)+'</div>':'';
     const ranked=(p.top3||[]).map(x=>canonicalScore(x.score)).filter(Boolean).join(' / ');
     return '<div class="lines31"><div class="grid31">'+headline('主线与次选',ranked||'—',a.market_type==='handicap_only'?'让球与总球联合推算':'按赛前证据排序')+
       headline('进球区间 · 报价占比',ranges.slice(0,2).map(([k,v])=>k+' 球 '+(100*v).toFixed(1)+'%').join(' · ')||'报价不全','完整八档去水，非赛果保证')+
       headline('风险情景',risk?.score||'未列出',risk?.reason||'证据不足')+headline('资料完整度',stars,(multi?'跨源赔率':'单源赔率')+' · '+(xi?'临场首发已核实':c.confirmed_lineup?'早盘首发已核实':'首发待核'))+'</div>'+
       renderTransition(p)+
-      (decision.reason && p.score_scenarios?.transition_review?.action!=='promote'?'<p class="line-reason">'+esc(({third:'第三候选调整',promote:'主线调整',keep:'报价核对'})[decision.action])+' · '+esc(decision.reason)+'</p>':'')+
+      (decision.reason && decision.action!=='compare_only' && p.score_scenarios?.transition_review?.action!=='promote'?'<p class="line-reason">'+esc(({third:'第三候选调整',promote:'主线调整',keep:'报价核对'})[decision.action])+' · '+esc(decision.reason)+'</p>':'')+
       '<details><summary>查看五档锚点、积分和轮换依据'+(late?' · 已更新临场':'')+'</summary><div class="lines-body">'+standings('home')+standings('away')+
       (table.rank_conflict?'<p>通用排名与当前赛事不同，按本赛事核对。</p>':'')+
       '<p>滚动 90 天 · 同源 '+esc(a.n)+' 场，同赛事 '+esc(a.league_n)+' 场。参考价内统计精确档；区间看零球档的 0–2 球，其余看至少该球数。</p>'+
@@ -800,6 +811,12 @@ var Dashboard = (() => {
   }
   function renderRun(d, rows) {
     const run = d.runtime?.ai_run || {};
+    const check = d.runtime?.schedule?.sporttery;
+    const gaps = Array.isArray(check?.missing) ? check.missing : [];
+    const schedule = check ? '<p class="pipeline-note">'+esc(check.status==='checked'?'体彩在售赛程核对：同场 '+check.matched+' 场，身份待核 '+(check.conflicts?.length||0)+' 场。'+(gaps.length?'缺失场次：'+gaps.map(r=>r.match_num+' '+r.home_team+' vs '+r.away_team).join('；'):''):'体彩在售赛程未能核对。')+'</p>' : '';
+    const counts = d.runtime?.score_distribution;
+    const alerts = Array.isArray(counts?.warnings) ? counts.warnings : [];
+    const concentration = counts ? '<div class="transition32"><b>本轮比分自检 · '+esc(counts.reviewed)+' / '+esc(counts.n)+' 场完成比较</b><p>'+esc('2-1 或 2-0：'+counts.common+' 场，四球以上：'+counts.four_plus+' 场，替换终审：'+counts.changed+' 场，暂停精选：'+counts.held+' 场。')+'</p>'+(alerts.length?'<p>集中提醒：'+esc(alerts.join('；'))+'。只提示核验，不按比例改分。</p>':'')+'</div>':'';
     const total = run.total_matches ?? rows.length;
     const good = run.successful_matches ?? rows.filter(m=>!m.abstain).length;
     const panel = run.run_mode === 'panel';
@@ -827,7 +844,7 @@ var Dashboard = (() => {
     const failed = (run.batches || []).filter(b=>!b.ok).length;
     return renderRound(rows) + `<div class="run-heading"><div><span class="eyebrow">ANALYSIS PIPELINE</span><h2>${state} <strong>${esc(good)} / ${esc(total)}</strong></h2></div><p>${esc(run.request_count ?? '—')} 次请求 · ${esc(run.cache_hits ?? 0)} 次缓存${failed ? ` · ${failed} 次请求失败` : ''}</p></div>
       ${gptRoles ? renderModelStamp(run,rows) : ''}
-      ${renderPriceReview(review)}
+      ${schedule}${concentration}${renderPriceReview(review)}
       <div class="pipeline">${gptRoles ? '<span><b>01</b> GPT · 盘口与历史</span><span><b>02</b> GPT · 近况与风险</span><span class="referee"><b>03</b> GPT · 终审</span>' : panel ? '<span><b>01</b> GPT · 盘口主线</span><span><b>02</b> Grok · 独立反证</span><span class="referee"><b>03</b> Gemini · 终审裁决</span>' : '<span><b>01</b> 赛前证据</span><span><b>02</b> '+esc(run.primary_model?.toUpperCase() || '历史模型')+' · 分析</span><span><b>03</b> 协议与时间核验</span>'}</div>
       <p class="pipeline-note">${gptRoles ? '同一 GPT 的两组初审并行，再由 GPT 终审；观点一致不等于独立证据。' : '历史快照按生成时的模型流程展示。'} ${good < total ? '缺失结果保留失败状态，已有初审可在完整分析中查看。' : '主线、风险与评级分别呈现。'}</p>${review ? `<details class="review-fold"><summary>历史首锁复盘 · ${esc(review.settled ?? review.samples ?? 0)} 场已结算</summary><p class="pipeline-note">${[channel('primary','主比分'),channel('gpt','GPT 原判'),channel('direction','胜平负')].filter(Boolean).join(' · ')}。风险栏可能包含多个比分，覆盖数不能当作单选命中数。</p>${reviewText}${rankReport}${drawChanges}${changes}${renderLockedResults(review)}</details>` : ''}`;
   }
@@ -856,7 +873,7 @@ var Dashboard = (() => {
       const stamp = snapshotTime(data), stale = !Number.isFinite(stamp) || Date.now()-stamp>86400000 || stamp>Date.now()+300000;
       $('snapshot-status').className = 'snapshot-banner'+(stale?' stale':'');
       $('snapshot-status').innerHTML = `<strong>${stale ? '历史快照' : '赛前快照'}</strong><p>${esc(dateTime(stamp))} 更新${stale ? ' · 仅回看原判断，暂无当前推荐' : ' · 北京时间'}</p>`;
-      $('version').textContent = '页面 v32 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
+      $('version').textContent = '页面 v33 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
       $('watchlist').hidden = false;
       $('watchlist').innerHTML = renderWatchlist(filtered);
     }
@@ -884,7 +901,7 @@ var Dashboard = (() => {
             }
           }
         } catch { /* The saved prediction still carries its original review. */ }
-        if (/^MAX-v3[12](?:-|$)/.test(next.version||'')) {
+        if (/^MAX-v3[123](?:-|$)/.test(next.version||'')) {
           try {
             const response=await fetch('data/late_review.json',{cache:'no-store'});
             if (response.ok) {

@@ -504,6 +504,19 @@ test('goal ranges use counts from both price groups, never average rates or trea
   assert.doesNotMatch(html,/NaN|低于 5.25/);
 });
 
+test('v33 distinguishes pricing, unconfirmed mentions and concentration from a prediction',()=>{
+  const m=clone(match),p=m.prediction;
+  p.adaptive_lines={version:'v31',decision:{action:'compare_only',reason:'never-print-this'},context:{}};
+  p.score_scenarios={primary:'2-1',gpt:'2-1',selection:'gpt',transition_review:{version:'score-transition-v33',reviewed:true,
+    baseline:'2-1',action:'keep',reason:'保留',weight_0_2:.3,weight_4_plus:.45,cautions:{home:{mentions:7}},excluded:['<img src=x>'],
+    comparisons:[{score:'3-1',selection:'3-1',quote:9,total:'4',handicap:'让胜',handicap_odds:2.08,reason:'<svg onload=x>',blocked:'支持不足'}]}};
+  const html=ui.renderMatch(view(m));
+  for(const text of ['4+ 球 45.0%','伤停提及 7 条','缺阵人数待核','支持不足','&lt;img','&lt;svg']) assert.ok(html.includes(text),text);
+  assert.doesNotMatch(html,/<img src=x>|<svg onload/);
+  const run=ui.renderRun({runtime:{score_distribution:{n:6,reviewed:6,common:5,four_plus:0,changed:1,held:2,warnings:['<img src=x>']}}},[]);
+  assert.match(run,/暂停精选：2 场/);assert.match(run,/集中提醒/);assert.doesNotMatch(run,/<img src=x>/);
+});
+
 test('v32 promotion explains source, settlement, invalidation, and supersedes the earlier order',()=>{
   const m=clone(match),p=m.prediction;
   p.predicted_score='4-0';p.adaptive_lines={version:'v31',decision:{reason:'obsolete-third'},context:{}};

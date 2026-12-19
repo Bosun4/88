@@ -109,6 +109,10 @@ def publish_prediction_outputs(data_dir: str, target_date: str, session: str, pa
     rows = payload.get("matches", {}).get("today", [])
     for row in rows:
         enforce_publication_gate(row, now_time)
+    from scripts.score_watch import audit_round
+    audit = audit_round(rows)
+    if audit:
+        payload.setdefault('runtime', {})['score_distribution'] = audit
     # Top4 is serialized separately upstream. Use the final gated match by identity.
     try:
         from .fixture_identity import fixture_key
@@ -349,7 +353,7 @@ def main():
 
         final_output = {
             "update_time": now_time.strftime("%Y-%m-%d %H:%M:%S"),
-            "version": "MAX-v32-GPT-RESEARCH",
+            "version": "MAX-v33-GPT-RESEARCH",
             "scope": "today_only",
             "top4": [],
             "matches": {
@@ -396,6 +400,9 @@ def main():
         raw_data = asyncio.run(async_collect_all(target_date))
         schedule = (raw_data or {}).get('schedule', {})
         target_date = (raw_data or {}).get('date', target_date)
+        if (raw_data or {}).get('matches'):
+            from scripts.schedule_check import cross_check
+            schedule['sporttery'] = cross_check(raw_data['matches'], target_date)
         final_output['runtime']['schedule'] = schedule
         write_json_atomic(os.path.join(data_dir, 'ai_phase_results', 'schedule.json'), schedule)
         summary_path = os.environ.get('GITHUB_STEP_SUMMARY')

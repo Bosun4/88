@@ -87,7 +87,7 @@ def supported_draw(samples, quoted_scores):
     return True
 
 
-def apply_joint_refine(pred, match):
+def apply_joint_refine(pred, match, *, audit_only=False):
     if not isinstance(pred, dict) or pred.get("is_abstain"):
         return pred
     ai = pred.get("predicted_score")
@@ -130,7 +130,17 @@ def apply_joint_refine(pred, match):
 
     # A. 比分狙击
     has_depth = len(s["markets_used"]) >= 2 and any(k in s["markets_used"] for k in ("正确比分", "总进球"))
-    if ENABLE and has_depth and str(ai) in GARBAGE_SCORES:
+    if audit_only:
+        mode = s['top_scores'][0]['score']
+        scenarios.update(matrix_agrees=mode == ai, matrix_candidate=mode)
+        if mode == '1-1' and ai != mode:
+            samples = (pred.get('score_comparison') or {}).get('one_one_evidence') or {}
+            if not supported_draw(samples, s['quoted_scores']):
+                scenarios['matrix_veto'] = {'score': mode, 'reason': 'draw_evidence_insufficient'}
+        pred['score_refine_audit'] = {'policy': VERSION, 'ai_score': ai, 'final_score': ai,
+                                      'changed': False, 'direction_shift': False,
+                                      'reason': 'matrix_comparison_only' if has_depth else 'insufficient_markets'}
+    elif ENABLE and has_depth and str(ai) in GARBAGE_SCORES:
         new = s["top_scores"][0]["score"]
         alt = challenger(s, new, pred)
         # A near-modal, directly quoted high-goal or countercase can lead when

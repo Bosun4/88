@@ -125,6 +125,7 @@ def style(rows):
     return {'n': len(rows), 'blank': sum(gf == 0 for gf, ga, _ in rows),
             'scored': sum(gf > 0 for gf, ga, _ in rows), 'clean': sum(ga == 0 for gf, ga, _ in rows),
             'four_plus': sum(gf+ga >= 4 for gf, ga, _ in rows), 'scores_for_against': dict(scores.most_common(4)),
+            'goals_for': [gf for gf, _, _ in rows], 'goals_against': [ga for _, ga, _ in rows],
             'competitions': dict(Counter(comp for _, _, comp in rows))}
 
 
@@ -134,7 +135,9 @@ def extract_context(row, league):
     fresh = bool(start and captured and until and captured <= until < start and valid_url(row.get('source_url'))
                  and row.get('source') == 'wencai')
     table = standings(row) if fresh else {}
-    facts = {'table': table, 'teams': {}, 'gaps': [], 'source': row.get('source') if fresh else None,
+    from scripts.schedule_check import observed_rank
+    facts = {'table': table, 'official_rank_note': observed_rank(row) if fresh else {},
+             'teams': {}, 'gaps': [], 'source': row.get('source') if fresh else None,
              'source_url': row.get('source_url') if fresh else None, 'captured_at': row.get('captured_at') if fresh else None}
     intel = row.get('intelligence') or {}
     details = row.get('fixture_details') or {}
@@ -264,7 +267,7 @@ def build_lines(row, quotes, league):
             'as_of': history.get('as_of'), 'league_n': history.get('league_n', 0), 'n': history.get('n', 0)}
 
 
-def apply_lines(pred):
+def apply_lines(pred, *, audit_only=False):
     """Rerank once before publication. Retain the original decision and all alternatives."""
     lines = pred.get('adaptive_lines') or {}
     matrix = (pred.get('joint_matrix_audit') or {}).get('matrix')
@@ -342,6 +345,9 @@ def apply_lines(pred):
                 choice = option
                 why = f'{band}球报价触发复核，比较让球、总球与具体比分。'
     audit = lines['decision'] = {'before': before, 'candidate': choice, 'reason': why, 'action': 'keep'}
+    if audit_only:
+        audit['action'] = 'compare_only'
+        return
     if not choice or choice == baseline or weight(choice) <= 0:
         return
     h, a = map(int, choice.split('-'))

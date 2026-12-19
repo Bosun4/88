@@ -115,7 +115,7 @@ def decide(candidates, history):
     return max(eligible, key=net_rate)
 
 
-def register_comparison(pred, quotes, feedback):
+def register_comparison(pred, quotes, feedback, *, audit_only=False):
     baseline = pred.get('predicted_score')
     case = pred.get('score_scenarios') or {}
     if pred.get('is_abstain') or not normalize_score(baseline) or case.get('policy') != 'joint-refine-v30':
@@ -137,6 +137,9 @@ def register_comparison(pred, quotes, feedback):
              'candidates': candidates, 'counts': counts, 'as_of': feedback.get('as_of') if verified else None,
              'selected_method': method}
     case['secondary_review'] = audit
+    if audit_only:
+        audit['comparison_only'] = True
+        return
     if not method:
         return
     promote_score(pred, case, audit, candidates[method], method)

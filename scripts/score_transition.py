@@ -95,7 +95,103 @@ def _advantage(context, line):
     return min(f['n'], d['n']) >= 3 and f['four_plus']*2 >= f['n'] and d['blank']*2 >= d['n']
 
 
-def apply_transitions(pred, ranked=None):
+CURRENT = 'score-transition-v33'
+
+
+def _cautions(teams, before, score):
+    """Require actual support on the affected side, not a blanket injury veto."""
+    old, new = [list(map(int, s.split('-'))) for s in (before, score)]
+    for i, (side, opponent, name) in enumerate((('home', 'away', '主队'), ('away', 'home', '客队'))):
+        team = teams[side]
+        if not team.get('short_turnaround') and len(team.get('missing_players') or []) < 4:
+            continue
+        mine, rival = (teams[k]['venue_30'] for k in (side, opponent))
+        if new[i] > old[i] and not (min(mine['n'], rival['n']) >= 2
+                and any(n >= new[i] for n in mine.get('goals_for', []))
+                and any(n >= new[i] for n in rival.get('goals_against', []))):
+            return name + '短休或多人缺阵，追加进球缺少本方进球和对手失球记录'
+        if new[1-i] < old[1-i] and not (min(mine['n'], rival['n']) >= 2
+                and any(n <= new[1-i] for n in mine.get('goals_against', []))
+                and any(n <= new[1-i] for n in rival.get('goals_for', []))):
+            return name + '短休或多人缺阵，防守改善缺少同场地记录'
+    return ''
+
+
+def _review_pool(pred, picks, rejected, low, high):
+    """Only final structured candidates or explicit prematch cross-checks, never prose mentions."""
+    case = pred['score_scenarios']
+    lines = pred['adaptive_lines']
+    baseline = pred['predicted_score']
+    def add(score, origin):
+        score = normalize_score(score)
+        if score and score != baseline and score not in rejected:
+            picks.setdefault(score, {'origin': origin})
+    add((lines.get('decision') or {}).get('candidate'), '区间对照')
+    add(((case.get('price_balance') or {}).get('candidate') or {}).get('score'), '报价对照')
+    add(case.get('matrix_candidate'), '矩阵对照')
+    if low:
+        for score in ('0-0', '1-0', '0-1', '1-1'):
+            add(score, '低球对照')
+    if high:
+        for score in ('2-2', '3-1', '1-3', '4-0', '0-4', '3-2', '2-3'):
+            add(score, '高球对照')
+
+
+def _review_extra(picks, audit, before, quotes, teams, line, t, compare, extreme):
+    """Compare each untested path once. These thresholds are hypotheses, not calibrated odds."""
+    checked = {x['score'] for x in audit['comparisons']}
+    base_total = sum(map(int, before.split('-')))
+    home, away = (teams[k]['venue_30'] for k in ('home', 'away'))
+    venues = (home, away)
+    n = sum(v['n'] for v in venues)
+    four = sum(v['four_plus'] for v in venues)
+    both = min(v['n'] for v in venues) >= 2
+    high = audit['weight_4_plus']
+    low = audit['weight_0_2']
+    coupled = high >= .42 and t[4] <= 4.4 and t[4] <= 1.30*t[3] and t[5] <= 6.75
+    for s, item in picks.items():
+        if s in checked:
+            continue
+        h, a = map(int, s.split('-'))
+        path = score_path(s, quotes, line)
+        priced = bool(odds(path['score_odds']))
+        structured = 'trigger' in item
+        supported = all(any(k >= goals for k in v.get('goals_for', []))
+                        and any(k >= goals for k in rival.get('goals_against', []))
+                        for v, rival, goals in ((home, away, h), (away, home, a)) if goals)
+        if h+a <= 1:
+            blank = [v['blank'] and rival['clean'] for v,rival,g in ((home, away, h), (away, home, a)) if not g]
+            valid = (base_total > h+a and t[0] < 11 and low >= .50 and both and all(blank)
+                     and supported and (structured or min(home['n'], away['n']) >= 3))
+            compare(s, 'low', .6, f'零球 {t[0]:g}、一球 {t[1]:g}；0–2 球报价权重 {low:.1%}。'
+                    f'同场地主客未进球 {home["blank"]}/{home["n"]}、{away["blank"]}/{away["n"]}，'
+                    f'零封 {home["clean"]}/{home["n"]}、{away["clean"]}/{away["n"]}。',
+                    '若任一方前场恢复、后防减员或出现早球，低球依据减弱。', priced and valid)
+        elif 4 <= h+a <= 6 and h != a and base_total < h+a and not extreme:
+            # A cover, a handicap push and an underdog hold settle differently.
+            book = quotes['handicap']
+            best = min(odds(book[k]) for k in HANDICAP)
+            aligned = odds(path['handicap_odds']) == best
+            repeated = both and four * 2 >= n
+            margin = (path['handicap'] == 'draw' and abs(line) >= 2 and repeated
+                      and min(odds(book['home_cover']), odds(book['away_cover'])) >= 2 and high >= .45)
+            depth = (h+a == 4 or (h+a == 5 and t[5] <= 6 and t[6] <= 10)
+                     or (h+a == 6 and t[6] <= 9 and t[7] < 13))
+            evidence = repeated or (high >= .5 and aligned and t[6] <= 9)
+            valid = (coupled and depth and (aligned or margin) and evidence and
+                     (structured or (both and supported and repeated)) and (h+a == 4 or supported))
+            why = (f'三至五球 {t[3]:g} / {t[4]:g} / {t[5]:g}，4+ 报价权重 {high:.1%}。'
+                   + (f'同场地近 30 天 {four}/{n} 场达到四球。' if n else '同场地样本缺失，仅有报价和原候选依据。')
+                   + ('净胜差刚好抵消让球，两侧让胜负报价接近。' if margin else
+                      '让球结算方向有报价支持。' if aligned else '让球结算支持较弱。'))
+            compare(s, 'open_play', .60 if h+a == 4 else .45, why,
+                    '若领先后控速、反击受阻或首发削弱进攻，重新核对较低一档。', priced and valid)
+        else:
+            compare(s, 'contrast', 0, f'与原选 {before} 比较总球、让球及同场地记录。',
+                    '仅有单项低价或有条件的情景，不能据此替换。', False)
+
+
+def apply_transitions(pred, ranked=None, *, full_review=False):
     """Resolve one contest; never chain incremental promotions or increase the grade."""
     case, lines = pred.get('score_scenarios') or {}, pred.get('adaptive_lines') or {}
     before = pred.get('predicted_score')
@@ -103,7 +199,7 @@ def apply_transitions(pred, ranked=None):
     if (pred.get('is_abstain') or not case or 'transition_review' in case or not before
             or normalize_score(before) != before or not top or top[0].get('score') != before):
         return
-    audit = case['transition_review'] = dict(version=VERSION, baseline=before, action='keep',
+    audit = case['transition_review'] = dict(version=CURRENT if full_review else VERSION, baseline=before, action='keep',
         before=[x['score'] for x in top], comparisons=[], reason='没有同时满足比分、总球及让球条件的替代项。')
     context = lines.get('context') or {}
     quotes = pred.get('market_quotes') or {}
@@ -121,10 +217,15 @@ def apply_transitions(pred, ranked=None):
         audit['reason'] = '赛前来源、八档总球、让球或矩阵不完整，保留原判。'
         return
     teams = context['teams']
+    if full_review:
+        audit.update(weight_4_plus=round(sum(shape['mass'][4:]), 6), weight_0_2=round(sum(shape['mass'][:3]), 6),
+                     cautions={k: dict(mentions=v.get('reported_absence_mentions'),
+                                       verified_missing=len(v.get('missing_players') or []),
+                                       short_rest=bool(v.get('short_turnaround'))) for k,v in teams.items()})
     if (case.get('selection') in ('price_balance', 'referee_text', 'reviewed_risk', 'adaptive_lines', 'reviewed_challenger')
-            or any('conflict' in g or 'absence_review' in g for g in context['gaps'])
-            or any(v.get('short_turnaround') for v in teams.values())):
-        audit['reason'] = '已有一次升主线，或存在短休、伤停或数据冲突，暂停再排序。'
+            or any('conflict' in g or (not full_review and 'absence_review' in g) for g in context['gaps'])
+            or (not full_review and any(v.get('short_turnaround') for v in teams.values()))):
+        audit['reason'] = '已有一次升主线或存在数据冲突。' if full_review else '已有一次升主线，或存在短休、伤停或数据冲突，暂停再排序。'
         return
     picks, rejected = _proposals(pred, ranked if ranked is not None else top)
     base_total = sum(map(int, before.split('-')))
@@ -147,11 +248,15 @@ def apply_transitions(pred, ranked=None):
         problem = ('已排除或被否决' if s in rejected else '缺少对应比分或组合报价' if not odds(p['selection_odds'])
                    else '同场地进球记录相冲突' if contrary else '矩阵支持不足' if weight(s) < threshold
                    else '缺少交叉支持' if not eligible else '')
+        if full_review:
+            problem = problem or _cautions(teams, before, s)
         item = {'score': s, 'rule': rule, 'ratio': round(weight(s), 4), 'venue_hits': hits,
                 'selection': p['score_selection'], 'quote': p['selection_odds'], 'total': p['total'],
                 'handicap': HANDICAP[p['handicap']], 'handicap_odds': p['handicap_odds'],
                 'blocked': problem, 'reason': why, 'invalidation': invalidation,
                 **picks.get(s, {'origin': '跨玩法推算'})}
+        if full_review:
+            item.update(baseline_ratio=round(weight(before), 4), total_odds=p['total_odds'])
         audit['comparisons'].append(item)
 
     def orient(h, a):
@@ -165,7 +270,7 @@ def apply_transitions(pred, ranked=None):
             joint = cover_edge and h-a > abs(line) and sum(shape['mass'][6:]) >= .23
             backed = s in picks or (fav_edge and h+a == 6)
             compare(s, 'tail', .40, f'六球 {t[6]:g}、7+ {t[7]:g}，重心 {shape["centre"]:.2f}。'
-                    '深让一方有穿盘支持，比较零封与失球后的净胜差；7+ 覆盖多个比分。',
+                    '比较深让方零封与失球后的净胜差；7+ 覆盖多个比分。',
                     '让方收缩、首发轮换或受让方进球会改变高球分配。', joint and backed)
     # Closely priced adjacent totals, with an actual choice between net margins.
     if (abs(line) >= 2 and base_total < 4 and t[4] <= 4.05 and t[4] <= t[3]*1.06
@@ -178,7 +283,7 @@ def apply_transitions(pred, ranked=None):
                     cover_edge and h-a > abs(line) and s in picks and (fav_edge or t[6] <= 9))
     price22 = odds(quotes['correct_score'].get('2-2'))
     draw = odds((quotes.get('result') or {}).get('draw'))
-    if abs(line) == 1 and price22 and price22 <= 13 and 4 <= t[4] <= 5.25:
+    if abs(line) == 1 and price22 and price22 <= 13 and (4 <= t[4] <= 5.25 or (full_review and t[4] < 4)):
         paired = bool(books and draw and draw <= 3.5)
         structured = price22 < 10 and '2-2' in picks and draw and draw <= 3.9
         compare('2-2', 'draw_four', .60, f'2-2 报 {price22:g}，四球 {t[4]:g}，平局 {draw or "缺报"}。'
@@ -202,9 +307,16 @@ def apply_transitions(pred, ranked=None):
                     and t[band] <= 1.1*t[min(base_total, 7)])
         if not repeated and not adjacent:
             continue
+        if full_review and (band <= 1 or band >= 4) and not adjacent:
+            continue  # use the dedicated low / high checks, never an unrelated peak
         compare(s, 'secondary', .8, '两队同场地都出现过这一比分。' if repeated else '总球进入通过前后段检验的峰值或相邻档。',
                 '复核同场地样本、阵容和让球结算；出现相反记录时取消替换。',
                 weight(s) >= .9*weight(before) and path['handicap_odds'] <= score_path(before, quotes, line)['handicap_odds'])
+    if full_review:
+        audit['excluded'] = sorted(s for s in rejected if s and s != before)
+        _review_pool(pred, picks, rejected, t[0] < 11, t[4] < 5.25 or t[7] < 23)
+        _review_extra(picks, audit, before, quotes, teams, line, t, compare, extreme)
+        audit['reviewed'] = True
     candidates = [v for v in audit['comparisons'] if not v['blocked']]
     if not candidates:
         if audit['comparisons']:
@@ -225,3 +337,5 @@ def apply_transitions(pred, ranked=None):
     promote_score(pred, case, audit, {'score': s, 'reason': reason}, 'score_transition')
     pred['decision_source'] = 'gpt_panel:score_transition'
     audit['after'] = [v['score'] for v in pred['top3']]
+    if full_review and pred['score_refine_audit']['direction_shift']:
+        pred['ai_original_direction'] = score_path(before, quotes, line)['result']
