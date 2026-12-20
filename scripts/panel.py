@@ -116,7 +116,7 @@ async def _run_panel(engine, evidence):
         unique[idx] = entry
     max_calls = min(180, max(0, engine._env_int('AI_PANEL_MAX_CALLS', 180)))
     max_seconds = min(5400, max(1, engine._env_int('AI_PANEL_MAX_SECONDS', 5400)))
-    ttl = max(1, engine._env_int('AI_DECISION_CACHE_TTL', 1800))
+    ttl = min(1800, max(1, engine._env_int('AI_DECISION_CACHE_TTL', 1800)))
     use_cache = engine._env_bool('AI_PERSISTENT_CACHE_ENABLED', True) and not engine.AI_MOCK_MODE
     refresh = engine._env_bool('AI_DISABLE_CACHE', False)
     directory = Path(os.environ.get('AI_CACHE_DIR', 'data/ai_cache')) / VERSION
@@ -144,7 +144,11 @@ async def _run_panel(engine, evidence):
         if role == 'final':
             packet['score_checks'] = referee_comparisons(entry, analysts or {})
         instructions = ROLES[role] + '\n' + (ANALYST_STAGE if phase == 'panel_analysis' else '') + '\n' + INSTRUCTIONS
-        key = _digest({'version': VERSION, 'model': engine._model_for(name),
+        # Keep the full semantic packet: the fixture tuple alone would reuse stale prices.
+        identity = entry.get('identity') or entry
+        fixture = [identity.get('home_team'), identity.get('away_team'),
+                   identity.get('kickoff_at') or entry.get('date'), entry.get('handicap', entry.get('give_ball'))]
+        key = _digest({'version': VERSION, 'model': engine._model_for(name), 'fixture': fixture,
                        'endpoint': engine.get_url_for_ai(name), 'phase': phase, 'role': role,
                        'system': SYSTEM, 'instructions': instructions,
                        'max_tokens': engine.AI_MAX_OUTPUT_TOKENS,
@@ -231,6 +235,7 @@ async def _run_panel(engine, evidence):
         # the final referee's budget. Cache hits conservatively keep reservation.
         if reserved + 3 > max_calls:
             row = engine._abstain_ai_prediction(idx, 'run_call_budget_exhausted')
+            row.update(partial_panel=False, cache_hit=False)
             row['role_reports'] = {role: {'provider': 'gpt', 'role': role, 'report': None,
                                    'status': {'ok': False, 'status': 'run_call_budget_exhausted', 'row_status': 'abstain'}}
                                    for role in (*ANALYSTS, 'final')}
@@ -269,6 +274,8 @@ async def _run_panel(engine, evidence):
                 reports['final'] = {'provider': 'gpt', 'role': 'final',
                                     'status': {'ok': False, 'status': 'all_analysts_failed'}, 'report': None}
             final.update(role_reports=reports, phase1_model_outputs=analysts, ai_call_status=statuses,
+                         partial_panel=len(analysts) == 1,
+                         cache_hit=any(r['status'].get('cache_hit') for r in reports.values()),
                          prediction_completed_at=datetime.now(timezone.utc).isoformat(),
                          evidence_hash=_digest(semantic_evidence(entry)))
             engine._save_snapshot(run_id, f'match{idx}_panel', {'final': final, 'status': statuses})
@@ -290,7 +297,8 @@ async def _run_panel(engine, evidence):
         'run_status': 'completed' if successful == len(result) and result else 'partial' if successful else 'failed',
         'total_matches': len(result), 'successful_matches': successful, 'abstained_matches': len(result)-successful,
         'request_count': request_count, 'max_calls': max_calls, 'cache_hits': cache_hits,
-        'max_seconds': max_seconds,
+        'max_seconds': max_seconds, 'cache_ttl_seconds': ttl,
+        'partial_panel_matches': sum(bool(r.get('partial_panel')) for r in result.values()),
         'provider': 'gpt', 'roles': [*ANALYSTS, 'final'],
         'call_order': ['GPT market_history + context_risk', 'GPT final'],
         'mock_mode': engine.AI_MOCK_MODE, 'retries': 0, 'batches': stages,

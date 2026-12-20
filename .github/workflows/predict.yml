@@ -94,6 +94,8 @@ jobs:
           # One GPT URL/key pair; the model variable overrides config.py.
           GPT_MODEL: ${{ vars.GPT_MODEL }}
           AI_RUN_MODE: "panel"
+          TIERED_DISPLAY_ENABLED: ${{ vars.TIERED_DISPLAY_ENABLED || 'true' }}
+          B_PRIMARY_SIGNAL: ${{ vars.B_PRIMARY_SIGNAL || 'direction' }}
           AI_PRIMARY_MODEL: "gpt"
           AI_BATCH_SIZE: "1"
           AI_CHUNK_CONCURRENCY: "2"

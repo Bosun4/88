@@ -111,6 +111,10 @@ def publish_prediction_outputs(data_dir: str, target_date: str, session: str, pa
         enforce_publication_gate(row, now_time)
     from scripts.score_watch import audit_round
     audit = audit_round(rows)
+    from scripts.gates import finalize_gate_trace
+    from scripts.display_policy import apply_display_policy
+    for row in rows:
+        apply_display_policy(finalize_gate_trace(row['prediction']))
     if audit:
         payload.setdefault('runtime', {})['score_distribution'] = audit
     # Top4 is serialized separately upstream. Use the final gated match by identity.
@@ -200,43 +204,74 @@ auto_install()
 # ============================================================
 
 class RunLock:
+    """Exclusive run marker, held by the OS even if a full run exceeds its TTL."""
     def __init__(self, lock_path: str, stale_seconds: int = 7200):
         self.lock_path = lock_path
         self.stale_seconds = stale_seconds
         self.fd = None
 
+    @staticmethod
+    def _claim(fd):
+        if os.name == 'nt':
+            import msvcrt
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
     def acquire(self) -> bool:
-        os.makedirs(os.path.dirname(self.lock_path), exist_ok=True)
-
-        if os.path.exists(self.lock_path):
-            try:
-                age = time.time() - os.path.getmtime(self.lock_path)
-                if age > self.stale_seconds:
-                    print(f"  [LOCK] 清理过期锁: {self.lock_path}, age={age:.0f}s")
-                    os.remove(self.lock_path)
-            except Exception:
-                pass
-
-        try:
-            self.fd = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(self.fd, str(os.getpid()).encode("utf-8"))
-            return True
-        except FileExistsError:
+        if self.fd is not None:
             return False
+        Path(self.lock_path).parent.mkdir(parents=True, exist_ok=True)
+        try:
+            fd = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
+            created = True
+        except FileExistsError:
+            try:
+                fd = os.open(self.lock_path, os.O_RDWR)
+            except (FileNotFoundError, PermissionError):
+                return False
+            created = False
+        try:
+            try:
+                self._claim(fd)
+            except (BlockingIOError, PermissionError):
+                return False
+            current = os.fstat(fd)
+            if not os.path.samestat(current, os.stat(self.lock_path)):
+                return False
+            if not created:
+                age = time.time() - current.st_mtime
+                if age <= self.stale_seconds:
+                    return False
+                print(f'  [LOCK] 回收无人持有的过期锁，age={age:.0f}s')
+            os.ftruncate(fd, 0)
+            os.write(fd, str(os.getpid()).encode('ascii'))
+            self.fd = fd
+            return True
+        except FileNotFoundError:
+            return False
+        finally:
+            if self.fd is None:
+                os.close(fd)
 
     def release(self):
+        if self.fd is None:
+            return
+        fd, self.fd = self.fd, None
         try:
-            if self.fd is not None:
-                os.close(self.fd)
-                self.fd = None
-        except Exception:
+            current = os.fstat(fd)
+            if os.name == 'nt':
+                # Windows does not allow unlinking an open CRT handle.
+                os.close(fd)
+                fd = None
+            if os.path.samestat(current, os.stat(self.lock_path)):
+                os.unlink(self.lock_path)
+        except FileNotFoundError:
             pass
-
-        try:
-            if os.path.exists(self.lock_path):
-                os.remove(self.lock_path)
-        except Exception:
-            pass
+        finally:
+            if fd is not None:
+                os.close(fd)
 
 
 # ============================================================

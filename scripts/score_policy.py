@@ -211,6 +211,8 @@ def adapt_prediction(engine, answer, match):
     reason = answer.get('reason', '')
     evidence = build_evidence(engine, match, answer.get('match', 1))
     pred = {key: copy.deepcopy(value) for key, value in answer.items() if key != 'raw_item'}
+    for key in ('gate_log', 'gate_trace', 'collapse_mitigation', 'selection_info', 'bet_action', 'primary_signal', 'score_display'):
+        pred.pop(key, None)
     pred.update(predicted_label=score, result=engine._direction_cn(direction),
                 display_direction=engine._direction_cn(direction), final_direction=direction,
                 is_abstain=False, probabilities_available=False,
@@ -240,12 +242,16 @@ def adapt_prediction(engine, answer, match):
     if audit.get('status') not in {'hypothesis', 'no_evidence'}:
         audit['status'] = 'hypothesis' if audit.get('evidence') else 'no_evidence'
     pred['market_risk_audit'] = audit
+    from scripts.gates import record_gate
+    if rec.get('is_recommended') and not pred['recommend_gate_pass']:
+        record_gate(pred, 'minimum_tier', 'below_minimum_recommendation_tier')
     engine._apply_external_fact_source_gate(pred)
     engine._sync_gate_with_bet_action(pred)
     if policy == VERSION and evidence['official_comparison'].get('line_changed'):
         pred['recommendation'].update(is_recommended=False, bet_action='no_bet')
         pred['recommend_gate_pass'] = False
         pred['recommend_gate_reasons'].append('official_handicap_conflict')
+        record_gate(pred, 'official_handicap', 'official_handicap_conflict')
     pred['recommendation_tier'] = pred['recommendation'].get('tier', 'D')
     if not pred['recommend_gate_pass']:
         pred['recommend_gate_reasons'].append('score_evidence_not_recommendable')
@@ -281,6 +287,7 @@ def adapt_prediction(engine, answer, match):
         pred['recommend_gate_pass'] = False
         pred['recommendation'].update(is_recommended=False, bet_action='no_bet')
         pred['recommend_gate_reasons'].append('joint_score_refine_error')
+        record_gate(pred, 'joint_refine', 'joint_score_refine_error')
         pred.setdefault('validation_warnings', []).append(
             f'joint_score_refine_error:{type(exc).__name__}:{str(exc)[:120]}')
     return pred

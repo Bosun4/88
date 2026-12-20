@@ -19,22 +19,14 @@ import math
 from datetime import datetime, timezone
 from typing import Dict, List, Any, Optional
 
-try:
-    from config import ODDS_API_KEY, ODDS_API_BASE
-except Exception:
-    import os
-    ODDS_API_KEY = os.environ.get("ODDS_API_KEY", "")
-    ODDS_API_BASE = "https://api.the-odds-api.com/v4"
-
-try:
-    from fetch_data import TEAM_NAME_MAPPING, NATIONAL_TEAM_MAPPING
-except Exception:
-    TEAM_NAME_MAPPING, NATIONAL_TEAM_MAPPING = {}, {}
-
-try:
-    from fixture_identity import parse_time
-except ImportError:
+if __package__:
+    from .config import ODDS_API_KEY, ODDS_API_BASE
+    from .fetch_data import TEAM_NAME_MAPPING, NATIONAL_TEAM_MAPPING
     from .fixture_identity import parse_time
+else:
+    from config import ODDS_API_KEY, ODDS_API_BASE
+    from fetch_data import TEAM_NAME_MAPPING, NATIONAL_TEAM_MAPPING
+    from fixture_identity import parse_time
 
 
 def translate_team_name(name):

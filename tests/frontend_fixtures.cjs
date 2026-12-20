@@ -554,3 +554,18 @@ test('v31 ties late starters to the same early record and escapes names and desc
   assert.doesNotMatch(html,/<svg onload|<i>name/);
   assert.doesNotMatch(ui.renderMatch(view(m,{...snapshot,lateMatches:[{...late,early_capture:'different'}]})),/已更新临场/);
 });
+
+
+test('v35 tiered headline respects verified paths, audit escaping and older snapshots',()=>{
+  const m=clone(match), p=m.prediction;
+  const primary=()=>ui.renderMatch(view(m)).split('<section class="primary-score">')[1].split('</section>')[0];
+  assert.match(primary(),/主线比分.*2-1/);
+  Object.assign(p,{primary_signal:'direction',score_display:false,gate_trace:{final_tier:'D',recommend_gate_pass:false},
+    gate_log:[{gate:'weak_home_tail',reason:'<img onerror=bad>',max_tier:'D'}],partial_panel:true});
+  assert.match(primary(),/胜平负方向.*主胜/); assert.doesNotMatch(primary(),/2-1/);
+  const rendered=ui.renderMatch(view(m));
+  assert.match(rendered,/仅一组初审可用/);assert.match(rendered,/&lt;img/);assert.doesNotMatch(rendered,/<img onerror/);
+  p.primary_signal='handicap';assert.match(primary(),/胜平负方向/);
+  p.linked_markets={home_handicap:-1};p.candidate_market_paths=[{score:'2-1',handicap:'draw'}];
+  assert.match(primary(),/主队让球 -1.*让平/);
+});

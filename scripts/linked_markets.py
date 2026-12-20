@@ -171,7 +171,8 @@ def referee_comparisons(evidence, analysts):
     quotes = evidence.get('market_quotes') or {}
     totals = quotes.get('total_goals') or {}
     prices = quotes.get('correct_score') or {}
-    line = handicap_value((evidence.get('handicap') or {}).get('home_goal_adjustment'))
+    handicap = evidence.get('handicap')
+    line = handicap_value(handicap.get('home_goal_adjustment') if isinstance(handicap, dict) else handicap)
     if not prices or not totals:
         return []
     markets = {key: quotes.get(key) or {} for key in
