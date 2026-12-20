@@ -376,12 +376,12 @@ AI_CALL_STATUS: Dict[str, Dict[str, Any]] = {n: {} for n in AI_NAMES}
 AI_RESULT_FILES: Dict[str, str] = {}
 _LAST_AI_RUN_METADATA: Dict[str, Any] = {}
 
-ENGINE_VERSION = "MAX-v34-GPT-RESEARCH"
+ENGINE_VERSION = "MAX-v36-GPT-RESEARCH"
 ENGINE_ARCHITECTURE = (
     "逐场 GPT 盘口与历史 / GPT 近况与风险独立初审 → GPT 终审；最多三次调用，禁止重试；"
     "保留HHAD让球语义、CRS比分簇、总进球及变化证据和相邻比分审计；"
     "外部事实以实际输入来源为准，证据缺口与推荐闸门独立展示；"
-    "v34 对照双方攻守路径，先比较总球区间，终审、次选和风险统一排序；联合矩阵只作对照。"
+    "v36 同向副选与风险比对，核实双方攻守路径，先比较总球区间，终审、次选和风险统一排序；联合矩阵只作对照。"
 )
 
 
@@ -577,7 +577,7 @@ def run_predictions(raw: Dict[str, Any], use_ai: bool = True):
     ms = [normalize_match(m) for m in raw_ms]
 
     print("\n" + "=" * 92)
-    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | GPT 终审 / v34 分队进球与反证复核 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
+    print(f"  [{ENGINE_VERSION}] AI-NATIVE WEB-AUGMENTED ANCHOR-AUDIT | {len(ms)} 场 | GPT 终审 / v36 主副比分与反证复核 | chunk={AI_CHUNK_SIZE} | mock={AI_MOCK_MODE}")
     print("=" * 92)
 
     try:
@@ -694,7 +694,7 @@ def adapt_ai_to_frontend(ai_r: Dict[str, Any], match_obj: Dict[str, Any]) -> Dic
                         [c for c in candidates if c.get("score") != score])[:3]
         original_ranking = list(pred["top3"])
         from scripts.secondary_score import register_comparison
-        current = ai_r.get('analysis_policy') in ('score-first-v33', 'score-first-v34')
+        current = ai_r.get('analysis_policy') in ('score-first-v33', 'score-first-v34', 'score-first-v36')
         register_comparison(pred, quotes, match_obj.get('forward_score_review') or {}, audit_only=current)
         from scripts.score_balance import apply_balance
         apply_balance(pred, quotes, match_obj, audit_only=current)
@@ -851,7 +851,7 @@ def _enrich_v27(pred: Dict[str, Any], match_obj: Dict[str, Any]) -> Dict[str, An
 
             # 应用庄家调整（可能降低信心度或推荐等级）
             pred = apply_bookmaker_adjustment(pred, bookmaker_analysis)
-            if pred.get("analysis_policy") in {"score-first-v29", "score-first-v30", "score-first-v31", "score-first-v33", "score-first-v34"}:
+            if pred.get("analysis_policy") in {"score-first-v29", "score-first-v30", "score-first-v31", "score-first-v33", "score-first-v34", "score-first-v36"}:
                 grade = pred["recommendation_grade"]
                 previous_tier = pred.get('recommendation_tier')
                 rec = pred["recommendation"]

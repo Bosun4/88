@@ -556,6 +556,19 @@ test('v31 ties late starters to the same early record and escapes names and desc
 });
 
 
+test('v36 ranks original alternatives separately and escapes external book data',()=>{
+  const m=clone(match),p=m.prediction;
+  p.top3=[{score:'2-1'},{score:'0-0'},{score:'3-2'}];
+  p.market_lens={meaning:'相对定价',public:{tracks_price:true},asian:[{book:'<svg onload=bad>'}]};
+  p.score_scenarios={transition_review:{version:'score-transition-v36',baseline:'2-1',reason:'保留原判',comparisons:[]}};
+  const html=ui.renderMatch(view(m));
+  assert.match(html,/第二比分.*0-0.*第三比分.*3-2.*前三外风险.*1-2/);
+  assert.match(html,/不超过 1 个百分点/);assert.match(html,/保留原判/);
+  assert.doesNotMatch(html,/<svg onload/);
+  const run=ui.renderRun({runtime:{scenario_review:{v36_first_locks:{settled:5,gained:1,lost:2}}}},[]);
+  assert.match(run,/v36 真实首锁.*换对 1，换错 2/);
+});
+
 test('v35 tiered headline respects verified paths, audit escaping and older snapshots',()=>{
   const m=clone(match), p=m.prediction;
   const primary=()=>ui.renderMatch(view(m)).split('<section class="primary-score">')[1].split('</section>')[0];

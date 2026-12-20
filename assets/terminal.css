@@ -186,3 +186,7 @@ footer{color:#90a3bc}
 .primary-score .signal-value{font-size:clamp(23px,3vw,34px);letter-spacing:0;white-space:nowrap}
 .match-card>.review-fold{margin:0 clamp(12px,2vw,24px) 10px;color:#bdcfe0}
 .match-card>.review-fold>summary{padding:10px 0}
+.past36{margin:12px 0;color:#95a5ba;font-size:13px}.past36 summary{cursor:pointer}
+.rank36{margin:0 clamp(12px,2vw,24px) 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#0b1523;border:1px solid #253548;border-radius:12px;overflow:hidden}
+.rank36>div{text-align:center;padding:10px 2px}.rank36>div+div{border-left:1px solid #253548}.rank36 small{color:#a4b7cc;font-size:12px}.rank36 strong{display:block;font:600 20px/1.55 ui-monospace,monospace}.rank36 div:first-child strong{color:#56e3ba}.rank36 div:last-child strong{color:#ffcb81}
+.overview .audit-link{display:inline-block;margin:13px 0 3px;padding:10px 14px;border-radius:9px;background:#123531;color:#7df1c7;font-size:14px;line-height:1.5}

@@ -479,6 +479,11 @@ def validate_score_distribution(predictions: list) -> list:
         old = p['predicted_score']
         if counts[old] <= limit or initial[old] <= limit or p.get('collapse_mitigation'):
             continue
+        if p.get('analysis_policy') == 'score-first-v36':
+            if len(active) >= 5:
+                p['collapse_mitigation'] = dict(original=old, count=initial[old], sample=len(active),
+                                                limit=limit, action='review_only', replacement=None)
+            continue  # other fixtures are not evidence for this one
         direction = _direction(old)
         ranked = p.get('top3') or p.get('ai_top3') or []
         panel = str(p.get('analysis_policy', '')).startswith('score-first-')

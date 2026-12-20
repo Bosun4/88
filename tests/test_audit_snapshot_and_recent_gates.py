@@ -22,7 +22,8 @@ def test_publish_prediction_outputs_writes_immutable_snapshot(tmp_path):
     assert os.path.exists(paths["history"])
     assert os.path.exists(paths["snapshot"])
     assert paths["snapshot"].replace(os.sep, "/").endswith("data/snapshots/2026-06-21_today_evening_20260621_230900.json")
-    saved = json.load(open(paths["snapshot"], encoding="utf-8"))
+    with open(paths["snapshot"], encoding="utf-8") as handle:
+        saved = json.load(handle)
     assert saved["runtime"]["snapshot_path"] == "data/snapshots/2026-06-21_today_evening_20260621_230900.json"
 
     second_paths = main.publish_prediction_outputs(str(data_dir), "2026-06-21", "evening", {"runtime": {}, "matches": {"today": []}}, now)
@@ -53,11 +54,10 @@ def test_audit_worldcup_live_accepts_explicit_snapshot_paths(tmp_path):
         [sys.executable, "scripts/audit_worldcup_live.py", "--pred", str(pred), "--actual", str(actual), "--out", str(out)],
         cwd=ROOT,
         check=True,
-        text=True,
         capture_output=True,
     )
 
-    result = json.load(open(out, encoding="utf-8"))
+    result = json.loads(out.read_text(encoding="utf-8"))
     assert result["n"] == 1
     assert result["pred_path"] == str(pred)
     assert result["actual_path"] == str(actual)

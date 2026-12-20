@@ -237,9 +237,9 @@ def referee_comparisons(evidence, analysts):
         if home != away and abs(home - away) == 1:
             # A one-goal forecast can fail through a single counter and a shutout.
             add('0-1' if home > away else '1-0', 'reverse_shutout')
-        if signals['flags']['0'] or evidence.get('analysis_policy') == 'score-first-v34':
+        if signals['flags']['0'] or evidence.get('analysis_policy') in ('score-first-v34', 'score-first-v36'):
             add('0-0', 'nil_nil')
-        if evidence.get('analysis_policy') == 'score-first-v34':
+        if evidence.get('analysis_policy') in ('score-first-v34', 'score-first-v36'):
             if home:
                 add(f'{home-1}-{away+1}', 'same_total_away')
             if away:
@@ -247,6 +247,11 @@ def referee_comparisons(evidence, analysts):
             if signals['flags']['4'] or signals['flags']['7+']:
                 for alternative in ('4-0','3-1','2-2','1-3','0-4'):
                     add(alternative, 'four_goal_split')
+        if evidence.get('analysis_policy') == 'score-first-v36' and signals['complete'] and all(
+                signals['flags'][key] for key in ('4','5','6','7+')):
+            # Compare a runaway win as well as an open game. Never treat these as selections.
+            for s in ('5-0','5-1','4-1','3-2','2-3','1-4','1-5','0-5'):
+                add(s, 'high_tail_stress')
         if signals['complete'] and all(signals['flags'][key] for key in ('4', '5', '7+')):
             # Keep the same direction. Compare the nearest margin for each
             # higher total, using only explicitly quoted, two-sided scores.
