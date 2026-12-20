@@ -55,6 +55,39 @@ def count_ranks(groups, primary, alternatives, actual):
             counts['direction_lost'] += direction(primary) == direction(actual) != direction(score)
 
 
+def count_v36(groups, pred, actual):
+    """Evaluate only real v36 first locks, pairing each change with its own original."""
+    if pred.get('analysis_policy') != 'score-first-v36' or pred.get('is_abstain'):
+        return
+    case = pred.get('score_scenarios') or {}
+    audit = case.get('transition_review') or {}
+    first, risk = score_channels(pred)
+    original = normalize_score(case.get('gpt'))
+    if not first or not original or case.get('primary') != first:
+        return
+    ranked = list(dict.fromkeys(s for x in (pred.get('top3') or [])[:3]
+                   if (s := normalize_score(x.get('score') if isinstance(x, dict) else x)) and s != first))[:2]
+    groups['settled'] += 1
+    groups['direction'] += direction(first) == direction(actual)
+    groups['original'] += original == actual
+    groups['primary'] += first == actual
+    groups['top3'] += actual in [first, *ranked]
+    groups['risk_only'] += actual in risk and actual not in [first, *ranked]
+    groups['high'] += sum(map(int,actual.split('-'))) >= 4
+    groups['detected'] += min(sum(map(int,s.split('-'))) for s in (first,actual)) >= 4
+    if ranked:
+        groups['paired'] += 1
+        groups['first_paired'] += first == actual
+        groups['second'] += ranked[0] == actual
+    if first != original:
+        groups['changed'] += 1
+        groups['gained'] += first == actual
+        groups['lost'] += original == actual
+        groups['shifted'] += direction(first) != direction(original)
+        groups['from_risk'] += audit.get('origin') == '风险'
+        groups['from_ranked'] += audit.get('origin') == '副选'
+
+
 def summarize(entries, results, cutoff):
     known = [r for r in results if r.get('period') == '90min' and valid_url(r.get('source_url'))
              and (observed := parse_time(r.get('published_at'))) and observed <= cutoff
@@ -71,6 +104,8 @@ def summarize(entries, results, cutoff):
     anchor_samples = []
     tail_review, price_review = {}, {}
     ranks = rank_counts()
+    v36 = dict.fromkeys(('settled','direction','original','primary','top3','risk_only','paired','first_paired',
+                         'second','changed','gained','lost','shifted','from_risk','from_ranked','high','detected'), 0)
     secondary_counts = secondary_score.empty_counts()
     balance_counts = score_balance.empty_results()
     balance_groups = score_balance.empty_results(score_balance.GROUPS)
@@ -120,6 +155,8 @@ def summarize(entries, results, cutoff):
         # The primary always consumes a slot, even if an old top3 omitted it.
         ranked = ranked[:2]
         count_ranks(ranks, primary, ranked, score)
+        if entry.get('predicted_score') == primary:
+            count_v36(v36, pred, score)
         if paired:
             paired_count += 1
             for name, value in scores.items():
@@ -218,7 +255,7 @@ def summarize(entries, results, cutoff):
         })
     return {'policy': POLICY, 'scope': 'strict_forward', 'as_of': cutoff.isoformat(),
             'samples': paired_count, 'hits': hits, 'settled': len(games), 'pending': pending,
-            'rank_comparison': ranks, 'matrix_to_draw': draw_shifts,
+            'rank_comparison': ranks, 'v36_first_locks': v36, 'matrix_to_draw': draw_shifts,
             'anchor_review': summarize_anchors(anchor_samples),
             'price_groups_review': score_balance.price_groups(anchor_samples),
             'balance_settlement': {'version': score_balance.VERSION, 'counts': balance_counts,

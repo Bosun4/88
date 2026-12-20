@@ -24,7 +24,7 @@ except ImportError:
     from fixture_identity import parse_time
     from linked_markets import referee_comparisons
 
-VERSION = 'gpt-panel-v34'
+VERSION = 'gpt-panel-v36'
 ANALYSTS = ('market_history', 'context_risk')
 ROLES = {
     'market_history': '你是GPT盘口与历史分析师。先独立给出总进球区间，再根据方向、净胜差和五玩法比较比分。解释开盘定价和赔付风险的多种可能，分清官方初盘、初次采集与临场。列出本场支持及不支持的历史案例和分母。检查低球和高球两端，不按最低比分价选主线。',

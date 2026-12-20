@@ -637,6 +637,21 @@ var Dashboard = (() => {
     return {label:'胜平负方向', value:({home:'主胜',draw:'平局',away:'客胜'})[p.final_direction] || '方向待核'};
   }
 
+  function renderContest(p,secondary,risk) {
+    if (p.is_abstain || !canonicalScore(p.predicted_score)) return '';
+    const lens=p.market_lens||{}, publicView=lens.public, ext=lens.external;
+    const firstRisk=risk.find(x=>!secondary.some(c=>c.score===x.score));
+    const slots=[['主选',p.predicted_score],['第二比分',secondary[0]?.score],['第三比分',secondary[1]?.score],['前三外风险',firstRisk?.score]];
+    const trio=o=>['home','draw','away'].map(k=>o?.[k]??'—').join(' / ');
+    const lines=Array.isArray(lens.asian)?lens.asian:[];
+    const notes=[publicView?.tracks_price?'投票与报价份额相差不超过 1 个百分点，不能重复计票。':'投票不代表投注额。',publicView?'投票占比（%） '+trio(publicView.vote_pct)+'，与本地报价份额相差（百分点） '+trio(publicView.gap_pp):'没有完整投票样本',
+      ext?'外部 '+ext.books+' 家 · '+ext.source+' · 凯利相对指数 '+trio(ext.kelly_index):'外部公司样本不足，凯利相对指数缺失',
+      lines.length?'同公司亚让与大小球 '+lines.length+' 组':'缺同公司亚让与大小球',
+      ...lines.map(b=>b?.book+' · 主队 '+b?.spreads?.point+'（主 / 客 '+b?.spreads?.home+' / '+b?.spreads?.away+'），总球 '+b?.totals?.point+'（大 / 小 '+b?.totals?.over+' / '+b?.totals?.under+'）')];
+    const lensDetails=lens.meaning?'<details class="review-fold"><summary>球迷投票、公司报价与亚盘 · 主 / 平 / 客</summary>'+notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'<p>'+esc(lens.meaning)+'</p></details>':'';
+    return '<div class="rank36">'+slots.map(([name,score])=>'<div><small>'+name+'</small><strong>'+esc(canonicalScore(score)||'—')+'</strong></div>').join('')+'</div>'+lensDetails;
+  }
+
   function renderGate(p) {
     const trace=p.gate_trace, note=p.collapse_mitigation;
     if (!trace && !note && !p.partial_panel && !p.cache_hit) return '';
@@ -653,7 +668,7 @@ var Dashboard = (() => {
 
   function renderTransition(p) {
     const a=p.score_scenarios?.transition_review;
-    if (!['score-transition-v32','score-transition-v33','score-transition-v34'].includes(a?.version) || p.is_abstain) return '';
+    if (!['score-transition-v32','score-transition-v33','score-transition-v34','score-transition-v36'].includes(a?.version) || p.is_abstain) return '';
     const changed=a.action==='promote' && canonicalScore(a.chosen)===canonicalScore(p.predicted_score);
     const items=Array.isArray(a.comparisons)?a.comparisons:[];
     const title=p.collapse_mitigation?.replacement?'集中度检查前的主线 · '+a.baseline:changed?a.origin+'升为主线 · '+a.baseline+' → '+a.chosen:'保留主线 · '+a.baseline;
@@ -780,6 +795,7 @@ var Dashboard = (() => {
         <section class="primary-score"><span class="column-label">${m.state === 'stale' ? '原' : ''}${esc(signal.label)}</span><div class="score-row"><strong class="score ${m.abstain ? 'missing' : p.score_display===false ? 'signal-value' : ''}">${esc(m.abstain ? '未给出' : signal.value)}</strong>${p.score_display===false && !m.abstain?'':'<span class="direction">'+esc(m.abstain?'弃权':direction)+'</span>'}</div></section>
         <div class="team-name away-team">${esc(m.away)}<small>客队</small></div>
       </div>
+      ${renderContest(p,secondary,risk)}
       ${renderGate(p)}
       ${renderSettlement(m.settled,m)}
       ${renderLines(m)}
@@ -877,11 +893,13 @@ var Dashboard = (() => {
     const gptRoles = run.provider === 'gpt' && Array.isArray(run.roles);
     const review = d.runtime?.scenario_review;
     const decisions = review?.secondary_comparison?.locked_decisions;
+    const live=review?.v36_first_locks;
+    const newLocks=live?.settled?'<p class="pipeline-note">'+esc('v36 真实首锁 · 已结算 '+live.settled+' 场，主选 '+live.primary+'，方向 '+live.direction+'，前三覆盖 '+live.top3+'，仅风险 '+live.risk_only+'。有次选的 '+live.paired+' 场中主选中 '+live.first_paired+'，第二比分中 '+live.second+'。改分 '+live.changed+'，换对 '+live.gained+'，换错 '+live.lost+'，4+ 识别 '+live.detected+'/'+live.high+'。')+'</p>':'';
     const draw = review?.matrix_to_draw;
     const drawChanges = draw ? '<p class="pipeline-note">矩阵把胜负改为平局 ' + esc(draw.n) +
       ' 场：方向救回 ' + esc(draw.direction_gained) + '、损失 ' + esc(draw.direction_lost) +
       '、两边都错 ' + esc(draw.direction_neither) + '；精确比分救回 ' + esc(draw.exact_gained) + '、损失 ' + esc(draw.exact_lost) + '。</p>' : '';
-    const changes = decisions ? `<p class="pipeline-note">副选升主线 · 新规则赛前锁档已结算 ${esc(decisions.samples)} 场 · 实际替换 ${esc(decisions.promoted)} 场 · 换对 ${esc(decisions.gained)} · 换错 ${esc(decisions.lost)}</p>` : '';
+    const changes = decisions ? `<p class="pipeline-note">副选升主线 · 旧版两条规则赛前锁档已结算 ${esc(decisions.samples)} 场 · 实际替换 ${esc(decisions.promoted)} 场 · 换对 ${esc(decisions.gained)} · 换错 ${esc(decisions.lost)}</p>` : '';
     const channel = (key, label) => {
       const counts = review?.channels?.[key];
       return counts ? label + ' ' + esc(counts.hits) + '/' + esc(counts.samples) : '';
@@ -898,7 +916,7 @@ var Dashboard = (() => {
     const failed = (run.batches || []).filter(b=>!b.ok).length;
     return renderRound(rows) + `<div class="run-heading"><div><span class="eyebrow">ANALYSIS PIPELINE</span><h2>${state} <strong>${esc(good)} / ${esc(total)}</strong></h2></div><p>${esc(run.request_count ?? '—')} 次请求 · ${esc(run.cache_hits ?? 0)} 次缓存${failed ? ` · ${failed} 次请求失败` : ''}</p></div>
       ${gptRoles ? renderModelStamp(run,rows) : ''}
-      ${schedule}${coverage}${concentration}${renderPriceReview(review)}
+      ${newLocks}${schedule}${coverage}${concentration}${renderPriceReview(review)}
       <div class="pipeline">${gptRoles ? '<span><b>01</b> GPT · 盘口与历史</span><span><b>02</b> GPT · 近况与风险</span><span class="referee"><b>03</b> GPT · 终审</span>' : panel ? '<span><b>01</b> GPT · 盘口主线</span><span><b>02</b> Grok · 独立反证</span><span class="referee"><b>03</b> Gemini · 终审裁决</span>' : '<span><b>01</b> 赛前证据</span><span><b>02</b> '+esc(run.primary_model?.toUpperCase() || '历史模型')+' · 分析</span><span><b>03</b> 协议与时间核验</span>'}</div>
       <p class="pipeline-note">${gptRoles ? '同一 GPT 的两组初审并行，再由 GPT 终审；观点一致不等于独立证据。' : '历史快照按生成时的模型流程展示。'} ${good < total ? '缺失结果保留失败状态，已有初审可在完整分析中查看。' : '主线、风险与评级分别呈现。'}</p>${review ? `<details class="review-fold"><summary>历史首锁复盘 · ${esc(review.settled ?? review.samples ?? 0)} 场已结算</summary><p class="pipeline-note">${[channel('primary','主比分'),channel('gpt','GPT 原判'),channel('direction','胜平负')].filter(Boolean).join(' · ')}。风险栏可能包含多个比分，覆盖数不能当作单选命中数。</p>${reviewText}${rankReport}${drawChanges}${changes}${renderLockedResults(review)}</details>` : ''}`;
   }
@@ -927,7 +945,7 @@ var Dashboard = (() => {
       const stamp = snapshotTime(data), stale = !Number.isFinite(stamp) || Date.now()-stamp>86400000 || stamp>Date.now()+300000;
       $('snapshot-status').className = 'snapshot-banner'+(stale?' stale':'');
       $('snapshot-status').innerHTML = `<strong>${stale ? '历史快照' : '赛前快照'}</strong><p>${esc(dateTime(stamp))} 更新${stale ? ' · 仅回看原判断，暂无当前推荐' : ' · 北京时间'}</p>`;
-      $('version').textContent = '页面 v35 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
+      $('version').textContent = '页面 v36 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
       $('watchlist').hidden = false;
       $('watchlist').innerHTML = renderWatchlist(filtered);
     }
@@ -955,7 +973,7 @@ var Dashboard = (() => {
             }
           }
         } catch { /* The saved prediction still carries its original review. */ }
-        if (/^MAX-v3[1234](?:-|$)/.test(next.version||'')) {
+        if (/^MAX-v3[123456](?:-|$)/.test(next.version||'')) {
           try {
             const response=await fetch('data/late_review.json',{cache:'no-store'});
             if (response.ok) {

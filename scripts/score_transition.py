@@ -181,7 +181,7 @@ def path_objection(paths, rule, before):
 
 def _review_extra(picks, audit, before, quotes, teams, line, t, compare, extreme):
     """Compare each untested path once. These thresholds are hypotheses, not calibrated odds."""
-    split = audit['version']=='score-transition-v34'
+    split = audit['version'] in ('score-transition-v34', 'score-transition-v36')
     checked = {x['score'] for x in audit['comparisons']}
     base_total = sum(map(int, before.split('-')))
     home, away = (teams[k]['venue_30'] for k in ('home', 'away'))
@@ -258,8 +258,10 @@ def apply_transitions(pred, ranked=None, *, full_review=False):
     if (pred.get('is_abstain') or not case or 'transition_review' in case or not before
             or normalize_score(before) != before or not top or top[0].get('score') != before):
         return
-    split = full_review and pred.get('analysis_policy') == 'score-first-v34'
-    version = 'score-transition-v34' if split else CURRENT if full_review else VERSION
+    v36 = full_review and pred.get('analysis_policy') == 'score-first-v36'
+    split = v36 or (full_review and pred.get('analysis_policy') == 'score-first-v34')
+    version = ('score-transition-v36' if v36 else 'score-transition-v34' if split
+               else CURRENT if full_review else VERSION)
     audit = case['transition_review'] = dict(version=version, baseline=before, action='keep',
         before=[x['score'] for x in top], comparisons=[], reason='没有同时满足比分、总球及让球条件的替代项。')
     context = lines.get('context') or {}
@@ -289,7 +291,7 @@ def apply_transitions(pred, ranked=None, *, full_review=False):
         audit['reason'] = '两次报价让球值不同，暂停自动替换并等待核实。'
         return
     if (case.get('selection') in ('price_balance', 'referee_text', 'reviewed_risk', 'adaptive_lines', 'reviewed_challenger')
-            or any('conflict' in g or (not full_review and 'absence_review' in g) for g in context['gaps'])
+            or (not v36 and any('conflict' in g or (not full_review and 'absence_review' in g) for g in context['gaps']))
             or (not full_review and any(v.get('short_turnaround') for v in teams.values()))):
         audit['reason'] = '已有一次升主线或存在数据冲突。' if full_review else '已有一次升主线，或存在短休、伤停或数据冲突，暂停再排序。'
         return
@@ -391,6 +393,10 @@ def apply_transitions(pred, ranked=None, *, full_review=False):
         _review_pool(pred, picks, rejected, split or t[0] < 11, t[4] < 5.25 or t[7] < 23)
         _review_extra(picks, audit, before, quotes, teams, line, t, compare, extreme)
         audit['reviewed'] = True
+    if v36:
+        from scripts.score_contest import adjudicate
+        adjudicate(audit, teams, quotes, picks, before, rejected,
+                   [g for g in context['gaps'] if 'conflict' in g], _cautions)
     candidates = [v for v in audit['comparisons'] if not v['blocked']]
     if not candidates:
         if audit['comparisons']:
