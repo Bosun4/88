@@ -16,15 +16,34 @@ VERSION = 'score-transition-v32'
 HANDICAP = {'home_cover': '让胜', 'draw': '让平', 'away_cover': '让负'}
 
 
+def _vetoed(text, *, structured=None, v36=False):
+    """Do not mistake a leave-one-out check or rejection of an ordering for a veto."""
+    for clause in re.split(r'[，,。；;！？!?\n]', text):
+        clause = clause.replace('不排除', '')
+        if v36:
+            # Only remove the sample-operation phrase. Keep separate, explicit vetoes.
+            clause = re.sub(r'(?<!明确)剔除\s*(?:历史|上次|该|这场|那场)?\s*'
+                            r'(?:异常|极端)?(?:主场|客场)?(?:大胜|大败|场|比分)?\s*'
+                            r'(?:' + SCORE.pattern + r')?\s*(?:记录|一役|样本)?(?:之后|以后|后|仍|再看)',
+                            '', clause)
+            clause = re.sub(r'不采纳\s*' + SCORE.pattern + r'\s*(?:优先于|排在|优于)\s*'
+                            + SCORE.pattern + r'(?:的排序|之前)?', '', clause)
+        if EXCLUDE.search(clause):
+            scores = {f'{int(h)}-{int(a)}' for h, a in SCORE.findall(clause)}
+            if structured is None:
+                yield from scores
+            elif not v36 or not scores or structured in scores:
+                yield structured
+
+
 def _proposals(pred, ranked):
     """Use structured reasons, not mentions in a price table or rejected text."""
     rejected = {(pred['score_scenarios'].get('matrix_veto') or {}).get('score')}
     text = '。'.join(str(v or '') for v in (pred.get('reason'),
                     (pred.get('reading_summary') or {}).get('verdict'),
                     (pred.get('reading_summary') or {}).get('candidate_comparison')))
-    for clause in re.split(r'[，,。；;！？!?\n]', text):
-        if EXCLUDE.search(clause.replace('不排除', '')):
-            rejected.update(f'{int(h)}-{int(a)}' for h, a in SCORE.findall(clause))
+    v36 = pred.get('analysis_policy') == 'score-first-v36'
+    rejected.update(_vetoed(text, v36=v36))
     picks = {}
     for items, field, source in [(ranked, 'logic', '副选'), (pred.get('risk_score_candidates'), 'reason', '风险')]:
         for item in (items or [])[:3]:
@@ -33,7 +52,7 @@ def _proposals(pred, ranked):
             score, why = normalize_score(item.get('score')), item.get(field)
             if not score or score == pred['predicted_score'] or not isinstance(why, str) or not why.strip():
                 continue
-            if EXCLUDE.search(why.replace('不排除', '')) or not re.search(r'[a-zA-Z一-龥]', why):
+            if any(_vetoed(why, structured=score, v36=v36)) or not re.search(r'[a-zA-Z一-龥]', why):
                 rejected.add(score)
                 continue
             picks.setdefault(score, {'origin': source, 'trigger': why.strip()})

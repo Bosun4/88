@@ -49,16 +49,20 @@ ALIASES.update({
 })
 
 # Match this competition's display names without overriding domestic aliases.
-COMPETITION_NAMES = {'欧协联': {
-    '贝红星': 'Red Star Belgrade', '特拉布宗': 'Trabzonspor',
-    '特温特': 'FC Twente', '阿拉木图': 'Kairat Almaty',
-    '中日德兰': 'FC Midtjylland', '斯海杜克': 'Hajduk Split',
-    '亚特兰大': 'Atalanta', '米亚尔比': 'Mjällby AIF',
-    '北西兰': 'FC Nordsjælland', '库奥皮奥': 'KuPS Kuopio',
-    '摩纳哥': 'AS Monaco', '红色小鬼': 'Lincoln Red Imps',
-    '根特': 'KAA Gent', '布兰': 'SK Brann',
-    '阿贾克斯': 'Ajax Amsterdam', '赫塔费': 'Getafe',
-}}
+COMPETITION_NAMES = {
+    '澳超': {'麦克阿瑟': 'Macarthur FC', '中央海岸': 'Central Coast Mariners FC'},
+    '葡超': {'里奥阿维': 'Rio Ave', '法马利康': 'FC Famalicao'},
+    '欧协联': {
+        '贝红星': 'Red Star Belgrade', '特拉布宗': 'Trabzonspor',
+        '特温特': 'FC Twente', '阿拉木图': 'Kairat Almaty',
+        '中日德兰': 'FC Midtjylland', '斯海杜克': 'Hajduk Split',
+        '亚特兰大': 'Atalanta', '米亚尔比': 'Mjällby AIF',
+        '北西兰': 'FC Nordsjælland', '库奥皮奥': 'KuPS Kuopio',
+        '摩纳哥': 'AS Monaco', '红色小鬼': 'Lincoln Red Imps',
+        '根特': 'KAA Gent', '布兰': 'SK Brann',
+        '阿贾克斯': 'Ajax Amsterdam', '赫塔费': 'Getafe',
+    },
+}
 
 
 def verified_teams(row, event, game):
