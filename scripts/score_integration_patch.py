@@ -88,7 +88,7 @@ def _score_goal_band(score: str) -> str:
             return "4-5"
         else:
             return "6+"
-    except:
+    except (AttributeError, TypeError, ValueError):
         return "unknown"
 
 

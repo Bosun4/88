@@ -63,7 +63,8 @@ def _digest(value: Any) -> str:
 def _load_cache(path: Path, ttl: int) -> dict | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if 0 <= time.time() - data["saved_at"] <= ttl:
+        if (isinstance(data, dict) and isinstance(data.get('status'), dict) and 'object' in data
+                and 0 <= time.time() - data["saved_at"] <= ttl):
             return data
     except (OSError, ValueError, KeyError, TypeError):
         pass

@@ -43,6 +43,9 @@ def _cap(pred, tier, tag, reason):
         rec["is_recommended"] = False
         pred["recommend_gate_pass"] = False
         pred.setdefault("recommend_gate_reasons", []).append(reason)
+    if _ORDER.get(cur, 1) > _ORDER[tier] or _ORDER[tier] <= _ORDER[CONFLICT_MAX_TIER]:
+        from scripts.gates import record_gate
+        record_gate(pred, tag, reason, tier)
 
 
 def challenger(model, reference, pred):

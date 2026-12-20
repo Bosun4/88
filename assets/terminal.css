@@ -182,3 +182,7 @@ footer{color:#90a3bc}
   .round-teams small{display:inline-block;margin-left:8px}.round-review small{font-size:11px}.round-line{font-size:12px}
   .match-card>.evidence-section{margin:0 12px 12px;padding:10px}
 }
+
+.primary-score .signal-value{font-size:clamp(23px,3vw,34px);letter-spacing:0;white-space:nowrap}
+.match-card>.review-fold{margin:0 clamp(12px,2vw,24px) 10px;color:#bdcfe0}
+.match-card>.review-fold>summary{padding:10px 0}

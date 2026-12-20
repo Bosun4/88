@@ -44,9 +44,12 @@ def audit_round(rows):
         reasons = p.setdefault('recommend_gate_reasons', [])
         if code not in reasons:
             reasons.append(code)
+        from scripts.gates import record_gate
+        record_gate(p, 'score_distribution', code)
         for key in ('is_recommended', 'is_strict_recommended', 'is_top4_candidate'):
             row[key] = False
     return dict(n=n, scores=dict(scores), common=common, two_three=two_three,
+                mitigated=sum(bool((p.get('collapse_mitigation') or {}).get('replacement')) for p in preds),
                 gpt_two_three=sum(2 <= total(s) <= 3 for s in gpt), gpt_n=len(gpt),
                 four_plus=sum(total(s) >= 4 for s in scores.elements()),
                 reviewed=sum(bool(a.get('reviewed') and a.get('comparisons')) for a in audits),

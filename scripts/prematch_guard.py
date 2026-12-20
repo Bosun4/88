@@ -42,6 +42,11 @@ def enforce_publication_gate(match: dict, now: datetime) -> str:
             "steady": {"legs": [], "total_stake": 0},
             "aggressive": {"legs": [], "total_stake": 0},
         }
+        if __package__:
+            from .gates import record_gate
+        else:
+            from gates import record_gate
+        record_gate(pred, 'prematch', status)
         for key in ("is_recommended", "is_strict_recommended", "is_top4_candidate"):
             match[key] = False
     return status

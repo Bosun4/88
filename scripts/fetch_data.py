@@ -6,7 +6,10 @@ import aiohttp
 import uuid
 import hashlib
 from datetime import datetime, timedelta, timezone
-from config import *
+if __package__:
+    from .config import *
+else:
+    from config import *
 
 try:
     from .team_names import TEAM_NAME_MAPPING
@@ -396,7 +399,7 @@ async def async_fetch_api(session, endpoint, params, sema):
 # Provider competition identifiers, never season assumptions.
 API_LEAGUE_IDS = {
     "英超": 39, "英冠": 40, "西甲": 140, "意甲": 135, "德甲": 78,
-    "德乙": 79, "法甲": 61, "法乙": 62, "荷甲": 88, "葡超": 94,
+    "德乙": 79, "法甲": 61, "法乙": 62, "法国杯": 66, "荷甲": 88, "葡超": 94,
     "比甲": 144, "土超": 203, "苏超": 179, "日职": 98, "韩职": 292,
     "澳超": 188, "巴甲": 71, "阿甲": 128, "美职": 253, "挪超": 103,
     "瑞超": 113, "欧冠": 2, "欧罗巴": 3, "欧协联": 848, "世界杯": 1,
@@ -445,48 +448,36 @@ async def enrich_match_data(session, m, i, date_str, sema):
 
 async def _enrich_match_data(session, m, i, date_str, sema):
     """Resolve a unique fixture before fetching season-scoped facts."""
-    from fixture_identity import parse_time
+    from scripts.fixture_identity import parse_time, provider_ids
+    from scripts.fixture_match import match_fixture
 
     m.update({"id": i + 1, "date": date_str, "h2h": [],
               "home_stats": generate_stats_from_context(m, "home"),
               "away_stats": generate_stats_from_context(m, "away")})
-    kickoff = parse_time(m.get("kickoff_at"))
-    league_id = API_LEAGUE_IDS.get(m.get("league"))
+    diagnostics = m.setdefault('collection_diagnostics', [])
+    kickoff = parse_time(m.get('kickoff_at'))
+    league_id = API_LEAGUE_IDS.get(m.get('league'))
+    provider_id = provider_ids(m).get('api_football')
     if not API_FOOTBALL_KEY or not kickoff or not league_id:
-        m['collection_diagnostics'].append({'source': 'api_football', 'status':
-            'missing_api_key' if not API_FOOTBALL_KEY else 'missing_kickoff' if not kickoff else 'unmapped_league'})
+        reason = 'missing_api_key' if not API_FOOTBALL_KEY else 'missing_kickoff' if not kickoff else 'unmapped_league'
+        diagnostics.append(dict(source='api_football', status=reason, match_method='unavailable',
+                                reason=reason, candidate_similarities=[]))
         return m
-    # No general-purpose machine translation at an identity boundary.
-    def name(value):
-        value = TEAM_NAME_MAPPING.get(value, NATIONAL_TEAM_MAPPING.get(value, value))
-        return str(value or "").strip().casefold()
-
-    from scripts.international import same_name
-    candidates = await async_fetch_api(
-        session, "/fixtures", {"date": kickoff.date().isoformat(),
-                               "league": league_id, "timezone": "UTC"}, sema)
-    if not candidates and any(d.get('source')=='api_football' and d.get('endpoint')=='/fixtures'
-                              and d.get('status') not in ('ok','empty_response') for d in m['collection_diagnostics']):
+    params = ({'id': provider_id} if provider_id else
+              {'date': kickoff.date().isoformat(), 'league': league_id, 'timezone': 'UTC'})
+    offset = len(diagnostics)
+    candidates = await async_fetch_api(session, '/fixtures', params, sema)
+    rejection = next((d['status'] for d in diagnostics[offset:] if d.get('endpoint') == '/fixtures'
+                      and d.get('status') not in ('ok', 'empty_response')), None)
+    if rejection and not candidates:
+        diagnostics.append(dict(source='fixture_match', status='unavailable', reason=rejection,
+                                match_method='unavailable', candidate_similarities=[]))
         return m
-    hits = []
-    for row in candidates if isinstance(candidates, list) else []:
-        if not isinstance(row, dict):
-            continue
-        f, league, teams = (row.get(k) or {} for k in ("fixture", "league", "teams"))
-        if (f.get("id") and league.get("id") == league_id
-                and parse_time(f.get("date")) == kickoff
-                and (teams.get("home") or {}).get("id") != (teams.get("away") or {}).get("id")
-                and all(same_name(m.get(f"{s}_team"), (teams.get(s) or {}).get("name"), name(m.get(f"{s}_team")))
-                        and (teams.get(s) or {}).get("id") for s in ("home", "away"))):
-            hits.append(row)
-    if len(hits) != 1 or not hits[0]["league"].get("season"):
-        m['collection_diagnostics'].append({'source': 'api_football', 'status': 'fixture_not_uniquely_matched', 'candidates': len(hits)})
+    fixture, report = match_fixture(m, candidates, league_id, kickoff, provider_id, NATIONAL_TEAM_MAPPING)
+    diagnostics.append(dict(source='api_football', **report))
+    if not fixture:
         return m
-    fixture = hits[0]
-    season = fixture["league"]["season"]
-    if m.get("season") and str(m["season"]) != str(season):
-        m['collection_diagnostics'].append({'source': 'api_football', 'status': 'season_conflict'})
-        return m
+    season = fixture['league']['season']
     m.update({"api_football_fixture_id": fixture["fixture"]["id"],
               "league_id": league_id, "season": season})
     for side in ("home", "away"):
@@ -551,7 +542,7 @@ async def _enrich_match_data(session, m, i, date_str, sema):
                               "away": row["teams"]["away"]["name"],
                               **proof(*jobs[6])})
     m["h2h"] = sorted(m["h2h"], key=lambda x: x["date"], reverse=True)[:5]
-    from research_data import recent_form
+    from scripts.research_data import recent_form
     cutoff = min(kickoff, datetime.now(timezone.utc))
     m['recent_form'] = {side: recent_form(results[index], m[f'{side}_id'], cutoff, proof(*jobs[index]), kickoff)
                         for index, side in enumerate(('home', 'away'), 4)}
@@ -588,6 +579,18 @@ async def _enrich_match_data(session, m, i, date_str, sema):
     return m
 
 
+def _enrich_summary(rows):
+    total = len(rows)
+    failed = sum(not all((m.get(s+'_stats') or {}).get('data_available') for s in ('home', 'away')) for m in rows)
+    matched = sum(any(d.get('source') == 'api_football' and d.get('status') == 'matched'
+                      for d in m.get('collection_diagnostics', [])) for m in rows)
+    summary = dict(total=total, fixture_matched=matched, failed=failed,
+                   failure_rate=failed / total if total else None, warning=failed * 10 > total * 3)
+    if summary['warning']:
+        print(f"  [WARNING] API-Football 双方赛季统计未补齐 {failed}/{total}，赛事匹配 {matched}/{total}")
+    return summary
+
+
 async def async_collect_all(date_str, *, official_schedule=False):
     sema = asyncio.Semaphore(8)
     diagnostics = {}
@@ -598,15 +601,21 @@ async def async_collect_all(date_str, *, official_schedule=False):
         if official_schedule:
             from scripts.schedule_check import cross_check
             diagnostics['sporttery'] = await asyncio.to_thread(cross_check, matches, date_str, supplement=True)
-        if not matches: return {"date": date_str, "matches": [], "schedule": diagnostics}
+        if not matches:
+            diagnostics['enrich'] = _enrich_summary([])
+            return {"date": date_str, "matches": [], "schedule": diagnostics}
 
         print(f"  API-Football 并发补充数据中...")
         tasks = [enrich_match_data(session, m, i, date_str, sema) for i, m in enumerate(matches)]
         enriched = await asyncio.gather(*tasks)
+        diagnostics['enrich'] = _enrich_summary(enriched)
 
     # 注入国际低抽水欧赔(点亮双轨市场背离防线);fail-safe,失败自动降级单轨
     try:
-        from global_odds import enrich_with_global_odds_async
+        if __package__:
+            from .global_odds import enrich_with_global_odds_async
+        else:
+            from global_odds import enrich_with_global_odds_async
         await enrich_with_global_odds_async(enriched)
     except Exception as e:
         print(f"  [global_odds] 模块加载/执行失败,降级单轨: {type(e).__name__}")

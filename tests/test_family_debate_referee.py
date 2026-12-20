@@ -37,7 +37,8 @@ def test_family_debate_prompt_structure():
 def test_family_debate_phase_uses_final_grade_temperature_and_timeout():
     # both final timeout and final temperature must treat the debate phase as a final-grade call
     # (guards against phase-name drift silently downgrading the referee call)
-    src = open(predict.__file__, encoding="utf-8").read()
+    import inspect
+    src = inspect.getsource(predict.async_call_ai_json)
     assert '"family_debate_referee"' in src
     # temperature line
     assert 'AI_TEMPERATURE_FINAL if phase in ("final", "panel_final", "fallback_referee", "family_debate_referee")' in src

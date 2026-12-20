@@ -17,8 +17,48 @@
 
 from typing import Dict, Any, List, Tuple, Optional
 import copy
+from collections import Counter
 import math
 import re
+
+
+def _number(value, default=0.0):
+    try:
+        n = float(value)
+        return n if math.isfinite(n) and not isinstance(value, bool) else default
+    except (ValueError, TypeError, OverflowError):
+        return default
+
+
+def _direction(score):
+    if not isinstance(score, str) or not re.fullmatch(r"[0-9]{1,2}-[0-9]{1,2}", score):
+        return None
+    h, a = map(int, score.split('-'))
+    return 'home' if h > a else 'away' if h < a else 'draw'
+
+
+def _fallback(direction):
+    return {'home': '1-0', 'away': '0-1'}.get(direction, '1-1') if isinstance(direction, str) else '1-1'
+
+
+def _nearby(score, direction):
+    h, a = map(int, score.split('-'))
+    def distance(candidate):
+        x, y = map(int, candidate.split('-'))
+        return abs(x-h) + abs(y-a), abs(x+y-h-a)
+    return sorted((s for s in ScoreSelectorV2.SCORE_POOL[direction] if s != score), key=distance)
+
+
+def _diversify(candidates, direction):
+    ranked = [dict(x) if isinstance(x, dict) else {'score': x} for x in candidates or ()]
+    for x in ranked:
+        x.setdefault('score', x.get('ai_score'))
+    ranked = [x for x in ranked if _direction(x['score'])]
+    if (len(ranked) >= 3 and ranked[0]['score'] == ranked[1]['score'] == ranked[2]['score']
+            and direction in ScoreSelectorV2.SCORE_POOL):
+        adjacent = _nearby(ranked[0]['score'], direction)[0]
+        ranked[2] = {'score': adjacent, 'source': 'adjacent_pool', 'logic': '重复候选的同方向邻近对照'}
+    return ranked
 
 
 class MatchContext:
@@ -31,22 +71,25 @@ class MatchContext:
 
         # 核心数据
         self.handicap = self._parse_handicap(match_obj.get("give_ball", ""))
-        self.strength_diff = abs(float(match_obj.get("strength_diff", 0)))
-        self.sp_home = float(match_obj.get("sp_home", 2.5))
-        self.sp_away = float(match_obj.get("sp_away", 2.5))
-        self.sp_draw = float(match_obj.get("sp_draw", 3.0))
+        self.strength_diff = abs(_number(match_obj.get("strength_diff"), 0))
+        self.sp_home = _number(match_obj.get("sp_home"), 2.5)
+        self.sp_away = _number(match_obj.get("sp_away"), 2.5)
+        self.sp_draw = _number(match_obj.get("sp_draw"), 3.0)
 
         # 大球信号
-        self.a4 = float(match_obj.get("a4", 0))
-        self.a5 = float(match_obj.get("a5", 0))
-        self.a6 = float(match_obj.get("a6", 0))
-        self.a7 = float(match_obj.get("a7", 0))
+        self.a4 = _number(match_obj.get("a4"), 0)
+        self.a5 = _number(match_obj.get("a5"), 0)
+        self.a6 = _number(match_obj.get("a6"), 0)
+        self.a7 = _number(match_obj.get("a7"), 0)
 
         # 计算派生指标
         self.attack_score = self._calculate_attack_score()
         self.match_type = self._classify_match_type()
         self.expected_goals = self._estimate_expected_goals()
         self.btts_probability = self._estimate_btts_probability()
+        observed = _number(match_obj.get('btts_rate'), -1)
+        if 0 <= observed <= 1:
+            self.btts_probability = observed
 
     def _parse_handicap(self, give_ball: str) -> float:
         """解析盘口"""
@@ -58,7 +101,7 @@ class MatchContext:
             nums = re.findall(r'[-+]?\d+\.?\d*', str(give_ball))
             if nums:
                 return float(nums[0])
-        except:
+        except (ValueError, TypeError):
             pass
         return 0.0
 
@@ -207,38 +250,28 @@ class ScoreSelectorV2:
         Returns:
             最终比分字符串
         """
-        # 获取候选池
+        if direction not in self.SCORE_POOL:
+            return _fallback(direction)
         candidates = self._generate_candidates(direction, ai_top3)
-
-        # 根据场景选择
-        if self.ctx.match_type == "crushing":
-            return self._select_for_crushing(direction, candidates)
-        elif self.ctx.match_type == "big_goal":
-            return self._select_for_big_goal(direction, candidates)
-        elif self.ctx.match_type == "defensive":
-            return self._select_for_defensive(direction, candidates)
-        else:  # balanced
-            return self._select_for_balanced(direction, candidates)
+        choose = {'crushing': self._select_for_crushing, 'big_goal': self._select_for_big_goal,
+                  'defensive': self._select_for_defensive}.get(self.ctx.match_type, self._select_for_balanced)
+        selected = choose(direction, candidates)
+        return selected if selected in candidates else candidates[0] if candidates else _fallback(direction)
 
     def _generate_candidates(self, direction: str, ai_top3: List[Dict[str, Any]] = None) -> List[str]:
-        """生成比分候选池"""
-        base_pool = list(self.SCORE_POOL.get(direction, []))
-
-        # 如果AI给了top3，优先考虑
-        if ai_top3:
-            ai_scores = [self._extract_score(c) for c in ai_top3 if self._extract_score(c)]
-            # 合并AI比分到候选池前列
-            for score in ai_scores:
-                if score not in base_pool[:5]:
-                    base_pool.insert(3, score)
-
-        return base_pool
+        ranked = _diversify(ai_top3, direction)
+        self.candidates = ranked
+        pool = [r['score'] for r in ranked if _direction(r['score']) == direction]
+        return list(dict.fromkeys(pool + self.SCORE_POOL.get(direction, [])))
 
     def _extract_score(self, candidate: Dict[str, Any]) -> str:
         """从候选中提取比分"""
         return str(candidate.get("score", candidate.get("ai_score", "")))
 
     def _select_for_crushing(self, direction: str, candidates: List[str]) -> str:
+        return self._within(direction, candidates, self._prefer_crushing(direction, candidates))
+
+    def _prefer_crushing(self, direction: str, candidates: List[str]) -> str:
         """碾压局选择：倾向大比分"""
         if direction == "home":
             # 主场碾压：优先4-0/3-0/4-1
@@ -262,6 +295,9 @@ class ScoreSelectorV2:
             return "1-1"
 
     def _select_for_big_goal(self, direction: str, candidates: List[str]) -> str:
+        return self._within(direction, candidates, self._prefer_big_goal(direction, candidates))
+
+    def _prefer_big_goal(self, direction: str, candidates: List[str]) -> str:
         """大球趋势选择：倾向3-2/4-2"""
         if direction == "home":
             # 大球主胜：优先3-2/4-2/4-1
@@ -290,6 +326,9 @@ class ScoreSelectorV2:
                 return "1-1"
 
     def _select_for_defensive(self, direction: str, candidates: List[str]) -> str:
+        return self._within(direction, candidates, self._prefer_defensive(direction, candidates))
+
+    def _prefer_defensive(self, direction: str, candidates: List[str]) -> str:
         """防守型选择：倾向低比分"""
         if direction == "home":
             # 防守型主胜：1-0/2-0优先
@@ -308,26 +347,27 @@ class ScoreSelectorV2:
             return "0-0" if self.ctx.expected_goals < 2.2 else "1-1"
 
     def _select_for_balanced(self, direction: str, candidates: List[str]) -> str:
-        """均势选择：综合考虑"""
-        if direction == "home":
-            # 均势主胜：根据进攻分数选择
-            if self.ctx.attack_score >= 60:
-                return "2-0" if self.ctx.btts_probability < 0.55 else "2-1"
-            elif self.ctx.attack_score >= 55:
-                return "2-1"
-            else:
-                return "1-0" if self.ctx.btts_probability < 0.60 else "2-1"
+        if direction == 'draw':
+            target = '0-0' if self.ctx.expected_goals < 2.3 or self.ctx.btts_probability < .35 else '1-1'
+        else:
+            attack = self.ctx.attack_score if direction == 'home' else 100 - self.ctx.attack_score
+            depth = abs(self.ctx.handicap)
+            both = self.ctx.btts_probability >= (.55 if attack >= 60 else .60)
+            margin = 2 if depth >= 1 and attack >= 55 else 1
+            if not both and attack >= 60:
+                margin = 2
+            winner, loser = int(both) + margin, int(both)
+            target = f'{winner}-{loser}' if direction == 'home' else f'{loser}-{winner}'
+        return self._within(direction, candidates, target)
 
-        elif direction == "away":
-            if self.ctx.attack_score <= 40:
-                return "0-2" if self.ctx.btts_probability < 0.55 else "1-2"
-            elif self.ctx.attack_score <= 45:
-                return "1-2"
-            else:
-                return "0-1" if self.ctx.btts_probability < 0.60 else "1-2"
-
-        else:  # draw
-            return "1-1" if self.ctx.expected_goals >= 2.3 else "0-0"
+    @staticmethod
+    def _within(direction, candidates, target):
+        valid = [s for s in candidates if _direction(s) == direction]
+        if not valid:
+            return _fallback(direction)
+        if target in valid:
+            return target
+        return next((s for s in _nearby(target, direction) if s in valid), valid[0])
 
 
 def _select_with_context(context: MatchContext, direction: str, ai_top3) -> Tuple[str, Dict[str, Any]]:
@@ -344,6 +384,10 @@ def _select_with_context(context: MatchContext, direction: str, ai_top3) -> Tupl
         "selection_reason": f"{context.match_type}_logic"
     }
 
+    ranked = getattr(selector, 'candidates', [])
+    if len(ranked) >= 3 and ranked[2].get('source') == 'adjacent_pool':
+        info['collapse_mitigation'] = {'action': 'diversify_candidates', 'candidate': ranked[2]['score']}
+        info['top3_candidates'] = ranked[:3]
     return score, info
 
 
@@ -358,6 +402,7 @@ def _candidate_report(context: MatchContext, candidates, fallback_score: str) ->
     home, away = map(int, anchor.split("-"))
     direction = "draw" if home == away else ("home" if home > away else "away")
 
+    ranked = _diversify(ranked, direction)
     # The report accepts observed BTTS and total goals as documented in the v27 guide.
     btts = context.match_obj.get("btts_rate")
     goals = context.match_obj.get("recent_avg_goals")
@@ -390,16 +435,119 @@ def _candidate_report(context: MatchContext, candidates, fallback_score: str) ->
 
 
 def select_final_score_v2(match_obj=None, direction=None, ai_top3=None, *,
-                          context=None, ai_candidates=None, fallback_score="2-1"):
+                          context=None, ai_candidates=None, fallback_score=None):
     """Return (score, info) for match dictionaries, or a report for the MatchContext API."""
     if context is None and isinstance(match_obj, MatchContext):
         context = match_obj
     if context is not None:
-        candidates = ai_candidates if ai_candidates is not None else direction
-        if ai_top3 is not None:
-            fallback_score = ai_top3  # Third positional argument to the report API.
-        return _candidate_report(context, candidates, fallback_score)
-    return _select_with_context(MatchContext(match_obj), direction, ai_top3)
+        candidates = ai_candidates if ai_candidates is not None else direction if isinstance(direction, (tuple, list)) else ai_top3
+        if isinstance(ai_top3, str):
+            fallback_score = ai_top3  # Historical third positional argument.
+            if candidates is ai_top3:
+                candidates = []
+        requested = direction if isinstance(direction, str) else context.match_obj.get('direction')
+        return _candidate_report(context, candidates, _fallback(requested) if fallback_score is None else fallback_score)
+    candidates = ai_top3 if ai_top3 is not None else ai_candidates
+    ctx = MatchContext(match_obj)
+    score, info = _select_with_context(ctx, direction, candidates)
+    if not any(_direction(c['score']) == direction for c in _diversify(candidates, direction)) or direction not in ScoreSelectorV2.SCORE_POOL:
+        score = _fallback(direction) if fallback_score is None else fallback_score
+        info['selection_reason'] = 'fallback'
+    return score, info
+
+
+def validate_score_distribution(predictions: list) -> list:
+    """Limit concentration within a fresh round. Never change a direction or reuse a veto.
+
+    Only ranked alternatives qualify. A repeated AI list can supply a nearby
+    pool option for a plain selector, never an invented panel recommendation.
+    """
+    active = []
+    for row in predictions:
+        p = row.get('prediction', row) if isinstance(row, dict) else None
+        if (not isinstance(p, dict) or p.get('is_abstain') or p.get('prematch_status', 'eligible') != 'eligible'
+                or p.get('locked_at') or row.get('locked_at_utc') or row.get('is_archived') or p.get('is_archived')):
+            continue
+        score = p.get('predicted_score')
+        if _direction(score) and _direction(score) == (p.get('final_direction') or p.get('direction')):
+            active.append((row, p))
+    counts = Counter(p['predicted_score'] for _, p in active)
+    limit = len(active)*2//5
+    initial = counts.copy()
+    # Protect stronger calls. Input order breaks ties so reporting is deterministic.
+    for row, p in sorted(active, key=lambda x: (bool(x[1].get('recommend_gate_pass')), _number(x[1].get('confidence')))):
+        old = p['predicted_score']
+        if counts[old] <= limit or initial[old] <= limit or p.get('collapse_mitigation'):
+            continue
+        direction = _direction(old)
+        ranked = p.get('top3') or p.get('ai_top3') or []
+        panel = str(p.get('analysis_policy', '')).startswith('score-first-')
+        case = p.get('score_scenarios') or {}
+        audit = case.get('transition_review') or {}
+        excluded = set(audit.get('excluded') or [])
+        veto = case.get('matrix_veto') or {}
+        excluded.add(veto.get('score') if isinstance(veto, dict) else str(veto))
+        excluded.add((case.get('challenger') or {}).get('score'))
+        excluded.update(x.get('score') for x in audit.get('comparisons', []) if x.get('blocked'))
+        proposed = _diversify(ranked, direction)
+        options = [x['score'] for x in proposed if _direction(x['score']) == direction and x['score'] != old
+                   and x['score'] not in excluded and counts[x['score']] < limit
+                   and (not panel or x.get('source') != 'adjacent_pool')]
+        # The first adjacent choice can itself reach the cap. Only the plain
+        # selector may fill a duplicate slot from its own pool.
+        if not panel and not options and len(proposed) >= 3 and proposed[2].get('source') == 'adjacent_pool':
+            for candidate in _nearby(old, direction):
+                if candidate not in excluded and counts[candidate] < limit:
+                    proposed[2]['score'] = candidate
+                    options.append(candidate)
+                    break
+        if panel and (not audit.get('reviewed') or audit.get('action') == 'promote' or p.get('recommend_gate_pass')
+                      or (p.get('official_comparison') or {}).get('line_changed')):
+            options = []
+        new = options[0] if options else None
+        note = {'original': old, 'count': initial[old], 'sample': len(active), 'limit': limit,
+                'action': 'same_direction_alternative' if new else 'review_only', 'replacement': new}
+        p['collapse_mitigation'] = note
+        if not isinstance(p.get('selection_info'), dict):
+            p['selection_info'] = {}
+        p['selection_info']['collapse_mitigation'] = note.copy()
+        if new:
+            counts[old] -= 1
+            counts[new] += 1
+            p['predicted_score'] = new
+            if 'top3' in p or proposed:
+                p['top3'] = sorted(proposed, key=lambda x: x['score'] != new)[:3]
+            if panel:
+                _sync_display(row, p, new)
+    return predictions
+
+
+def _sync_display(row, pred, score):
+    """Keep derived display data in step with the score; keep all raw role reports intact."""
+    from scripts.linked_markets import candidate_market_paths
+    from scripts.prediction_utils import _score_btts, _score_goal_band, _score_total
+    pred.update(predicted_label=score, goal_band=_score_goal_band(score), btts=_score_btts(score),
+                expected_total_goals=_score_total(score), both_score='是' if _score_btts(score)=='yes' else '否')
+    pred['score_scenarios'].update(primary=score, selection='collapse_mitigation')
+    pred['decision_source'] = 'gpt_panel:collapse_mitigation'
+    pred['score_refine_audit'] = dict(policy='distribution-v35', ai_score=pred.get('gpt_score'),
+                                      final_score=score, changed=True, direction_shift=False,
+                                      reason='same_direction_alternative', before_distribution=pred.get('score_refine_audit'))
+    if pred.get('risk_score_candidates'):
+        pred['risk_score_candidates'] = [r for r in pred['risk_score_candidates']
+                                         if (r.get('score') if isinstance(r, dict) else r) != score]
+    pred['top_score_candidates'] = [(x['score'], None) for x in pred['top3']]
+    quotes = pred.get('market_quotes')
+    if (quotes and all(isinstance(quotes.get(k), dict) for k in ('result','correct_score','handicap','total_goals'))
+            and 'home_handicap' in (pred.get('linked_markets') or {})):
+        pred['candidate_market_paths'] = candidate_market_paths(pred, quotes, pred['linked_markets']['home_handicap'])
+    for key in ('home_dna', 'away_dna'):
+        team = (pred.get('team_dna_analysis') or {}).get(key)
+        if team and team.get('recent_score_counts'):
+            team['observed_primary_count'] = team['recent_score_counts'].get(score, 0)
+    if pred.get('elite_frontend'):
+        from scripts.elite_frontend import enhance_prediction_with_elite_frontend
+        enhance_prediction_with_elite_frontend(pred, row)
 
 
 if __name__ == "__main__":

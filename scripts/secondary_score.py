@@ -172,8 +172,10 @@ def promote_score(pred, case, audit, selected, method):
     tier = tier if tier in ('C','D') else 'C'
     rec.update(tier=tier, is_recommended=False, bet_action='no_bet')
     pred.update(recommendation_tier=tier, recommend_gate_pass=False)
-    pred.setdefault('recommend_gate_reasons', []).append(
-        'price_balance_changed' if method == 'price_balance' else 'secondary_score_changed')
+    from scripts.gates import record_gate
+    reason = 'price_balance_changed' if method == 'price_balance' else 'secondary_score_changed'
+    pred.setdefault('recommend_gate_reasons', []).append(reason)
+    record_gate(pred, method, reason, 'C')
     risks = pred.get('risk_score_candidates') or []
     remaining = [item for item in risks if normalize_score(item.get('score') if isinstance(item, dict) else item) != score]
     if len(remaining) != len(risks):
