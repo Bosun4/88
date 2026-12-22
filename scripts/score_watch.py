@@ -8,7 +8,7 @@ def total(score):
 
 
 def audit_round(rows):
-    live = [r for r in rows if r['prediction'].get('analysis_policy') in ('score-first-v33','score-first-v34','score-first-v36')
+    live = [r for r in rows if r['prediction'].get('analysis_policy') in ('score-first-v33','score-first-v34','score-first-v36','score-first-v37')
             and r['prediction'].get('prematch_status') == 'eligible' and not r['prediction'].get('is_abstain')
             and normalize_score(r['prediction'].get('predicted_score'))]
     if not live:
@@ -34,6 +34,8 @@ def audit_round(rows):
     for row, p, audit in zip(live, preds, audits):
         if not audit.get('reviewed') or not audit.get('comparisons'):
             code = 'score_comparison_incomplete'
+        elif (p.get('path_review') or {}).get('tail_gap') and (p.get('path_review') or {}).get('range_conflict'):
+            code = 'unresolved_total_range_and_tail'
         elif warnings and two_three == n and (audit.get('weight_4_plus', 0) >= .42 or audit.get('weight_0_2', 0) >= .5):
             code = 'concentrated_round_unresolved'
         else:
@@ -53,4 +55,7 @@ def audit_round(rows):
                 gpt_two_three=sum(2 <= total(s) <= 3 for s in gpt), gpt_n=len(gpt),
                 four_plus=sum(total(s) >= 4 for s in scores.elements()),
                 reviewed=sum(bool(a.get('reviewed') and a.get('comparisons')) for a in audits),
+                path_reviews=sum(bool(p.get('path_review')) for p in preds),
+                range_conflicts=sum(bool((p.get('path_review') or {}).get('range_conflict')) for p in preds),
+                tail_gaps=sum(bool((p.get('path_review') or {}).get('tail_gap')) for p in preds),
                 changed=sum(a.get('action') == 'promote' for a in audits), held=held, warnings=warnings)

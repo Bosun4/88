@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v37 · 总球区间与比分复核</title>
+<style>
+:root{color-scheme:dark;--bg:#09131f;--ink:#eff6ff;--muted:#a6bacd;--line:#294055;--mint:#6ceac2;--amber:#ffd198}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 system-ui,'Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:auto;padding:24px 32px 60px}nav,header,.split,.heading,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}a{color:var(--mint);text-underline-offset:4px}nav,section,footer{border-top:1px solid var(--line);padding:22px 0}nav{border:0;padding-top:0}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(27px,4vw,42px);line-height:1.28;letter-spacing:-.03em}h2{font-size:21px}p,small,footer{color:var(--muted)}small{font-size:13px}header{margin:15px 0 30px}.eyebrow{font:600 13px/1.7 ui-monospace,monospace;letter-spacing:.1em;color:var(--mint)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}.cards div,details{background:#0e1e2e;border:1px solid var(--line);border-radius:10px}.cards div{padding:16px;line-height:1.45}.cards b{display:block;font:600 clamp(22px,3vw,31px)/1.6 ui-monospace,monospace}.accent{color:var(--mint)}.warning{color:var(--amber)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.bar{margin:12px 0}.bar div{background:#20364a;height:8px;border-radius:8px;overflow:hidden}.bar i{display:block;background:#7393b3;height:100%}.bar .new{background:var(--mint)}.bar span{display:flex;justify-content:space-between;margin-bottom:4px}select{background:#12273a;font:inherit;color:var(--ink);padding:7px 12px;border:1px solid #48637e;border-radius:6px}details{margin:9px 0;padding:0 16px}summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(190px,1.5fr) 1fr 1fr 1fr 14px;gap:10px;align-items:center;padding:12px 0}summary::after{content:'＋';color:var(--mint)}details[open] summary:after{content:'−'}summary small{display:block}details p{overflow-wrap:anywhere}summary b{font-size:17px}#status{margin:10px 0}.heading h2{margin:0}footer{margin-top:18px}
+@media(max-width:680px){main{padding:18px 15px 35px}.pair{grid-template-columns:1fr;gap:10px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cards div{padding:12px 10px}.cards small{font-size:12px}summary{grid-template-columns:repeat(3,minmax(0,1fr)) 16px;gap:6px}summary>span:first-child{grid-column:1/5}summary b{font-size:16px}details{padding:0 12px}.heading{align-items:stretch}select{width:100%}body{font-size:14px}}
+</style></head><body><main>
+<nav><a href="../index.html">← 赛前分析</a><a href="round-20261221.html">12 月 21 日逐场复盘 →</a></nav>
+<header><div><p class="eyebrow">V37　/　2026.12.23　/　离线检验</p><h1>总球判断与比分，分开验算</h1>
+<p>同一场先看八档总球报价，再看主客队如何分配。主比分、区间和高球提醒各算各的，反例不计命中。</p></div></header>
+<section><h2>291 场原始排名 · 区间比较</h2><p>分为 0–2、3–4、5+ 三段。把八档报价的倒数归一后分段求和，取权重最高的一段。报价权重只反映市场结构。</p>
+<div class="cards"><div><small>主比分对应区间</small><b>121 / 291</b><small>保留实际发布结果</small></div><div><small>独立报价区间</small><b class="accent">132 / 291</b><small>换对 34 · 换错 23</small></div><div><small>4+ 超出所有候选</small><b class="warning">53 / 104</b><small>7+ 全部超出 · 14 场</small></div><div><small>四档齐低后打出 4+</small><b>60 / 122</b><small>另有 62 场误报</small></div></div>
+<div class="pair" id="bars"></div>
+<p>以 12 月 1 日 00:00 UTC 分段，两段均为已看过的历史。固定选 3–4 球可中 116 场。若把四档齐低时最高的双方进球风险比分各加一球，固定名额下只多中 1 场、少中 6 场，完整候选覆盖由 132 降到 127 场，未采用。</p></section>
+<section><h2>228 场冻结终审 · 主选没有净提升</h2><p>同一份赛前数据与旧 GPT 回答，分别重放 v36 和 v37 的排序。两版均为主选 32 场、方向 113 场、前三覆盖 73 场；原始发布的对应成绩为 26、110、71 场。版本间只有一场恢复了被挤掉的第三比分。没有重问 GPT。</p>
+<p>v37 独立区间中 104 场，按重放主选推区间中 99 场。两组样本有重叠，不能相加。12 月 21 日这 5 场，独立区间和重放主比分均为 0 中，仍漏掉了三场 5+。</p>
+<p>394 个严格首锁中，排除 59 次弃权、13 场赛果不可核、8 场锁档摘要与快照主选不一致、86 场缺可重放终审或截止时间。228 场中 227 场有三个完整候选。仅将各场截止前可见的记录送入重放。</p></section>
+<section><div class="heading"><h2>逐场对照</h2><select id="filter" aria-label="筛选比赛"><option value="recent">新增核实的九场</option><option value="all">全部重放</option><option value="gap">四档齐低且候选不足五球</option><option value="conflict">区间与主选相冲突</option><option value="above">赛果超过所有候选</option><option value="change">重放与原发布主选不同</option></select></div><p id="status" aria-live="polite">正在读取逐场记录…</p><div id="rows"></div></section>
+<footer><a href="review-v37.json">逐场 JSON</a><a href="https://github.com/Bosun4/88/blob/main/scripts/review_v37.py">计算脚本</a><a href="https://github.com/Bosun4/88/blob/main/reports/v37-review.md">范围与反例</a></footer>
+</main><script src="review-v37.js"></script></body></html>

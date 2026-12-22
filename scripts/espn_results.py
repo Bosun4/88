@@ -1,4 +1,6 @@
 """Bind ESPN full-time results to a scheduled fixture using league, kickoff and both team names."""
+from datetime import date, timedelta
+
 import requests
 
 from .fixture_identity import kickoff_time, parse_time
@@ -30,7 +32,7 @@ ALIASES = {**TEAM_NAME_MAPPING, "赫尔城":"Hull City", "海伦芬":"Heerenveen
 
 
 LEAGUES.update({
-    "英联赛杯": "eng.league_cup", "意大利杯": "ita.coppa_italia", "荷兰杯": "ned.cup",
+    "美职": "usa.1", "英联赛杯": "eng.league_cup", "意大利杯": "ita.coppa_italia", "荷兰杯": "ned.cup",
     "法国杯": "fra.coupe_de_france", "日职": "jpn.1", "澳超": "aus.1", "杯赛": "all", "欧协联": "uefa.europa.conf",
 })
 ALIASES.update({
@@ -50,6 +52,7 @@ ALIASES.update({
 
 # Match this competition's display names without overriding domestic aliases.
 COMPETITION_NAMES = {
+    '美职': {'温哥华': 'Vancouver Whitecaps', '新英格兰': 'New England Revolution'},
     '澳超': {'麦克阿瑟': 'Macarthur FC', '中央海岸': 'Central Coast Mariners FC'},
     '葡超': {'里奥阿维': 'Rio Ave', '法马利康': 'FC Famalicao'},
     '欧协联': {
@@ -89,6 +92,17 @@ def verified_teams(row, event, game):
 
 
 def fetch_events(league, day):
+    """Callers pass a UTC day. An MLS night game can be filed on the preceding day."""
+    events = _board(league, day)
+    if LEAGUES[league] == 'usa.1':
+        previous = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+        for event in _board(league, previous):
+            if event not in events:  # disagreements must still fail the unique-match check
+                events.append(event)
+    return events
+
+
+def _board(league, day):
     url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{LEAGUES[league]}/scoreboard"
     params = dict(dates=day.replace('-', ''))
     if LEAGUES[league] == 'all':

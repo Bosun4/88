@@ -78,6 +78,10 @@ def write_run_diagnostics(data_dir: str, metadata: dict):
     lines.extend(f'| {kind} | {count} |' for kind, count in sorted(failures.items()))
     if any(kind in failures for kind in ('tls_handshake_error', 'tls_certificate_error')):
         lines += ['', 'TLS 连接在模型推理前失败；已停止本轮对相同接口地址的后续请求。证书验证保持启用，原接口与模型保持不变。']
+    if 'output_truncated' in failures:
+        lines += ['', '接口报告输出达到长度上限，已舍弃未完成的回答。']
+    if any(kind.startswith('stream_') for kind in failures):
+        lines += ['', '流式响应未正常结束、格式无效或服务端返回错误；详见状态分类。']
     if metadata.get('run_status') == 'failed':
         lines += ['', '本轮没有有效终审，保留上一份线上数据。完整记录见 prediction artifact 中的 ai_phase_results/last_run.json。']
     with open(summary_path, 'a', encoding='utf-8') as handle:
@@ -134,6 +138,7 @@ def publish_prediction_outputs(data_dir: str, target_date: str, session: str, pa
     # Analysts receive the common review in memory, never duplicate it in each lock.
     for item in [*rows, *selected]:
         item.pop('adaptive_history', None)
+        item.pop('known_form', None)  # publish only the checked, non-overlapping fragments on prediction
         common = item.pop('forward_score_review', None)
         if common:
             if payload.setdefault('forward_score_review', common) != common:
@@ -388,7 +393,7 @@ def main():
 
         final_output = {
             "update_time": now_time.strftime("%Y-%m-%d %H:%M:%S"),
-            "version": "MAX-v36-GPT-RESEARCH",
+            "version": "MAX-v37-GPT-RESEARCH",
             "scope": "today_only",
             "top4": [],
             "matches": {
@@ -469,6 +474,7 @@ def main():
         for match in raw_data['matches']:
             match['forward_score_review'] = {key: review[key] for key in
                 ('policy', 'scope', 'as_of', 'samples', 'hits', 'settled', 'pending', 'unpaired', 'channels', 'direction_changes', 'matrix_to_draw', 'published_one_one', 'high_goals', 'tail_review', 'historical_price_review', 'secondary_comparison')}
+            match['forward_score_review']['v37_first_locks'] = review.get('v37_first_locks', {})
             match['forward_score_review']['v36_first_locks'] = review.get('v36_first_locks', {})
             match['forward_score_review']['rank_comparison'] = review.get('rank_comparison', {})
             match['forward_score_review']['price_groups_review'] = review.get('price_groups_review', {})
@@ -487,11 +493,14 @@ def main():
                     for g in json.loads(file.read_bytes())]
         observations = verified_observations(entries, backfill + review['games'])
         cutoff = datetime.now(timezone.utc)
+        from scripts.known_form import form_index, known_form
+        prior_form = form_index(entries, observations)
         league_sample = league_rows(entries, history, observations, cutoff)
         for match in raw_data['matches']:
             match['league_quote_comparison'] = compare_quotes(match, history, cutoff, observations)
             attach_league_review(match, league_sample, cutoff)
             match['adaptive_history'] = rolling(match, history, observations, cutoff)
+            match['known_form'] = known_form(match, prior_form, cutoff)
         from research_data import attach_research
         final_output['runtime']['history_coverage'] = attach_research(raw_data['matches'], data_dir)
 

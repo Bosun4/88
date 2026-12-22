@@ -80,7 +80,17 @@ def rolling(row, history, observations, cutoff):
                        'league': count([g for prices, g in local if prices[band] <= reference], band),
                        'exact_cut': scan(rows, band, broad, 'exact'),
                        'zone_cut': scan(rows, band, broad, 'zone')}
-    return {'as_of': end.isoformat(), 'n': len(sample), 'league_n': len(local), 'days': 90,
+    from scripts.score_paths import screen
+    pressure = {}
+    for _, prices, goals in sample:
+        group = screen(prices)
+        if group:
+            bucket = pressure.setdefault(group, dict(n=0, high=0, seven=0, low=0))
+            bucket['n'] += 1
+            bucket['high'] += goals >= 4
+            bucket['seven'] += goals >= 7
+            bucket['low'] += goals <= 2
+    return {'pressure_history': pressure, 'as_of': end.isoformat(), 'n': len(sample), 'league_n': len(local), 'days': 90,
             'source': row.get('source'), 'league': row.get('league'), 'bands': bands,
             'goal_ladder': peak_model(sample, BANDS),
             'league_goals': dict(Counter(str(min(g, 7)) if g < 7 else '7+' for _, g in local))}
@@ -272,6 +282,7 @@ def build_lines(row, quotes, league):
                              for i,j in [(5,0),(6,0),(5,1),(6,1),(7,0)]]
     return {'version': 'v31', 'market_type': kind, 'bands': bands, 'ranges': ranges, 'context': context,
             'goal_curve': curve(totals) if context['source'] else {},
+            'pressure_history': history.get('pressure_history', {}),
             'goal_ladder': goal_signals(history.get('goal_ladder'), totals) if context['source'] else {},
             'paths': plans, 'league_goals': history.get('league_goals', {}),
             'as_of': history.get('as_of'), 'league_n': history.get('league_n', 0), 'n': history.get('n', 0)}

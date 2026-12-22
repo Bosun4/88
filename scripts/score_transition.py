@@ -42,7 +42,7 @@ def _proposals(pred, ranked):
     text = '。'.join(str(v or '') for v in (pred.get('reason'),
                     (pred.get('reading_summary') or {}).get('verdict'),
                     (pred.get('reading_summary') or {}).get('candidate_comparison')))
-    v36 = pred.get('analysis_policy') == 'score-first-v36'
+    v36 = pred.get('analysis_policy') in ('score-first-v36', 'score-first-v37')
     rejected.update(_vetoed(text, v36=v36))
     picks = {}
     for items, field, source in [(ranked, 'logic', '副选'), (pred.get('risk_score_candidates'), 'reason', '风险')]:
@@ -200,7 +200,7 @@ def path_objection(paths, rule, before):
 
 def _review_extra(picks, audit, before, quotes, teams, line, t, compare, extreme):
     """Compare each untested path once. These thresholds are hypotheses, not calibrated odds."""
-    split = audit['version'] in ('score-transition-v34', 'score-transition-v36')
+    split = audit['version'] in ('score-transition-v34', 'score-transition-v36', 'score-transition-v37')
     checked = {x['score'] for x in audit['comparisons']}
     base_total = sum(map(int, before.split('-')))
     home, away = (teams[k]['venue_30'] for k in ('home', 'away'))
@@ -277,9 +277,10 @@ def apply_transitions(pred, ranked=None, *, full_review=False):
     if (pred.get('is_abstain') or not case or 'transition_review' in case or not before
             or normalize_score(before) != before or not top or top[0].get('score') != before):
         return
-    v36 = full_review and pred.get('analysis_policy') == 'score-first-v36'
+    v36 = full_review and pred.get('analysis_policy') in ('score-first-v36', 'score-first-v37')
     split = v36 or (full_review and pred.get('analysis_policy') == 'score-first-v34')
-    version = ('score-transition-v36' if v36 else 'score-transition-v34' if split
+    v37 = full_review and pred.get('analysis_policy') == 'score-first-v37'
+    version = ('score-transition-v37' if v37 else 'score-transition-v36' if v36 else 'score-transition-v34' if split
                else CURRENT if full_review else VERSION)
     audit = case['transition_review'] = dict(version=version, baseline=before, action='keep',
         before=[x['score'] for x in top], comparisons=[], reason='没有同时满足比分、总球及让球条件的替代项。')
@@ -416,6 +417,10 @@ def apply_transitions(pred, ranked=None, *, full_review=False):
         from scripts.score_contest import adjudicate
         adjudicate(audit, teams, quotes, picks, before, rejected,
                    [g for g in context['gaps'] if 'conflict' in g], _cautions)
+    if v37:
+        from scripts.score_contest import challenge
+        from scripts.score_paths import first_reports
+        challenge(audit, teams, quotes, picks, before, rejected, first_reports(pred), _cautions)
     candidates = [v for v in audit['comparisons'] if not v['blocked']]
     if not candidates:
         if audit['comparisons']:
@@ -433,7 +438,11 @@ def apply_transitions(pred, ranked=None, *, full_review=False):
                  invalidation=winner['invalidation'], baseline_selection=case.get('selection'))
     if 'price_balance' in case:
         audit['previous_balance'] = case.pop('price_balance')
+    risks = pred.get('risk_score_candidates') or []
     promote_score(pred, case, audit, {'score': s, 'reason': reason}, 'score_transition')
+    if v37:
+        from scripts.score_paths import fix_slots
+        fix_slots(pred, top, risks)
     pred['decision_source'] = 'gpt_panel:score_transition'
     audit['after'] = [v['score'] for v in pred['top3']]
     if full_review and pred['score_refine_audit']['direction_shift']:

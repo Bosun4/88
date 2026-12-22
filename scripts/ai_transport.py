@@ -239,6 +239,8 @@ async def async_call_ai_json(session: Optional[Any], ai_name: str, system_text: 
         "endpoint_slot": endpoint["slot"],
         "endpoint_attempt": 1,
         "endpoint_total": 1,
+        "prompt_chars": len(prompt),
+        "output_limit": payload.get('max_tokens'),
     }
     try:
         read_timeout = engine.AI_FINAL_READ_TIMEOUT if phase in ("final", "panel_final", "fallback_referee", "family_debate_referee") else engine.AI_READ_TIMEOUT
@@ -257,23 +259,40 @@ async def async_call_ai_json(session: Optional[Any], ai_name: str, system_text: 
                 status.update({"status": f"http_{r.status}", "http_error": "Provider rejected request; response body withheld", "elapsed": round(time.time() - ep_t0, 1)})
                 _update_call_status(ai_name, phase, status)
                 return ai_name, {}, status
+            status['response_chars'] = len(text)
             try:
                 data = json.loads(text)
-            except Exception:
+            except ValueError:
                 data = {"raw": text}
-            choices = data.get("choices", []) if isinstance(data, dict) else []
+            choices = data.get("choices") if isinstance(data, dict) else None
+            if not isinstance(choices, list):
+                choices = []
             if bounded and any(
                 c.get("finish_reason") == "length" for c in choices if isinstance(c, dict)
             ):
                 status.update(ok=False, status="output_truncated", elapsed=round(time.time()-ep_t0, 1))
                 _update_call_status(ai_name, phase, status)
                 return ai_name, {}, status
-            if bounded and isinstance(data.get("raw"), str) and "data:" in data["raw"][:2000]:
-                data = _single_pass_sse_payload(data["raw"])
+            if bounded and isinstance(data, dict) and isinstance(data.get('raw'), str) and 'data:' in data['raw'][:2000]:
+                try:
+                    data = _single_pass_sse_payload(data['raw'])
+                except ValueError as exc:
+                    # A small allowlist, never echo provider text, event values or URLs.
+                    kind = {'stream_incomplete_length': 'output_truncated',
+                            'stream_incomplete_or_truncated': 'stream_incomplete',
+                            'stream_incomplete_finish': 'stream_incomplete',
+                            'stream_content_filter': 'content_filtered',
+                            'stream_invalid_event': 'stream_invalid_event',
+                            'stream_provider_error': 'stream_provider_error',
+                            'inconsistent_stream_model': 'inconsistent_stream_model'}.get(str(exc), 'stream_invalid_event')
+                    status.update(status=kind, error_type=type(exc).__name__, elapsed=round(time.time()-ep_t0, 1))
+                    _update_call_status(ai_name, phase, status)
+                    return ai_name, {}, status
             returned_model = data.get('model') if isinstance(data, dict) else None
             if isinstance(returned_model, str) and re.fullmatch(r'gpt-[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}', returned_model):
                 status['response_model'] = returned_model
             raw_text = _extract_response_text(data)
+            status['answer_chars'] = len(raw_text)
             if engine.AI_SAVE_RAW_RESPONSE:
                 _save_debug_dump(ai_name, phase, data, raw_text)
             if bounded:
