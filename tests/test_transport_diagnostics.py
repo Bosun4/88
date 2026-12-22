@@ -55,7 +55,7 @@ def test_failed_summary_explains_connection_stage_and_preserves_diagnostics(tmp_
     assert 'tls_handshake_error: 4' in capsys.readouterr().out
 
 
-def bounded_response(monkeypatch, content, phase):
+def bounded_response(monkeypatch, content, phase, *, stream=False):
     """Exercise the actual transport parser without contacting a provider."""
     monkeypatch.setattr(predict, 'AI_MOCK_MODE', False)
     monkeypatch.setattr(predict, 'AI_SAVE_RAW_RESPONSE', False)
@@ -75,6 +75,8 @@ def bounded_response(monkeypatch, content, phase):
             return False
 
         async def text(self):
+            if stream:
+                return content
             return json.dumps({'choices': [{
                 'finish_reason': 'stop', 'message': {'content': content},
             }]})
@@ -86,6 +88,30 @@ def bounded_response(monkeypatch, content, phase):
     return asyncio.run(predict.async_call_ai_json(
         Session(), 'gpt', 'system', 'prompt', phase, [1],
     ))
+
+
+@pytest.mark.parametrize('event, expected', [
+    ({'choices':[{'finish_reason':'length'}]}, 'output_truncated'),
+    ({'choices':[{'finish_reason':None}]}, 'stream_incomplete'),
+    ({'choices':[{'finish_reason':'content_filter'}]}, 'content_filtered'),
+    ({'error':{'message':'withheld-text'}}, 'stream_provider_error'),
+    ({'choices':[None]}, 'stream_invalid_event'),
+    ({'model':'gpt-different','choices':[{'finish_reason':'stop'}]}, 'inconsistent_stream_model'),
+])
+def test_final_stream_classification_preserves_no_body(monkeypatch,event,expected):
+    start = {'model':'gpt-test','choices':[{'delta':{'content':'{"predictions":[1]}',
+                                                     'reasoning_content':'withheld-text'}}]}
+    body = chr(10).join(['data: '+json.dumps(start), 'data: '+json.dumps(event), 'data: [DONE]'])
+    _, output, status = bounded_response(monkeypatch, body, 'panel_final', stream=True)
+    assert not output and not status['ok'] and status['status']==expected
+    assert 'withheld-text' not in json.dumps(status) and status['response_chars']==len(body)
+
+
+def test_final_accepts_bom_and_empty_heartbeat_only_with_complete_stop(monkeypatch):
+    event={'choices':[{'delta':{'content':'{"predictions":[1]}'},'finish_reason':'stop'}]}
+    body = chr(0xfeff) + chr(10).join(['data: ', ': ping', 'data: '+json.dumps(event), 'data: [DONE]'])
+    _, obj, status = bounded_response(monkeypatch, body, 'panel_final', stream=True)
+    assert obj=={'predictions':[1]} and status['ok']
 
 
 @pytest.mark.parametrize('phase', ['single_pass', 'panel_analysis', 'panel_final'])

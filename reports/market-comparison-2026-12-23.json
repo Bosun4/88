@@ -1,0 +1,493 @@
+[
+  {
+    "league": "美职",
+    "home_team": "温哥华",
+    "away_team": "新英格兰",
+    "kickoff_at": "2026-12-19T02:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401938809",
+    "observed_at": "2026-12-22T19:43:42.018665+00:00",
+    "match_num": "周五008",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52362\",\"2026-12-19\"]",
+    "lock_hash": "4a349a11afe7ccf760b96bca049740e4c89e61d8cb026dac20c28b2e262b7ec6",
+    "half_time_score": "0-0",
+    "actual_score": "1-0",
+    "events": [
+      {
+        "time": "62'",
+        "kind": "goal",
+        "side": "home"
+      }
+    ],
+    "stats": {
+      "home": {
+        "redCards": "0",
+        "possessionPct": "45.4",
+        "totalShots": "22",
+        "shotsOnTarget": "10"
+      },
+      "away": {
+        "redCards": "0",
+        "possessionPct": "54.6",
+        "totalShots": "5",
+        "shotsOnTarget": "3"
+      }
+    },
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401938809",
+    "summary_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/summary?event=401938809",
+    "published_at": "2026-12-22T19:43:42.018665+00:00"
+  },
+  {
+    "league": "意甲",
+    "home_team": "罗马",
+    "away_team": "尤文图斯",
+    "kickoff_at": "2026-12-19T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401874813",
+    "observed_at": "2026-12-22T19:34:16.146161+00:00",
+    "match_num": "周六019",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52420\",\"2026-12-19\"]",
+    "lock_hash": "f9798941d68e45af727b0e823f83d03dcc9f941bff77d5030b7a730e894d1101",
+    "half_time_score": "0-2",
+    "actual_score": "0-3",
+    "events": [
+      {
+        "time": "18'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "42'",
+        "kind": "penalty---scored",
+        "side": "away"
+      },
+      {
+        "time": "79'",
+        "kind": "goal",
+        "side": "away"
+      }
+    ],
+    "stats": {
+      "home": {
+        "redCards": "0",
+        "possessionPct": "65.3",
+        "totalShots": "13",
+        "shotsOnTarget": "5"
+      },
+      "away": {
+        "redCards": "0",
+        "possessionPct": "34.7",
+        "totalShots": "16",
+        "shotsOnTarget": "10"
+      }
+    },
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401874813",
+    "summary_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/summary?event=401874813",
+    "published_at": "2026-12-22T19:34:16.146161+00:00"
+  },
+  {
+    "league": "德甲",
+    "home_team": "沙尔克04",
+    "away_team": "门兴",
+    "kickoff_at": "2026-12-20T18:30:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401884693",
+    "observed_at": "2026-12-22T19:34:15.013904+00:00",
+    "match_num": "周日014",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52408\",\"2026-12-20\"]",
+    "lock_hash": "4665f1a1c36e22a9e014d70db4d417de4da64455c8d2cbdcb71ea6f95658fe07",
+    "half_time_score": "1-0",
+    "actual_score": "2-1",
+    "events": [
+      {
+        "time": "30'",
+        "kind": "goal",
+        "side": "home"
+      },
+      {
+        "time": "50'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "90'+4'",
+        "kind": "goal---header",
+        "side": "home"
+      }
+    ],
+    "stats": {
+      "home": {
+        "redCards": "0",
+        "possessionPct": "44.3",
+        "totalShots": "12",
+        "shotsOnTarget": "4"
+      },
+      "away": {
+        "redCards": "0",
+        "possessionPct": "55.7",
+        "totalShots": "22",
+        "shotsOnTarget": "6"
+      }
+    },
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401884693",
+    "summary_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/summary?event=401884693",
+    "published_at": "2026-12-22T19:34:15.013904+00:00"
+  },
+  {
+    "league": "意甲",
+    "home_team": "亚特兰大",
+    "away_team": "那不勒斯",
+    "kickoff_at": "2026-12-20T19:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401874777",
+    "observed_at": "2026-12-22T19:34:15.352145+00:00",
+    "match_num": "周日015",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52407\",\"2026-12-20\"]",
+    "lock_hash": "38017b4f4e8963bd0a7c26347453c105864775979bcddb00d6d3ba4be7178555",
+    "half_time_score": "1-2",
+    "actual_score": "2-2",
+    "events": [
+      {
+        "time": "15'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "40'",
+        "kind": "penalty---scored",
+        "side": "home"
+      },
+      {
+        "time": "45'+1'",
+        "kind": "goal---header",
+        "side": "away"
+      },
+      {
+        "time": "65'",
+        "kind": "goal",
+        "side": "home"
+      }
+    ],
+    "stats": {
+      "home": {
+        "redCards": "0",
+        "possessionPct": "54.3",
+        "totalShots": "11",
+        "shotsOnTarget": "4"
+      },
+      "away": {
+        "redCards": "0",
+        "possessionPct": "45.7",
+        "totalShots": "18",
+        "shotsOnTarget": "5"
+      }
+    },
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401874777",
+    "summary_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/summary?event=401874777",
+    "published_at": "2026-12-22T19:34:15.352145+00:00"
+  },
+  {
+    "league": "澳超",
+    "home_team": "麦克阿瑟",
+    "away_team": "中央海岸",
+    "kickoff_at": "2026-12-21T08:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401892117",
+    "observed_at": "2026-12-22T19:00:11.353862+00:00",
+    "match_num": "周一001",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52428\",\"2026-12-21\"]",
+    "lock_hash": "bcd9324321e04aecd935da9d8e95b72cb0bc193a88e65a8e795ec0c4992c9e39",
+    "half_time_score": "2-1",
+    "actual_score": "2-3",
+    "events": [
+      {
+        "time": "14'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "20'",
+        "kind": "goal",
+        "side": "home"
+      },
+      {
+        "time": "25'",
+        "kind": "goal---header",
+        "side": "home"
+      },
+      {
+        "time": "52'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "56'",
+        "kind": "goal",
+        "side": "away"
+      }
+    ],
+    "stats": {
+      "home": {
+        "redCards": "0",
+        "possessionPct": "57.5",
+        "totalShots": "27",
+        "shotsOnTarget": "8"
+      },
+      "away": {
+        "redCards": "0",
+        "possessionPct": "42.5",
+        "totalShots": "14",
+        "shotsOnTarget": "6"
+      }
+    },
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401892117",
+    "summary_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/aus.1/summary?event=401892117",
+    "published_at": "2026-12-22T19:00:11.353862+00:00"
+  },
+  {
+    "league": "葡超",
+    "home_team": "里奥阿维",
+    "away_team": "本菲卡",
+    "kickoff_at": "2026-12-21T18:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885360",
+    "observed_at": "2026-12-22T19:00:11.384079+00:00",
+    "match_num": "周一002",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52406\",\"2026-12-21\"]",
+    "lock_hash": "b76d74acd539f56c893349b357530051844dc84631e24115a1823aa01b4c066e",
+    "half_time_score": "1-2",
+    "actual_score": "2-5",
+    "events": [
+      {
+        "time": "11'",
+        "kind": "goal",
+        "side": "home"
+      },
+      {
+        "time": "19'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "32'",
+        "kind": "penalty---scored",
+        "side": "away"
+      },
+      {
+        "time": "58'",
+        "kind": "penalty---scored",
+        "side": "away"
+      },
+      {
+        "time": "65'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "84'",
+        "kind": "goal",
+        "side": "home"
+      },
+      {
+        "time": "86'",
+        "kind": "goal",
+        "side": "away"
+      }
+    ],
+    "stats": {
+      "home": {
+        "redCards": "0",
+        "possessionPct": "43.9",
+        "totalShots": "8",
+        "shotsOnTarget": "3"
+      },
+      "away": {
+        "redCards": "0",
+        "possessionPct": "56.1",
+        "totalShots": "15",
+        "shotsOnTarget": "9"
+      }
+    },
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885360",
+    "summary_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/por.1/summary?event=401885360",
+    "published_at": "2026-12-22T19:00:11.384079+00:00"
+  },
+  {
+    "league": "英超",
+    "home_team": "切尔西",
+    "away_team": "维拉",
+    "kickoff_at": "2026-12-21T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401879202",
+    "observed_at": "2026-12-22T19:00:11.213595+00:00",
+    "match_num": "周一003",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52405\",\"2026-12-21\"]",
+    "lock_hash": "5071111b5165685bb1ab531c695f9df078b3e499576b5c8522ce6e0676754d51",
+    "half_time_score": "0-2",
+    "actual_score": "0-2",
+    "events": [
+      {
+        "time": "9'",
+        "kind": "goal---header",
+        "side": "away"
+      },
+      {
+        "time": "37'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "55'",
+        "kind": "red-card",
+        "side": "away"
+      }
+    ],
+    "stats": {
+      "home": {
+        "redCards": "0",
+        "possessionPct": "68.1",
+        "totalShots": "19",
+        "shotsOnTarget": "5"
+      },
+      "away": {
+        "redCards": "1",
+        "possessionPct": "31.9",
+        "totalShots": "8",
+        "shotsOnTarget": "3"
+      }
+    },
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401879202",
+    "summary_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/summary?event=401879202",
+    "published_at": "2026-12-22T19:00:11.213595+00:00"
+  },
+  {
+    "league": "西甲",
+    "home_team": "毕尔巴鄂",
+    "away_team": "贝蒂斯",
+    "kickoff_at": "2026-12-21T20:00:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401882765",
+    "observed_at": "2026-12-22T19:00:11.351480+00:00",
+    "match_num": "周一004",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52404\",\"2026-12-21\"]",
+    "lock_hash": "40bc6636f2db88f1f4eba5953fcd45a0616c7d7dd89205cb658de6f8a8920ab4",
+    "half_time_score": "0-1",
+    "actual_score": "2-1",
+    "events": [
+      {
+        "time": "10'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "44'",
+        "kind": "red-card",
+        "side": "home"
+      },
+      {
+        "time": "49'",
+        "kind": "goal",
+        "side": "home"
+      },
+      {
+        "time": "66'",
+        "kind": "goal---free-kick",
+        "side": "home"
+      }
+    ],
+    "stats": {
+      "home": {
+        "redCards": "1",
+        "possessionPct": "48.4",
+        "totalShots": "18",
+        "shotsOnTarget": "4"
+      },
+      "away": {
+        "redCards": "0",
+        "possessionPct": "51.6",
+        "totalShots": "11",
+        "shotsOnTarget": "4"
+      }
+    },
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401882765",
+    "summary_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/summary?event=401882765",
+    "published_at": "2026-12-22T19:00:11.351480+00:00"
+  },
+  {
+    "league": "葡超",
+    "home_team": "法马利康",
+    "away_team": "波尔图",
+    "kickoff_at": "2026-12-21T20:45:00+00:00",
+    "period": "90min",
+    "source": "espn",
+    "espn_id": "401885362",
+    "observed_at": "2026-12-22T19:00:11.334873+00:00",
+    "match_num": "周一005",
+    "fixture_key": "[\"fixture\",\"wencai\",\"52403\",\"2026-12-21\"]",
+    "lock_hash": "d60de158adcca0d2fa70a68e6cbf09c2325edc86c9c771c5061ef107aff2cbcb",
+    "half_time_score": "1-3",
+    "actual_score": "3-4",
+    "events": [
+      {
+        "time": "15'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "26'",
+        "kind": "goal",
+        "side": "home"
+      },
+      {
+        "time": "30'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "45'+2'",
+        "kind": "goal",
+        "side": "away"
+      },
+      {
+        "time": "50'",
+        "kind": "goal---free-kick",
+        "side": "home"
+      },
+      {
+        "time": "60'",
+        "kind": "goal",
+        "side": "home"
+      },
+      {
+        "time": "66'",
+        "kind": "goal",
+        "side": "away"
+      }
+    ],
+    "stats": {
+      "home": {
+        "redCards": "0",
+        "possessionPct": "43.6",
+        "totalShots": "7",
+        "shotsOnTarget": "4"
+      },
+      "away": {
+        "redCards": "0",
+        "possessionPct": "56.4",
+        "totalShots": "15",
+        "shotsOnTarget": "9"
+      }
+    },
+    "source_url": "https://www.espn.com/soccer/match/_/gameId/401885362",
+    "summary_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/por.1/summary?event=401885362",
+    "published_at": "2026-12-22T19:00:11.334873+00:00"
+  }
+]

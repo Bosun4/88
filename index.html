@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080d17">
-  <title>小鱼儿 · 足球分析 v36</title>
+  <title>小鱼儿 · 足球分析 v37</title>
   <link rel="stylesheet" href="assets/dashboard.css">
   <link rel="stylesheet" href="assets/terminal.css">
   <script src="assets/dashboard.js" defer></script>
@@ -14,14 +14,14 @@
   <header class="app-header">
     <div class="header-inner">
       <a class="brand" href="./" aria-label="小鱼儿足球分析首页"><span class="brand-mark" aria-hidden="true">鱼</span><strong>小鱼儿<span>足球分析</span></strong></a>
-      <div class="header-tools"><span class="edition">vMAX 36 · MATCH REVIEW</span><button id="refresh" type="button">刷新数据 <span aria-hidden="true">↻</span></button></div>
+      <div class="header-tools"><span class="edition">vMAX 37 · MATCH REVIEW</span><button id="refresh" type="button">刷新数据 <span aria-hidden="true">↻</span></button></div>
     </div>
   </header>
   <main class="layout">
     <section class="overview" aria-labelledby="page-title">
-      <div class="section-heading"><div><p class="eyebrow">小鱼儿 / MATCHDAY RESEARCH</p><h1 id="page-title">赛前预测与赛果复盘</h1><p class="intro">主选、第二比分与风险并列。逐场核对赔率、双方攻守和判断失效条件。</p><a class="audit-link" href="assets/prematch-v36.html">12 月 21 日赛前复核 · 5 场中 1 场调整 →</a> <a class="audit-link" href="assets/review-v36.html">v36 · 12 月 20 日逐场复盘与 291 场副选研究 →</a></div><span class="research-mark" aria-hidden="true">MATCHDAY<br>REVIEW / 36</span></div>
+      <div class="section-heading"><div><p class="eyebrow">小鱼儿 / MATCHDAY RESEARCH</p><h1 id="page-title">赛前预测与赛果复盘</h1><p class="intro">先看总球区间，再核对净胜差与两队进球。主选、备选和赛果分别记录。</p><a class="audit-link" href="assets/round-20261221.html">12 月 21 日 · 五场赛果与失手原因 →</a> <a class="audit-link" href="assets/review-v37.html">v37 · 228 场同场对照与总球区间 →</a></div><span class="research-mark" aria-hidden="true">MATCHDAY<br>REVIEW / 37</span></div>
       <details class="past36"><summary>历次复盘与报价研究</summary>
-      <nav class="study-nav" aria-label="报价研究"><a href="https://github.com/Bosun4/88/blob/main/reports/round-review-2026-12-19.md">欧协联八场复盘 →</a><a href="assets/source-review.html">v34 · 18 场赛果与周日 15 场数据核对 →</a><a href="assets/evidence-review.html">v33 · 两轮 30 场主比分对照 →</a><a href="assets/score-review.html">v32 主比分复盘 · 13 场调整 →</a><a href="assets/score-ladder.html">36 种比分 · 逐档收窄报价 →</a><a href="assets/goal-curves.html">0–7+ 球曲线 · 逐场核对报价、实际比分与升档条件 →</a></nav>
+      <nav class="study-nav" aria-label="报价研究"><a href="assets/prematch-v36.html">12 月 21 日赛前复核 →</a><a href="assets/review-v36.html">v36 · 12 月 20 日当时的赛果与副选研究 →</a><a href="https://github.com/Bosun4/88/blob/main/reports/round-review-2026-12-19.md">欧协联八场复盘 →</a><a href="assets/source-review.html">v34 · 18 场赛果与周日 15 场数据核对 →</a><a href="assets/evidence-review.html">v33 · 两轮 30 场主比分对照 →</a><a href="assets/score-review.html">v32 主比分复盘 · 13 场调整 →</a><a href="assets/score-ladder.html">36 种比分 · 逐档收窄报价 →</a><a href="assets/goal-curves.html">0–7+ 球曲线 · 逐场核对报价、实际比分与升档条件 →</a></nav>
       <details class="monaco31" id="four-review"><summary><span>亚特兰大 4–0 米亚尔比 · 四球报 3.70</span><b>赛前 3–0　风险第一项 4–0</b></summary>
         <div class="grid31"><section><small>原判 · 赛前锁档</small><strong>3–0 / 2–0 / 3–1</strong><span>三球 3.60、四球 3.70、五球 6.20。4–0 在风险栏，未进入前三。</span></section>
         <section><small>主让两球</small><strong>4–0 让胜 / 3–1 让平</strong><span>让胜 2.08、让平 3.75。4–0 报 9.00，高于 3–1 的 8.00。</span></section>
@@ -61,7 +61,7 @@
     <section id="watchlist" class="watchlist" aria-label="当前可关注比赛" hidden></section>
     <div class="list-heading"><h2>逐场分析 <span id="result-count"></span></h2><label class="toggle"><input type="checkbox" id="expand-all"> 展开分析与盘口</label></div>
     <div id="matches" tabindex="-1" aria-live="polite"><div class="empty">正在加载比赛…</div></div>
-    <footer><p><a href="assets/history/releases-through-2026-05-01.csv" download>下载截至 2026 年 5 月 1 日的全部线上版本清单</a></p><p>D 是原预测评级；风险比分与副文提及单独展示。副文出现某个比分，不等于推荐该比分。</p><p>新版按比分情景分析；报价成本与诱盘假设分别核验。历史记录保留原判断，模型信心不代表历史命中率。<span id="version">GPT 多视角 v36</span></p></footer>
+    <footer><p><a href="assets/history/releases-through-2026-05-01.csv" download>下载截至 2026 年 5 月 1 日的全部线上版本清单</a></p><p>D 是原预测评级；风险比分与副文提及单独展示。副文出现某个比分，不等于推荐该比分。</p><p>新版按比分情景分析；报价成本与诱盘假设分别核验。历史记录保留原判断，模型信心不代表历史命中率。<span id="version">GPT 多视角 v37</span></p></footer>
   </main>
 </body>
 </html>

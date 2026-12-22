@@ -652,6 +652,36 @@ var Dashboard = (() => {
     return '<div class="rank36">'+slots.map(([name,score])=>'<div><small>'+name+'</small><strong>'+esc(canonicalScore(score)||'—')+'</strong></div>').join('')+'</div>'+lensDetails;
   }
 
+  function renderPaths(p) {
+    const review=p.path_review, pressure=p.goal_pressure;
+    if (!review || !pressure || p.is_abstain || p.analysis_policy!=='score-first-v37') return '';
+    const range=pressure.goal_range, first=review.first||{};
+    const label=({linked:'4、5、6、7+ 四档齐低',near:'4、5 球低，尾部未齐',other:'四五球未同时触线'})[pressure.band];
+    const pct=n=>Number.isFinite(n)?(100*n).toFixed(1)+'%':'—';
+    const sample=pressure.history, fragments=p.known_form?.teams||{};
+    const risks=[];
+    if (review.range_conflict) risks.push('主选落在 '+review.score_range+' 球段，'+(canonicalScore(review.range_alternative)?'区间内已有候选 '+review.range_alternative:'候选没有覆盖首段'));
+    if (review.tail_gap) risks.push('四档齐低，但候选未覆盖五球以上');
+    if (review.low_gap) risks.push('零球低于 11，候选未列 0-0');
+    const parts=['home','away'].map(k=>{
+      const name=k==='home'?'主队':'客队', records=fragments[k];
+      if (!Array.isArray(records)||!records.length) return '';
+      return '<p>'+esc(name+' · 同联赛片段 '+records.length+' 场（非完整战绩）')+'</p>'+records.slice(0,5).map(v=>'<p>'+esc(String(v?.kickoff_at||'').slice(0,10)+' UTC · '+(v?.venue==='home'?'主场':'客场')+' 对 '+v?.opponent+' · 本队进 '+v?.goals_for+' 失 '+v?.goals_against)+'</p>').join('');
+    }).join('');
+    const roles=['market_history','context_risk'].map((k,i)=>(i?'近况':'盘口')+' '+(canonicalScore(first[k])||'缺失'));
+    const headline=range?.label?'总球区间 '+range.label+' 球':'总球区间待核';
+    const ladder=range?.weights?['0-2','3-4','5+'].map(k=>'<div'+(range.label===k?' class="leading"':'')+'><small>'+esc(k)+' 球</small><strong>'+pct(range.weights[k])+'</strong></div>').join(''):'';
+    const notices=[label,pressure.zero?'零球触线':'',...risks].filter(Boolean);
+    const statement=pressure.status==='ready'?'报价权重，非胜率。最高两档相差 '+range?.gap_pp+' 个百分点。':'来源或八档总球报价不完整。';
+    const notes=sample?.n?'近 90 天同源同组 '+sample.n+' 场，4+ 球 '+sample.high+' 场，其中 7+ 球 '+sample.seven+' 场；0–2 球 '+sample.low+' 场。':'暂无同源同组的已核赛果。';
+    return '<section class="paths37"><div class="path-title"><b>'+esc(headline)+'</b><span>'+esc('主队净胜差 '+(review.margin>0?'+':'')+review.margin+' · 候选最高 '+review.ceiling+' 球')+'</span></div>'+
+      (ladder?'<div class="range37">'+ladder+'</div>':'')+'<p>'+esc(statement)+'</p>'+
+      (notices.length?'<p class="path-alert">'+esc(notices.join(' · '))+'</p>':'')+
+      '<details><summary>'+esc(roles.join(' / ')+' · '+(review.opposing?.length?'有反向意见':'查看样本'))+'</summary><p>'+esc(notes)+'</p>'+
+      '<p>筛查线：0 球 &lt; 11，4 球 &lt; 5.25，5 球 &lt; 10，6 球 &lt; 13，7+ &lt; 23。同一条报价曲线，不重复计票。</p>'+parts+
+      (parts?'<p><a href="https://github.com/Bosun4/88/tree/main/reports">核对历史赛果来源</a> · 仅补充缺失侧，不并入近 30 天同场地分母。</p>':'')+'</details></section>';
+  }
+
   function renderGate(p) {
     const trace=p.gate_trace, note=p.collapse_mitigation;
     if (!trace && !note && !p.partial_panel && !p.cache_hit) return '';
@@ -668,7 +698,7 @@ var Dashboard = (() => {
 
   function renderTransition(p) {
     const a=p.score_scenarios?.transition_review;
-    if (!['score-transition-v32','score-transition-v33','score-transition-v34','score-transition-v36'].includes(a?.version) || p.is_abstain) return '';
+    if (!['score-transition-v32','score-transition-v33','score-transition-v34','score-transition-v36','score-transition-v37'].includes(a?.version) || p.is_abstain) return '';
     const changed=a.action==='promote' && canonicalScore(a.chosen)===canonicalScore(p.predicted_score);
     const items=Array.isArray(a.comparisons)?a.comparisons:[];
     const title=p.collapse_mitigation?.replacement?'集中度检查前的主线 · '+a.baseline:changed?a.origin+'升为主线 · '+a.baseline+' → '+a.chosen:'保留主线 · '+a.baseline;
@@ -796,6 +826,7 @@ var Dashboard = (() => {
         <div class="team-name away-team">${esc(m.away)}<small>客队</small></div>
       </div>
       ${renderContest(p,secondary,risk)}
+      ${renderPaths(p)}
       ${renderGate(p)}
       ${renderSettlement(m.settled,m)}
       ${renderLines(m)}
@@ -893,6 +924,8 @@ var Dashboard = (() => {
     const gptRoles = run.provider === 'gpt' && Array.isArray(run.roles);
     const review = d.runtime?.scenario_review;
     const decisions = review?.secondary_comparison?.locked_decisions;
+    const latest=review?.v37_first_locks;
+    const pathLocks=latest?.settled?'<p class="pipeline-note">'+esc('v37 真实首锁 · '+latest.settled+' 场，主选 '+latest.primary+'，前三 '+latest.top3+'，仅风险 '+latest.risk_only+'。净胜差 '+latest.margin+'，双方进球判断 '+latest.btts+'，让球 '+latest.handicap+'/'+latest.handicap_n+'。区间对照 '+latest.range_hits+'/'+latest.range_n+'，按主选推区间 '+latest.baseline_hits+'/'+latest.range_n+'。4+ 提醒命中 '+latest.screen_hits+'，误报 '+latest.screen_false+'；实际 7+ 超出候选 '+latest.above_seven+'/'+latest.seven+'。换对 '+latest.gained+'，换错 '+latest.lost+'。')+'</p>':'';
     const live=review?.v36_first_locks;
     const newLocks=live?.settled?'<p class="pipeline-note">'+esc('v36 真实首锁 · 已结算 '+live.settled+' 场，主选 '+live.primary+'，方向 '+live.direction+'，前三覆盖 '+live.top3+'，仅风险 '+live.risk_only+'。有次选的 '+live.paired+' 场中主选中 '+live.first_paired+'，第二比分中 '+live.second+'。改分 '+live.changed+'，换对 '+live.gained+'，换错 '+live.lost+'，4+ 识别 '+live.detected+'/'+live.high+'。')+'</p>':'';
     const draw = review?.matrix_to_draw;
@@ -916,7 +949,7 @@ var Dashboard = (() => {
     const failed = (run.batches || []).filter(b=>!b.ok).length;
     return renderRound(rows) + `<div class="run-heading"><div><span class="eyebrow">ANALYSIS PIPELINE</span><h2>${state} <strong>${esc(good)} / ${esc(total)}</strong></h2></div><p>${esc(run.request_count ?? '—')} 次请求 · ${esc(run.cache_hits ?? 0)} 次缓存${failed ? ` · ${failed} 次请求失败` : ''}</p></div>
       ${gptRoles ? renderModelStamp(run,rows) : ''}
-      ${newLocks}${schedule}${coverage}${concentration}${renderPriceReview(review)}
+      ${pathLocks}${newLocks}${schedule}${coverage}${concentration}${renderPriceReview(review)}
       <div class="pipeline">${gptRoles ? '<span><b>01</b> GPT · 盘口与历史</span><span><b>02</b> GPT · 近况与风险</span><span class="referee"><b>03</b> GPT · 终审</span>' : panel ? '<span><b>01</b> GPT · 盘口主线</span><span><b>02</b> Grok · 独立反证</span><span class="referee"><b>03</b> Gemini · 终审裁决</span>' : '<span><b>01</b> 赛前证据</span><span><b>02</b> '+esc(run.primary_model?.toUpperCase() || '历史模型')+' · 分析</span><span><b>03</b> 协议与时间核验</span>'}</div>
       <p class="pipeline-note">${gptRoles ? '同一 GPT 的两组初审并行，再由 GPT 终审；观点一致不等于独立证据。' : '历史快照按生成时的模型流程展示。'} ${good < total ? '缺失结果保留失败状态，已有初审可在完整分析中查看。' : '主线、风险与评级分别呈现。'}</p>${review ? `<details class="review-fold"><summary>历史首锁复盘 · ${esc(review.settled ?? review.samples ?? 0)} 场已结算</summary><p class="pipeline-note">${[channel('primary','主比分'),channel('gpt','GPT 原判'),channel('direction','胜平负')].filter(Boolean).join(' · ')}。风险栏可能包含多个比分，覆盖数不能当作单选命中数。</p>${reviewText}${rankReport}${drawChanges}${changes}${renderLockedResults(review)}</details>` : ''}`;
   }
@@ -945,7 +978,7 @@ var Dashboard = (() => {
       const stamp = snapshotTime(data), stale = !Number.isFinite(stamp) || Date.now()-stamp>86400000 || stamp>Date.now()+300000;
       $('snapshot-status').className = 'snapshot-banner'+(stale?' stale':'');
       $('snapshot-status').innerHTML = `<strong>${stale ? '历史快照' : '赛前快照'}</strong><p>${esc(dateTime(stamp))} 更新${stale ? ' · 仅回看原判断，暂无当前推荐' : ' · 北京时间'}</p>`;
-      $('version').textContent = '页面 v36 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
+      $('version').textContent = '页面 v37 · 数据：'+(data.version || data.engine_version || data.runtime?.ai_run?.engine_version || '历史版本');
       $('watchlist').hidden = false;
       $('watchlist').innerHTML = renderWatchlist(filtered);
     }
@@ -973,7 +1006,7 @@ var Dashboard = (() => {
             }
           }
         } catch { /* The saved prediction still carries its original review. */ }
-        if (/^MAX-v3[123456](?:-|$)/.test(next.version||'')) {
+        if (/^MAX-v3[1234567](?:-|$)/.test(next.version||'')) {
           try {
             const response=await fetch('data/late_review.json',{cache:'no-store'});
             if (response.ok) {

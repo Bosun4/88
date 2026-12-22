@@ -88,6 +88,70 @@ def count_v36(groups, pred, actual):
         groups['from_ranked'] += audit.get('origin') == '副选'
 
 
+def path_counters():
+    return dict.fromkeys(('settled', 'primary', 'direction', 'top3', 'risk_only', 'handicap_n',
+        'handicap', 'total', 'margin', 'btts', 'high', 'detected', 'above', 'seven', 'above_seven',
+        'range_n', 'range_hits', 'baseline_hits', 'range_gained', 'range_lost', 'screen_n',
+        'screen_hits', 'screen_false', 'changed', 'gained', 'lost', 'split', 'opposing_hit'), 0)
+
+
+def count_paths(groups, pred, actual, line):
+    """First locks and frozen replays call this with entirely separate accumulators."""
+    from scripts.score_paths import difference, interval
+    from scripts.score_watch import total
+    case = pred.get('score_scenarios') or {}
+    first, risk = score_channels(pred)
+    original = normalize_score(case.get('gpt'))
+    if (pred.get('analysis_policy') != 'score-first-v37' or pred.get('is_abstain') or not original
+            or not first or first != case.get('primary')):
+        return
+    ranked = [first] + [s for item in (pred.get('top3') or [])[:3]
+                        if isinstance(item, dict) and (s := normalize_score(item.get('score'))) and s != first][:2]
+    risk = [s for s in risk if s not in ranked][:3]
+    ceiling = max(map(total, ranked + risk))
+    goals = total(actual)
+    groups['settled'] += 1
+    groups['primary'] += first == actual
+    groups['top3'] += actual in ranked
+    groups['risk_only'] += actual in risk
+    groups['direction'] += direction(first) == direction(actual)
+    groups['total'] += min(7, total(first)) == min(7, goals)
+    groups['margin'] += difference(first) == difference(actual)
+    groups['btts'] += all(map(int, first.split('-'))) == all(map(int, actual.split('-')))
+    if line is not None:
+        def settlement(score):
+            adjusted = difference(score) + line
+            return (adjusted > 0) - (adjusted < 0)
+        groups['handicap_n'] += 1
+        groups['handicap'] += settlement(first) == settlement(actual)
+    groups['high'] += goals >= 4
+    groups['detected'] += goals >= 4 and total(first) >= 4
+    groups['above'] += goals >= 4 and goals > ceiling
+    groups['seven'] += goals >= 7
+    groups['above_seven'] += goals >= 7 and goals > ceiling
+    pressure = pred.get('goal_pressure') or {}
+    label = (pressure.get('goal_range') or {}).get('label')
+    if pressure.get('status') == 'ready' and label in ('0-2', '3-4', '5+'):
+        new, old = label == interval(actual), interval(first) == interval(actual)
+        groups['range_n'] += 1
+        groups['range_hits'] += new
+        groups['baseline_hits'] += old
+        groups['range_gained'] += new and not old
+        groups['range_lost'] += old and not new
+    if pressure.get('status') == 'ready' and pressure.get('band') == 'linked':
+        groups['screen_n'] += 1
+        groups['screen_hits'] += goals >= 4
+        groups['screen_false'] += goals < 4
+    if first != original:
+        groups['changed'] += 1
+        groups['gained'] += first == actual
+        groups['lost'] += original == actual
+    reports = (pred.get('path_review') or {}).get('first') or {}
+    if len(reports) == 2 and len({direction(s) for s in reports.values()}) == 2:
+        groups['split'] += 1
+        groups['opposing_hit'] += any(direction(s) == direction(actual) != direction(first) for s in reports.values())
+
+
 def summarize(entries, results, cutoff):
     known = [r for r in results if r.get('period') == '90min' and valid_url(r.get('source_url'))
              and (observed := parse_time(r.get('published_at'))) and observed <= cutoff
@@ -104,6 +168,7 @@ def summarize(entries, results, cutoff):
     anchor_samples = []
     tail_review, price_review = {}, {}
     ranks = rank_counts()
+    v37 = path_counters()
     v36 = dict.fromkeys(('settled','direction','original','primary','top3','risk_only','paired','first_paired',
                          'second','changed','gained','lost','shifted','from_risk','from_ranked','high','detected'), 0)
     secondary_counts = secondary_score.empty_counts()
@@ -157,6 +222,7 @@ def summarize(entries, results, cutoff):
         count_ranks(ranks, primary, ranked, score)
         if entry.get('predicted_score') == primary:
             count_v36(v36, pred, score)
+            count_paths(v37, pred, score, handicap_value(row.get('give_ball')))
         if paired:
             paired_count += 1
             for name, value in scores.items():
@@ -255,7 +321,7 @@ def summarize(entries, results, cutoff):
         })
     return {'policy': POLICY, 'scope': 'strict_forward', 'as_of': cutoff.isoformat(),
             'samples': paired_count, 'hits': hits, 'settled': len(games), 'pending': pending,
-            'rank_comparison': ranks, 'v36_first_locks': v36, 'matrix_to_draw': draw_shifts,
+            'rank_comparison': ranks, 'v36_first_locks': v36, 'v37_first_locks': v37, 'matrix_to_draw': draw_shifts,
             'anchor_review': summarize_anchors(anchor_samples),
             'price_groups_review': score_balance.price_groups(anchor_samples),
             'balance_settlement': {'version': score_balance.VERSION, 'counts': balance_counts,

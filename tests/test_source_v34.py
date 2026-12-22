@@ -60,9 +60,11 @@ def test_whole_packet_survives_three_isolated_roles(monkeypatch,tmp_path):
         sent[role]=json.loads(prompt.splitlines()[-1])
         return role,{'predictions':[row(1)]},{'ok':True,'status':'ok'}
     result=run_engine(monkeypatch,tmp_path,transport)([evidence])[1]
-    assert result['analysis_policy']=='score-first-v36' and len(sent)==3
+    assert result['analysis_policy']=='score-first-v37' and len(sent)==3
     assert all(len(p['evidence']['market_quotes']['correct_score'])==31 for p in sent.values())
     assert all(not sent[k]['analyst_outputs'] for k in ('market_history','context_risk'))
+    assert all('margin_check' not in sent[k] for k in ('market_history','context_risk'))
+    assert sent['final']['margin_check']['first'] == {'market_history': '2-1', 'context_risk': '2-1'}
     scores={c['score'] for c in sent['final']['score_checks'][0]['alternatives']}
     assert {'0-0','2-2','4-0','0-4','1-3','3-1'} <= scores
 

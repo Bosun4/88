@@ -24,18 +24,38 @@ def _single_pass_sse_payload(raw: str) -> Dict[str, Any]:
     """Only final assistant content is prediction JSON; never merge reasoning."""
     parts, finish = [], None
     returned_models = set()
-    for line in raw.splitlines():
-        if not line.startswith("data:") or line[5:].strip() == "[DONE]":
+    for line in raw.removeprefix(chr(0xfeff)).splitlines():
+        if not line.startswith("data:"):
             continue
-        event = json.loads(line[5:].strip())
+        value = line[5:].strip()
+        if not value or value == "[DONE]":
+            continue
+        event = json.loads(value)
+        if not isinstance(event, dict) or not isinstance(event.get('choices', []), list):
+            raise ValueError('stream_invalid_event')
+        if event.get('error'):
+            raise ValueError('stream_provider_error')
         if isinstance(event.get('model'), str) and event['model']:
             returned_models.add(event['model'])
         for choice in event.get("choices", []):
-            content = (choice.get("delta") or choice.get("message") or {}).get("content")
+            if not isinstance(choice, dict) or choice.get('index', 0) != 0:
+                raise ValueError('stream_invalid_event')
+            payload = choice.get('delta') or choice.get('message') or {}
+            if not isinstance(payload, dict):
+                raise ValueError('stream_invalid_event')
+            content = payload.get('content')
+            if finish and content:
+                raise ValueError('stream_invalid_event')
             if isinstance(content, str):
                 parts.append(content)
             if choice.get("finish_reason"):
                 finish = choice["finish_reason"]
+                if finish == 'length':
+                    raise ValueError('stream_incomplete_length')
+                if finish == 'content_filter':
+                    raise ValueError('stream_content_filter')
+                if finish != 'stop':
+                    raise ValueError('stream_incomplete_finish')
     if finish != "stop":
         raise ValueError("stream_incomplete_or_truncated")
     if len(returned_models) > 1:

@@ -24,7 +24,7 @@ except ImportError:
     from fixture_identity import parse_time
     from linked_markets import referee_comparisons
 
-VERSION = 'gpt-panel-v36'
+VERSION = 'gpt-panel-v37'
 ANALYSTS = ('market_history', 'context_risk')
 ROLES = {
     'market_history': '你是GPT盘口与历史分析师。先独立给出总进球区间，再根据方向、净胜差和五玩法比较比分。解释开盘定价和赔付风险的多种可能，分清官方初盘、初次采集与临场。列出本场支持及不支持的历史案例和分母。检查低球和高球两端，不按最低比分价选主线。',
@@ -142,7 +142,15 @@ async def _run_panel(engine, evidence):
                           'analyst_availability': availability or {}, 'final_referee': 'gpt'}
         packet = {'review_context': review_context, 'evidence': entry, 'analyst_outputs': analysts or {}}
         if role == 'final':
+            from scripts.score_paths import margin_check
+            # Preserve raw reports in the ledger; send the referee each argument once.
+            fields = ('match', 'predicted_score', 'final_direction', 'reading_summary', 'top3',
+                      'risk_score_candidates', 'reason', 'source_conflict_audit', 'data_quality',
+                      'external_fact_table', 'market_risk_audit', 'rejected_cases', 'recommendation')
+            packet['analyst_outputs'] = {name: {k: row[k] for k in fields if k in row}
+                                         for name, row in (analysts or {}).items()}
             packet['score_checks'] = referee_comparisons(entry, analysts or {})
+            packet['margin_check'] = margin_check(entry, analysts or {})
         instructions = ROLES[role] + '\n' + (ANALYST_STAGE if phase == 'panel_analysis' else '') + '\n' + INSTRUCTIONS
         # Keep the full semantic packet: the fixture tuple alone would reuse stale prices.
         identity = entry.get('identity') or entry
@@ -216,10 +224,18 @@ async def _run_panel(engine, evidence):
         rows = engine.normalize_ai_predictions({'predictions': [{**matched[0], 'match': idx}]}, [idx], name, phase) if len(matched) == 1 else {}
         row = rows.get(idx)
         if row:
+            from scripts.metrics_ledger import normalize_score
+            # A group like 负其他 does not identify either team's goals.
+            if not normalize_score(row.get('predicted_score')):
+                status = {**status, 'ok': False, 'status': 'invalid_exact_score'}
+                row = None
+        if row:
+            row['top3'] = [x for x in row.get('top3', []) if normalize_score(x.get('score'))][:3]
             row = score_only_row(verified_sources(row, entry))
             row['review_context'] = copy.deepcopy(review_context)
             if role == 'final':
                 row['referee_comparisons'] = packet['score_checks']
+                row['margin_check'] = packet['margin_check']
         valid = bool(row and row.get('final_direction') in {'home', 'draw', 'away'} and not row.get('is_abstain'))
         status = {**status, 'ai_name': name, 'role': role, 'phase': phase, 'match_ids': [idx],
                   'model': engine._model_for(name), 'evidence_hash': key,

@@ -23,11 +23,15 @@ def replay(raw, history, observations, *, policy='score-first-v33'):
     from scripts import predict
     x = deepcopy(raw)
     old = x.pop('prediction')
+    for field in ('actual_score', 'actual', 'events', 'half_time_score', 'settlement', 'outcomes'):
+        x.pop(field, None)
     cutoff = parse_time(x['analysis_cutoff'])
     assert parse_time(x['captured_at']) <= cutoff < parse_time(x['kickoff_at'])
     x['adaptive_history'] = rolling(x, history, observations, cutoff)
     answer = deepcopy(old['role_reports']['final']['report'])
     answer['analysis_policy'] = policy
+    if policy == 'score-first-v37':
+        answer['role_reports'] = deepcopy(old['role_reports'])
     new = predict.adapt_ai_to_frontend(answer, predict.normalize_match(x))
     assert new['top3'][0]['score'] == new['predicted_score']
     assert predict._score_direction(new['predicted_score']) == new['final_direction']

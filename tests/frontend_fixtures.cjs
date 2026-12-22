@@ -569,6 +569,19 @@ test('v36 ranks original alternatives separately and escapes external book data'
   assert.match(run,/v36 真实首锁.*换对 1，换错 2/);
 });
 
+test('v37 separates a range disagreement from a new pick and escapes partial form',()=>{
+  const m=clone(match),p=m.prediction;
+  p.analysis_policy='score-first-v37';
+  p.goal_pressure={status:'ready',band:'linked',goal_range:{label:'0-2',gap_pp:0.8,weights:{'0-2':0.4,'3-4':0.392,'5+':0.208}},history:{n:9,high:4,seven:1,low:3}};
+  p.path_review={margin:1,ceiling:4,first:{market_history:'1-2',context_risk:'2-1'},opposing:['market_history'],score_range:'3-4',range_conflict:true,range_alternative:'1-1',tail_gap:true};
+  p.known_form={teams:{home:[{opponent:'<img onerror=bad>',venue:'away',goals_for:2,goals_against:1}]}};
+  const html=ui.renderMatch(view(m));
+  assert.match(html,/总球区间 0-2 球/);assert.match(html,/候选未覆盖五球以上/);
+  assert.match(html,/1-2 .*2-1 · 有反向意见/);assert.match(html,/同联赛片段 1 场/);
+  assert.match(html,/&lt;img onerror/);assert.doesNotMatch(html,/<img onerror/);
+  p.is_abstain=true;assert.doesNotMatch(ui.renderMatch(view(m)),/paths37/);
+});
+
 test('v35 tiered headline respects verified paths, audit escaping and older snapshots',()=>{
   const m=clone(match), p=m.prediction;
   const primary=()=>ui.renderMatch(view(m)).split('<section class="primary-score">')[1].split('</section>')[0];

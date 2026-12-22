@@ -479,7 +479,7 @@ def validate_score_distribution(predictions: list) -> list:
         old = p['predicted_score']
         if counts[old] <= limit or initial[old] <= limit or p.get('collapse_mitigation'):
             continue
-        if p.get('analysis_policy') == 'score-first-v36':
+        if p.get('analysis_policy') in ('score-first-v36', 'score-first-v37'):
             if len(active) >= 5:
                 p['collapse_mitigation'] = dict(original=old, count=initial[old], sample=len(active),
                                                 limit=limit, action='review_only', replacement=None)
