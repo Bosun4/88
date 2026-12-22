@@ -726,7 +726,9 @@ var Dashboard = (() => {
   function renderLines(m) {
     const p=m.p, a=p.adaptive_lines, late=m.late;
     if (!a || a.version!=='v31' || m.abstain) return '';
-    const ranges=Object.entries(a.ranges||{}).filter(([,v])=>num(v)!==null).sort((x,y)=>y[1]-x[1]);
+    // v37 groups 5 and 6+ together. Use the same weights as the range panel above.
+    const weights=p.analysis_policy==='score-first-v37'?p.goal_pressure?.goal_range?.weights:a.ranges;
+    const ranges=Object.entries(weights||{}).filter(([,v])=>num(v)!==null).sort((x,y)=>y[1]-x[1]);
     const c=a.context||{}, decision=a.decision||{}, team=c.teams||{}, table=c.table||{};
     const headline=(label,value,note)=>'<section><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong><span>'+esc(note)+'</span></section>';
     const standings=side=>{
@@ -765,7 +767,7 @@ var Dashboard = (() => {
     }).join('　'))+'</p>'+movement+detail('相比早盘的报价变化',late.price_changes)+detail('主队让球变化',late.line_changes)+'</div>':'';
     const ranked=(p.top3||[]).map(x=>canonicalScore(x.score)).filter(Boolean).join(' / ');
     return '<div class="lines31"><div class="grid31">'+headline(p.score_display===false?'方向参考':'主线与次选',p.score_display===false?mainSignal(p).value:ranked||'—',a.market_type==='handicap_only'?'让球与总球联合推算':'按赛前证据排序')+
-      headline('进球区间 · 报价占比',ranges.slice(0,2).map(([k,v])=>k+' 球 '+(100*v).toFixed(1)+'%').join(' · ')||'报价不全','完整八档去水，非赛果保证')+
+      headline('进球区间 · 报价占比',ranges.slice(0,2).map(([k,v])=>k+' 球 '+(100*v).toFixed(1)+'%').join(' · ')||'报价不全',ranges.length?'完整八档去水，非赛果保证':'来源或八档总球报价不完整')+
       headline('风险情景',risk?.score||'未列出',risk?.reason||'证据不足')+headline('资料完整度',stars,(multi?'跨源赔率':'单源赔率')+' · '+(xi?'临场首发已核实':c.confirmed_lineup?'早盘首发已核实':'首发待核'))+'</div>'+
       renderTransition(p)+renderSources(p,table)+
       (decision.reason && decision.action!=='compare_only' && p.score_scenarios?.transition_review?.action!=='promote'?'<p class="line-reason">'+esc(({third:'第三候选调整',promote:'主线调整',keep:'报价核对'})[decision.action])+' · '+esc(decision.reason)+'</p>':'')+

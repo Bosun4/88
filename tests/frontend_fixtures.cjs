@@ -569,6 +569,21 @@ test('v36 ranks original alternatives separately and escapes external book data'
   assert.match(run,/v36 真实首锁.*换对 1，换错 2/);
 });
 
+test('v37 card and summary rank the combined 5+ bracket consistently; legacy keeps split brackets',()=>{
+  const m=clone(match), p=m.prediction;
+  p.analysis_policy='score-first-v37';
+  p.adaptive_lines={version:'v31',ranges:{'0–2':.25799,'3–4':.44179,'5':.16,'6+':.14022}};
+  p.goal_pressure={status:'ready',goal_range:{label:'3-4',gap_pp:14.16,weights:{'0-2':.25799,'3-4':.44179,'5+':.30022}}};
+  p.path_review={margin:2,ceiling:6};
+  const html=ui.renderMatch(view(m));
+  assert.match(html,/总球区间 3-4 球/);
+  assert.ok(html.includes('3-4 球 44.2% · 5+ 球 30.0%'));
+  p.goal_pressure={status:'incomplete'};
+  assert.ok(ui.renderMatch(view(m)).includes('进球区间 · 报价占比</small><strong>报价不全'));
+  p.analysis_policy='score-first-v36';
+  assert.ok(ui.renderMatch(view(m)).includes('3–4 球 44.2% · 0–2 球 25.8%'));
+});
+
 test('v37 separates a range disagreement from a new pick and escapes partial form',()=>{
   const m=clone(match),p=m.prediction;
   p.analysis_policy='score-first-v37';
