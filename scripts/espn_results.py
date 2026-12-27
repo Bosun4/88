@@ -53,8 +53,17 @@ ALIASES.update({
 # Match this competition's display names without overriding domestic aliases.
 COMPETITION_NAMES = {
     '美职': {'温哥华': 'Vancouver Whitecaps', '新英格兰': 'New England Revolution'},
-    '澳超': {'麦克阿瑟': 'Macarthur FC', '中央海岸': 'Central Coast Mariners FC'},
-    '葡超': {'里奥阿维': 'Rio Ave', '法马利康': 'FC Famalicao'},
+    '澳超': {'麦克阿瑟': 'Macarthur FC', '中央海岸': 'Central Coast Mariners FC',
+           '西悉尼': 'Western Sydney Wanderers FC'},
+    '英超': {'伊普斯': 'Ipswich Town'},
+    '英冠': {
+        '谢菲联': 'Sheffield United', '米堡': 'Middlesbrough', '博尔顿': 'Bolton Wanderers',
+        '德比郡': 'Derby County', '斯托克城': 'Stoke City', '雷克斯': 'Wrexham',
+        '诺维奇': 'Norwich City', '斯旺西': 'Swansea City', '加的夫城': 'Cardiff City',
+        '米尔沃尔': 'Millwall', '布莱克本': 'Blackburn Rovers', '林肯城': 'Lincoln City',
+        '西布罗姆': 'West Bromwich Albion', '查尔顿': 'Charlton Athletic', '南安普敦': 'Southampton',
+    },
+    '葡超': {'里奥阿维': 'Rio Ave', '法马利康': 'FC Famalicao', '埃斯托里': 'Estoril'},
     '欧协联': {
         '贝红星': 'Red Star Belgrade', '特拉布宗': 'Trabzonspor',
         '特温特': 'FC Twente', '阿拉木图': 'Kairat Almaty',

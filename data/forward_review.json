@@ -1,43 +1,43 @@
 {
   "policy": "joint-refine-v30",
   "scope": "strict_forward",
-  "as_of": "2026-12-22T19:43:42.018665+00:00",
-  "samples": 136,
+  "as_of": "2026-12-27T08:44:39.061002+00:00",
+  "samples": 154,
   "hits": {
-    "primary": 14,
-    "gpt": 18,
-    "challenger": 18
+    "primary": 19,
+    "gpt": 23,
+    "challenger": 19
   },
-  "settled": 146,
+  "settled": 164,
   "pending": 0,
   "rank_comparison": {
     "second": {
-      "samples": 146,
-      "primary_hits": 14,
-      "alternative_hits": 19,
-      "direction_gained": 34,
-      "direction_lost": 35
+      "samples": 164,
+      "primary_hits": 19,
+      "alternative_hits": 20,
+      "direction_gained": 36,
+      "direction_lost": 40
     },
     "third": {
-      "samples": 145,
-      "primary_hits": 14,
-      "alternative_hits": 12,
-      "direction_gained": 23,
-      "direction_lost": 26
+      "samples": 163,
+      "primary_hits": 19,
+      "alternative_hits": 14,
+      "direction_gained": 28,
+      "direction_lost": 31
     },
     "one_less_same": {
-      "samples": 23,
-      "primary_hits": 1,
+      "samples": 26,
+      "primary_hits": 3,
       "alternative_hits": 2,
       "direction_gained": 0,
       "direction_lost": 0
     },
     "one_less_shift": {
-      "samples": 45,
-      "primary_hits": 3,
+      "samples": 49,
+      "primary_hits": 4,
       "alternative_hits": 8,
       "direction_gained": 14,
-      "direction_lost": 17
+      "direction_lost": 20
     }
   },
   "v36_first_locks": {
@@ -60,34 +60,34 @@
     "detected": 0
   },
   "v37_first_locks": {
-    "settled": 0,
-    "primary": 0,
-    "direction": 0,
-    "top3": 0,
-    "risk_only": 0,
-    "handicap_n": 0,
-    "handicap": 0,
-    "total": 0,
-    "margin": 0,
-    "btts": 0,
-    "high": 0,
-    "detected": 0,
-    "above": 0,
+    "settled": 18,
+    "primary": 5,
+    "direction": 7,
+    "top3": 8,
+    "risk_only": 4,
+    "handicap_n": 18,
+    "handicap": 9,
+    "total": 8,
+    "margin": 6,
+    "btts": 11,
+    "high": 3,
+    "detected": 1,
+    "above": 1,
     "seven": 0,
     "above_seven": 0,
-    "range_n": 0,
-    "range_hits": 0,
-    "baseline_hits": 0,
-    "range_gained": 0,
-    "range_lost": 0,
-    "screen_n": 0,
-    "screen_hits": 0,
-    "screen_false": 0,
+    "range_n": 18,
+    "range_hits": 12,
+    "baseline_hits": 13,
+    "range_gained": 2,
+    "range_lost": 3,
+    "screen_n": 6,
+    "screen_hits": 2,
+    "screen_false": 4,
     "changed": 0,
     "gained": 0,
     "lost": 0,
-    "split": 0,
-    "opposing_hit": 0
+    "split": 5,
+    "opposing_hit": 1
   },
   "matrix_to_draw": {
     "n": 26,
@@ -98,52 +98,52 @@
     "exact_lost": 4
   },
   "anchor_review": {
-    "n": 146,
+    "n": 164,
     "bands": {
       "0": {
         "on": {
-          "n": 22,
-          "exact": 2,
-          "range": 14
+          "n": 26,
+          "exact": 3,
+          "range": 17
         },
         "off": {
-          "n": 124,
-          "exact": 6,
-          "range": 42
+          "n": 138,
+          "exact": 7,
+          "range": 50
         }
       },
       "4": {
         "on": {
-          "n": 109,
-          "exact": 19,
-          "range": 48
+          "n": 122,
+          "exact": 21,
+          "range": 51
         },
         "off": {
-          "n": 37,
+          "n": 42,
           "exact": 6,
           "range": 9
         }
       },
       "6": {
         "on": {
-          "n": 63,
-          "exact": 5,
-          "range": 11
+          "n": 69,
+          "exact": 6,
+          "range": 12
         },
         "off": {
-          "n": 83,
+          "n": 95,
           "exact": 6,
           "range": 8
         }
       },
       "7+": {
         "on": {
-          "n": 91,
+          "n": 101,
           "exact": 6,
           "range": 6
         },
         "off": {
-          "n": 55,
+          "n": 63,
           "exact": 2,
           "range": 2
         }
@@ -151,41 +151,41 @@
     },
     "combinations": {
       "4/6/7+": {
-        "n": 63,
-        "zero": 2,
-        "under_2_5": 16,
-        "four_plus": 33,
-        "six_plus": 11,
+        "n": 69,
+        "zero": 3,
+        "under_2_5": 18,
+        "four_plus": 35,
+        "six_plus": 12,
         "seven_plus": 6
       },
       "0": {
-        "n": 22,
-        "zero": 2,
-        "under_2_5": 14,
+        "n": 26,
+        "zero": 3,
+        "under_2_5": 17,
         "four_plus": 5,
         "six_plus": 1,
         "seven_plus": 0
       },
       "4/7+": {
-        "n": 28,
+        "n": 32,
         "zero": 1,
-        "under_2_5": 14,
-        "four_plus": 8,
+        "under_2_5": 16,
+        "four_plus": 9,
         "six_plus": 3,
         "seven_plus": 0
       },
       "none": {
-        "n": 15,
+        "n": 16,
         "zero": 2,
-        "under_2_5": 9,
+        "under_2_5": 10,
         "four_plus": 4,
         "six_plus": 2,
         "seven_plus": 0
       },
       "4": {
-        "n": 18,
+        "n": 21,
         "zero": 1,
-        "under_2_5": 3,
+        "under_2_5": 6,
         "four_plus": 7,
         "six_plus": 2,
         "seven_plus": 2
@@ -195,34 +195,34 @@
   "price_groups_review": {
     "0": {
       "off": {
-        "n": 124,
-        "exact": 6,
-        "small": 42,
-        "four_plus": 52,
-        "five_plus": 31,
-        "five_six": 23,
+        "n": 138,
+        "exact": 7,
+        "small": 50,
+        "four_plus": 55,
+        "five_plus": 32,
+        "five_six": 24,
         "seven_plus": 8
       },
       "near": {
-        "n": 6,
-        "exact": 0,
-        "small": 3,
+        "n": 8,
+        "exact": 1,
+        "small": 5,
         "four_plus": 1,
         "five_plus": 0,
         "five_six": 0,
         "seven_plus": 0
       },
       "above": {
-        "n": 14,
+        "n": 15,
         "exact": 2,
-        "small": 10,
+        "small": 11,
         "four_plus": 3,
         "five_plus": 1,
         "five_six": 1,
         "seven_plus": 0
       },
       "below": {
-        "n": 2,
+        "n": 3,
         "exact": 0,
         "small": 1,
         "four_plus": 1,
@@ -233,75 +233,75 @@
     },
     "4": {
       "below": {
-        "n": 21,
-        "exact": 2,
+        "n": 22,
+        "exact": 3,
         "small": 8,
-        "four_plus": 8,
+        "four_plus": 9,
         "five_plus": 6,
         "five_six": 5,
         "seven_plus": 1
       },
       "off": {
-        "n": 37,
+        "n": 42,
         "exact": 6,
-        "small": 23,
+        "small": 27,
         "four_plus": 9,
         "five_plus": 3,
         "five_six": 3,
         "seven_plus": 0
       },
       "above": {
-        "n": 38,
-        "exact": 7,
-        "small": 11,
-        "four_plus": 15,
+        "n": 45,
+        "exact": 8,
+        "small": 15,
+        "four_plus": 16,
         "five_plus": 8,
         "five_six": 6,
         "seven_plus": 2
       },
       "near": {
-        "n": 50,
+        "n": 55,
         "exact": 10,
-        "small": 14,
-        "four_plus": 25,
-        "five_plus": 15,
-        "five_six": 10,
+        "small": 17,
+        "four_plus": 26,
+        "five_plus": 16,
+        "five_six": 11,
         "seven_plus": 5
       }
     },
     "5": {
       "below": {
-        "n": 87,
+        "n": 96,
         "exact": 11,
-        "small": 29,
-        "four_plus": 39,
-        "five_plus": 25,
-        "five_six": 19,
+        "small": 33,
+        "four_plus": 41,
+        "five_plus": 26,
+        "five_six": 20,
         "seven_plus": 6
       },
       "off": {
-        "n": 35,
+        "n": 39,
         "exact": 0,
-        "small": 21,
+        "small": 24,
         "four_plus": 9,
         "five_plus": 2,
         "five_six": 2,
         "seven_plus": 0
       },
       "above": {
-        "n": 4,
+        "n": 7,
         "exact": 0,
-        "small": 1,
+        "small": 4,
         "four_plus": 2,
         "five_plus": 1,
         "five_six": 1,
         "seven_plus": 0
       },
       "near": {
-        "n": 20,
+        "n": 22,
         "exact": 2,
-        "small": 5,
-        "four_plus": 7,
+        "small": 6,
+        "four_plus": 8,
         "five_plus": 4,
         "five_six": 2,
         "seven_plus": 2
@@ -309,19 +309,19 @@
     },
     "6": {
       "on": {
-        "n": 63,
-        "exact": 5,
-        "small": 16,
-        "four_plus": 33,
-        "five_plus": 21,
-        "five_six": 15,
+        "n": 69,
+        "exact": 6,
+        "small": 18,
+        "four_plus": 35,
+        "five_plus": 22,
+        "five_six": 16,
         "seven_plus": 6
       },
       "off": {
-        "n": 83,
+        "n": 95,
         "exact": 6,
-        "small": 40,
-        "four_plus": 24,
+        "small": 49,
+        "four_plus": 25,
         "five_plus": 11,
         "five_six": 9,
         "seven_plus": 2
@@ -329,28 +329,28 @@
     },
     "7+": {
       "lt13": {
-        "n": 35,
+        "n": 38,
         "exact": 4,
-        "small": 10,
-        "four_plus": 18,
-        "five_plus": 12,
-        "five_six": 8,
+        "small": 11,
+        "four_plus": 20,
+        "five_plus": 13,
+        "five_six": 9,
         "seven_plus": 4
       },
       "ge23": {
-        "n": 55,
+        "n": 63,
         "exact": 2,
-        "small": 26,
+        "small": 33,
         "four_plus": 16,
         "five_plus": 7,
         "five_six": 5,
         "seven_plus": 2
       },
       "13to23": {
-        "n": 56,
+        "n": 63,
         "exact": 2,
-        "small": 20,
-        "four_plus": 23,
+        "small": 23,
+        "four_plus": 24,
         "five_plus": 13,
         "five_six": 11,
         "seven_plus": 2
@@ -373,11 +373,11 @@
         "promotion_lost": 0
       },
       "four": {
-        "samples": 6,
+        "samples": 10,
         "gained": 1,
-        "lost": 0,
+        "lost": 2,
         "direction_gained": 1,
-        "direction_lost": 0,
+        "direction_lost": 2,
         "coverage_gained": 0,
         "coverage_lost": 0,
         "promoted": 0,
@@ -385,7 +385,7 @@
         "promotion_lost": 0
       },
       "five_six": {
-        "samples": 18,
+        "samples": 22,
         "gained": 0,
         "lost": 1,
         "direction_gained": 1,
@@ -435,7 +435,7 @@
         "promotion_lost": 0
       },
       "2-2": {
-        "samples": 2,
+        "samples": 3,
         "gained": 1,
         "lost": 0,
         "direction_gained": 1,
@@ -447,11 +447,11 @@
         "promotion_lost": 0
       },
       "3-1": {
-        "samples": 4,
+        "samples": 7,
         "gained": 0,
-        "lost": 0,
+        "lost": 2,
         "direction_gained": 0,
-        "direction_lost": 0,
+        "direction_lost": 2,
         "coverage_gained": 0,
         "coverage_lost": 0,
         "promoted": 0,
@@ -471,7 +471,7 @@
         "promotion_lost": 0
       },
       "3-2": {
-        "samples": 16,
+        "samples": 20,
         "gained": 0,
         "lost": 1,
         "direction_gained": 1,
@@ -531,14 +531,14 @@
         "promotion_lost": 0
       }
     },
-    "published_n": 48
+    "published_n": 62
   },
   "published_one_one": {
     "missing_sample": {
-      "n": 24,
-      "exact": 2,
-      "both_scored": 12,
-      "nil_nil": 1
+      "n": 31,
+      "exact": 4,
+      "both_scored": 16,
+      "nil_nil": 2
     },
     "unconfirmed": {
       "n": 4,
@@ -547,9 +547,9 @@
       "nil_nil": 2
     },
     "both_observed": {
-      "n": 9,
-      "exact": 1,
-      "both_scored": 7,
+      "n": 12,
+      "exact": 2,
+      "both_scored": 8,
       "nil_nil": 1
     }
   },
@@ -557,22 +557,22 @@
     "version": "secondary-score-v1",
     "counts": {
       "referee_text": {
-        "samples": 66,
+        "samples": 69,
         "gained": 7,
-        "lost": 6,
+        "lost": 7,
         "direction_gained": 13,
-        "direction_lost": 16
+        "direction_lost": 18
       },
       "reviewed_risk": {
-        "samples": 53,
+        "samples": 58,
         "gained": 6,
-        "lost": 4,
-        "direction_gained": 15,
-        "direction_lost": 17
+        "lost": 5,
+        "direction_gained": 16,
+        "direction_lost": 19
       }
     },
     "locked_decisions": {
-      "samples": 87,
+      "samples": 105,
       "promoted": 0,
       "gained": 0,
       "lost": 0
@@ -581,36 +581,36 @@
   "unpaired": 10,
   "channels": {
     "primary": {
-      "samples": 146,
-      "hits": 14
+      "samples": 164,
+      "hits": 19
     },
     "gpt": {
-      "samples": 146,
-      "hits": 18
+      "samples": 164,
+      "hits": 23
     },
     "direction": {
-      "samples": 146,
-      "hits": 64
+      "samples": 164,
+      "hits": 71
     },
     "gpt_direction": {
-      "samples": 146,
-      "hits": 67
+      "samples": 164,
+      "hits": 74
     },
     "structured_risk": {
-      "samples": 146,
-      "hits": 27
+      "samples": 164,
+      "hits": 31
     },
     "reviewed_challenger": {
-      "samples": 53,
+      "samples": 58,
       "hits": 6
     },
     "matrix_only_challenger": {
-      "samples": 83,
-      "hits": 12
+      "samples": 96,
+      "hits": 13
     },
     "ranked_alternatives": {
-      "samples": 146,
-      "hits": 31
+      "samples": 164,
+      "hits": 34
     }
   },
   "direction_changes": {
@@ -621,92 +621,92 @@
     "final_exact_only": 4
   },
   "high_goals": {
-    "samples": 146,
-    "actual_four_plus": 57,
-    "primary_four_plus": 4,
-    "both_four_plus": 2
+    "samples": 164,
+    "actual_four_plus": 60,
+    "primary_four_plus": 5,
+    "both_four_plus": 3
   },
   "tail_review": {
     "7+": {
       "low": {
-        "samples": 47,
+        "samples": 51,
         "actual_band": 4,
         "actual_draw": 11,
         "primary_band": 0,
         "risk_band": 3
       },
       "other": {
-        "samples": 99,
+        "samples": 113,
         "actual_band": 4,
-        "actual_draw": 29,
+        "actual_draw": 35,
         "primary_band": 0,
         "risk_band": 0
       }
     },
     "0": {
       "other": {
-        "samples": 141,
-        "actual_band": 8,
-        "actual_draw": 38,
+        "samples": 157,
+        "actual_band": 9,
+        "actual_draw": 43,
         "primary_band": 0,
-        "risk_band": 0
+        "risk_band": 3
       },
       "low": {
-        "samples": 5,
-        "actual_band": 0,
-        "actual_draw": 2,
+        "samples": 7,
+        "actual_band": 1,
+        "actual_draw": 3,
         "primary_band": 0,
-        "risk_band": 0
+        "risk_band": 2
       }
     }
   },
   "historical_price_review": {
     "5/6/7+": {
       "3": {
-        "samples": 69,
-        "four_plus": 34,
+        "samples": 77,
+        "four_plus": 36,
         "seven_plus": 6
       },
       "0": {
-        "samples": 47,
+        "samples": 54,
         "four_plus": 13,
         "seven_plus": 1
       },
       "2": {
-        "samples": 18,
+        "samples": 19,
         "four_plus": 5,
         "seven_plus": 0
       },
       "1": {
-        "samples": 12,
-        "four_plus": 5,
+        "samples": 14,
+        "four_plus": 6,
         "seven_plus": 1
       }
     },
     "7+": {
       "<15": {
-        "samples": 47,
-        "four_plus": 24,
+        "samples": 51,
+        "four_plus": 26,
         "seven_plus": 4,
         "draw": 11,
         "zero": 2
       },
       ">23": {
-        "samples": 47,
+        "samples": 54,
         "four_plus": 13,
         "seven_plus": 1,
-        "draw": 15,
-        "zero": 4
+        "draw": 17,
+        "zero": 5
       },
       "15≤价<23": {
-        "samples": 44,
-        "four_plus": 17,
+        "samples": 50,
+        "four_plus": 18,
         "seven_plus": 2,
-        "draw": 12,
-        "zero": 1
+        "draw": 16,
+        "zero": 2
       },
       "=23": {
-        "samples": 8,
+        "samples": 9,
         "four_plus": 3,
         "seven_plus": 1,
         "draw": 2,
@@ -715,11 +715,11 @@
     },
     "0": {
       ">9.5": {
-        "samples": 138,
-        "four_plus": 55,
+        "samples": 153,
+        "four_plus": 58,
         "seven_plus": 8,
-        "draw": 37,
-        "zero": 8
+        "draw": 42,
+        "zero": 9
       },
       "=9": {
         "samples": 3,
@@ -729,18 +729,18 @@
         "zero": 0
       },
       "9<价≤9.5": {
-        "samples": 3,
+        "samples": 4,
         "four_plus": 0,
         "seven_plus": 0,
         "draw": 1,
         "zero": 0
       },
       "7.5≤价<9": {
-        "samples": 2,
+        "samples": 4,
         "four_plus": 1,
         "seven_plus": 0,
-        "draw": 1,
-        "zero": 0
+        "draw": 2,
+        "zero": 1
       }
     }
   },
@@ -43816,6 +43816,5444 @@
               "sample_count": 16,
               "median": 12.75,
               "at_or_below": 11
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "0-1",
+      "home_handicap": -2,
+      "handicap_result": "draw",
+      "total_selection": "4",
+      "score_selection": "3-1",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52475\",\"2026-12-22\"]",
+      "lock_hash": "c83d0ff03814080ef728d7289ce4e513d506274ed863bd48bd445c6a9e6a6d91",
+      "locked_at": "2026-12-22T20:05:20.195799+00:00",
+      "league": "葡超",
+      "home_team": "里斯本",
+      "away_team": "埃斯托里",
+      "kickoff_at": "2026-12-22T20:45:00+00:00",
+      "primary": "3-1",
+      "gpt": "3-1",
+      "challenger": "4-0",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "2-1",
+        "1-1",
+        "5-1"
+      ],
+      "ranked_alternatives": [
+        "3-0",
+        "4-1"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": true,
+        "direction": true,
+        "gpt": true,
+        "gpt_direction": true,
+        "structured_risk": false,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "3-1",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:44:39.061002+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401885358",
+      "linked_markets": {
+        "home_handicap": -2,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 32.0,
+            "score_selection": "0-0",
+            "selection_odds": 32.0,
+            "result": "draw",
+            "result_odds": null,
+            "total": "0",
+            "total_odds": 32.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.6,
+            "possible_half_full_time": {
+              "pp": 13.0
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 13.5,
+            "score_selection": "1-1",
+            "selection_odds": 13.5,
+            "result": "draw",
+            "result_odds": null,
+            "total": "2",
+            "total_odds": 5.35,
+            "handicap": "away_cover",
+            "handicap_odds": 2.6,
+            "possible_half_full_time": {
+              "sp": 25.0,
+              "pp": 13.0,
+              "fp": 25.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 22.0,
+            "score_selection": "2-2",
+            "selection_odds": 22.0,
+            "result": "draw",
+            "result_odds": null,
+            "total": "4",
+            "total_odds": 3.85,
+            "handicap": "away_cover",
+            "handicap_odds": 2.6,
+            "possible_half_full_time": {
+              "sp": 25.0,
+              "pp": 13.0,
+              "fp": 25.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 46.0,
+            "score_selection": "5-2",
+            "selection_odds": 46.0,
+            "result": "home",
+            "result_odds": null,
+            "total": "7+",
+            "total_odds": 9.5,
+            "handicap": "home_cover",
+            "handicap_odds": 2.13,
+            "possible_half_full_time": {
+              "ss": 1.4,
+              "ps": 4.05,
+              "fs": 20.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 9.5,
+            "result": "home",
+            "result_odds": null,
+            "total": "7+",
+            "total_odds": 9.5,
+            "handicap": "away_cover",
+            "handicap_odds": 2.6,
+            "possible_half_full_time": {
+              "ss": 1.4,
+              "ps": 4.05,
+              "fs": 20.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 250.0,
+            "result": "away",
+            "result_odds": null,
+            "total": "7+",
+            "total_odds": 9.5,
+            "handicap": "away_cover",
+            "handicap_odds": 2.6,
+            "possible_half_full_time": {
+              "sf": 80.0,
+              "pf": 31.0,
+              "ff": 24.0
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 700.0,
+            "score_selection": "2-5",
+            "selection_odds": 700.0,
+            "result": "away",
+            "result_odds": null,
+            "total": "7+",
+            "total_odds": 9.5,
+            "handicap": "away_cover",
+            "handicap_odds": 2.6,
+            "possible_half_full_time": {
+              "sf": 80.0,
+              "pf": 31.0,
+              "ff": 24.0
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 250.0,
+            "result": "draw",
+            "result_odds": null,
+            "total": "7+",
+            "total_odds": 9.5,
+            "handicap": "away_cover",
+            "handicap_odds": 2.6,
+            "possible_half_full_time": {
+              "sp": 25.0,
+              "pp": 13.0,
+              "fp": 25.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.056,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 32.0,
+            "4": 3.85,
+            "6": 9.0,
+            "7+": 9.5
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true
+          },
+          "missing": [],
+          "combination": "4/6/7+"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "below",
+            "5": "below"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 6.25,
+          "seven": 9.5,
+          "tail": "lt13",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 6.25,
+            "6": 9.0,
+            "7+": 9.5
+          },
+          "prompt_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "code_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": "<15",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "7+"
+        ],
+        "previous_league_quotes": {
+          "as_of": "2026-12-22T20:05:20.195799+00:00",
+          "source": "wencai",
+          "league": "葡超",
+          "from": "2026-09-19",
+          "to": "2026-12-21",
+          "bands": {
+            "7+": {
+              "odds": 9.5,
+              "sample_count": 18,
+              "median": 30.0,
+              "at_or_below": 2
+            },
+            "0": {
+              "odds": 32.0,
+              "sample_count": 18,
+              "median": 13.5,
+              "at_or_below": 17
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "2-0",
+      "home_handicap": -1,
+      "handicap_result": "home_cover",
+      "total_selection": "2",
+      "score_selection": "2-0",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52528\",\"2026-12-26\"]",
+      "lock_hash": "1bb9763027469ba7cf4f17543bebcda56caa9ebc2667b539cfea4c77fc69ce61",
+      "locked_at": "2026-12-24T07:37:08.485227+00:00",
+      "league": "英超",
+      "home_team": "维拉",
+      "away_team": "利兹联",
+      "kickoff_at": "2026-12-26T12:30:00+00:00",
+      "primary": "2-0",
+      "gpt": "2-0",
+      "challenger": "1-1",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "2-1",
+        "0-0",
+        "1-2"
+      ],
+      "ranked_alternatives": [
+        "1-0",
+        "1-1"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": true,
+        "direction": true,
+        "gpt": true,
+        "gpt_direction": true,
+        "structured_risk": false,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "2-0",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:40:59.838622+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401878737",
+      "linked_markets": {
+        "home_handicap": -1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 12.0,
+            "score_selection": "0-0",
+            "selection_odds": 12.0,
+            "result": "draw",
+            "result_odds": 3.2,
+            "total": "0",
+            "total_odds": 12.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.57,
+            "possible_half_full_time": {
+              "pp": 5.5
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 5.75,
+            "score_selection": "1-1",
+            "selection_odds": 5.75,
+            "result": "draw",
+            "result_odds": 3.2,
+            "total": "2",
+            "total_odds": 3.35,
+            "handicap": "away_cover",
+            "handicap_odds": 1.57,
+            "possible_half_full_time": {
+              "sp": 13.0,
+              "pp": 5.5,
+              "fp": 13.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 11.0,
+            "score_selection": "2-2",
+            "selection_odds": 11.0,
+            "result": "draw",
+            "result_odds": 3.2,
+            "total": "4",
+            "total_odds": 5.3,
+            "handicap": "away_cover",
+            "handicap_odds": 1.57,
+            "possible_half_full_time": {
+              "sp": 13.0,
+              "pp": 5.5,
+              "fp": 13.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 150.0,
+            "score_selection": "5-2",
+            "selection_odds": 150.0,
+            "result": "home",
+            "result_odds": 2.03,
+            "total": "7+",
+            "total_odds": 29.0,
+            "handicap": "home_cover",
+            "handicap_odds": 4.3,
+            "possible_half_full_time": {
+              "ss": 3.3,
+              "ps": 5.0,
+              "fs": 22.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 70.0,
+            "result": "home",
+            "result_odds": 2.03,
+            "total": "7+",
+            "total_odds": 29.0,
+            "handicap": "draw",
+            "handicap_odds": 3.7,
+            "possible_half_full_time": {
+              "ss": 3.3,
+              "ps": 5.0,
+              "fs": 22.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 100.0,
+            "result": "away",
+            "result_odds": 3.0,
+            "total": "7+",
+            "total_odds": 29.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.57,
+            "possible_half_full_time": {
+              "sf": 27.0,
+              "pf": 7.0,
+              "ff": 5.25
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 350.0,
+            "score_selection": "2-5",
+            "selection_odds": 350.0,
+            "result": "away",
+            "result_odds": 3.0,
+            "total": "7+",
+            "total_odds": 29.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.57,
+            "possible_half_full_time": {
+              "sf": 27.0,
+              "pf": 7.0,
+              "ff": 5.25
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 350.0,
+            "result": "draw",
+            "result_odds": 3.2,
+            "total": "7+",
+            "total_odds": 29.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.57,
+            "possible_half_full_time": {
+              "sp": 13.0,
+              "pp": 5.5,
+              "fp": 13.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.706,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 12.0,
+            "4": 5.3,
+            "6": 17.0,
+            "7+": 29.0
+          },
+          "flags": {
+            "0": false,
+            "4": false,
+            "6": false,
+            "7+": false
+          },
+          "missing": [],
+          "combination": "none"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": false,
+            "6": false,
+            "7+": false,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "off",
+            "5": "above"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 9.5,
+          "seven": 29.0,
+          "tail": "ge23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 9.5,
+            "6": 17.0,
+            "7+": 29.0
+          },
+          "prompt_matches": [],
+          "code_matches": [],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": ">23",
+          "0": ">9.5"
+        },
+        "watch_bands": [],
+        "previous_league_quotes": {
+          "as_of": "2026-12-24T07:37:08.485227+00:00",
+          "source": "wencai",
+          "league": "英超",
+          "from": "2026-09-19",
+          "to": "2026-12-21",
+          "bands": {
+            "7+": {
+              "odds": 29.0,
+              "sample_count": 44,
+              "median": 19.0,
+              "at_or_below": 34
+            },
+            "0": {
+              "odds": 12.0,
+              "sample_count": 44,
+              "median": 17.5,
+              "at_or_below": 8
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "0-1",
+      "home_handicap": -1,
+      "handicap_result": "away_cover",
+      "total_selection": "2",
+      "score_selection": "0-2",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52525\",\"2026-12-26\"]",
+      "lock_hash": "de2b32c5adde3e5c69c4a43bbeacb6aa1e1226230d993c7c504a43cb198dc45c",
+      "locked_at": "2026-12-24T07:37:08.485227+00:00",
+      "league": "英超",
+      "home_team": "埃弗顿",
+      "away_team": "桑德兰",
+      "kickoff_at": "2026-12-26T15:00:00+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "challenger": "1-0",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "2-2",
+        "0-1",
+        "0-0"
+      ],
+      "ranked_alternatives": [
+        "2-1",
+        "1-0"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": false,
+        "direction": false,
+        "gpt": false,
+        "gpt_direction": false,
+        "structured_risk": false,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "0-2",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:00.358919+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401879197",
+      "linked_markets": {
+        "home_handicap": -1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 9.5,
+            "score_selection": "0-0",
+            "selection_odds": 9.5,
+            "result": "draw",
+            "result_odds": 3.3,
+            "total": "0",
+            "total_odds": 9.5,
+            "handicap": "away_cover",
+            "handicap_odds": 1.98,
+            "possible_half_full_time": {
+              "pp": 5.0
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 5.8,
+            "score_selection": "1-1",
+            "selection_odds": 5.8,
+            "result": "draw",
+            "result_odds": 3.3,
+            "total": "2",
+            "total_odds": 3.1,
+            "handicap": "away_cover",
+            "handicap_odds": 1.98,
+            "possible_half_full_time": {
+              "sp": 16.0,
+              "pp": 5.0,
+              "fp": 16.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 15.0,
+            "score_selection": "2-2",
+            "selection_odds": 15.0,
+            "result": "draw",
+            "result_odds": 3.3,
+            "total": "4",
+            "total_odds": 6.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.98,
+            "possible_half_full_time": {
+              "sp": 16.0,
+              "pp": 5.0,
+              "fp": 16.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 150.0,
+            "score_selection": "5-2",
+            "selection_odds": 150.0,
+            "result": "home",
+            "result_odds": 1.61,
+            "total": "7+",
+            "total_odds": 40.0,
+            "handicap": "home_cover",
+            "handicap_odds": 3.12,
+            "possible_half_full_time": {
+              "ss": 2.55,
+              "ps": 4.0,
+              "fs": 22.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 75.0,
+            "result": "home",
+            "result_odds": 1.61,
+            "total": "7+",
+            "total_odds": 40.0,
+            "handicap": "draw",
+            "handicap_odds": 3.2,
+            "possible_half_full_time": {
+              "ss": 2.55,
+              "ps": 4.0,
+              "fs": 22.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 300.0,
+            "result": "away",
+            "result_odds": 4.65,
+            "total": "7+",
+            "total_odds": 40.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.98,
+            "possible_half_full_time": {
+              "sf": 37.0,
+              "pf": 10.0,
+              "ff": 8.75
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 750.0,
+            "score_selection": "2-5",
+            "selection_odds": 750.0,
+            "result": "away",
+            "result_odds": 4.65,
+            "total": "7+",
+            "total_odds": 40.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.98,
+            "possible_half_full_time": {
+              "sf": 37.0,
+              "pf": 10.0,
+              "ff": 8.75
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 500.0,
+            "result": "draw",
+            "result_odds": 3.3,
+            "total": "7+",
+            "total_odds": 40.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.98,
+            "possible_half_full_time": {
+              "sp": 16.0,
+              "pp": 5.0,
+              "fp": 16.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.818,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 9.5,
+            "4": 6.0,
+            "6": 22.0,
+            "7+": 40.0
+          },
+          "flags": {
+            "0": true,
+            "4": false,
+            "6": false,
+            "7+": false
+          },
+          "missing": [],
+          "combination": "0"
+        },
+        "price_profile": {
+          "flags": {
+            "0": true,
+            "4": false,
+            "6": false,
+            "7+": false,
+            "5": false
+          },
+          "zones": {
+            "0": "near",
+            "4": "off",
+            "5": "off"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 12.5,
+          "seven": 40.0,
+          "tail": "ge23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 12.5,
+            "6": 22.0,
+            "7+": 40.0
+          },
+          "prompt_matches": [],
+          "code_matches": [],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": ">23",
+          "0": "9<价≤9.5"
+        },
+        "watch_bands": [
+          "0"
+        ],
+        "zero_below_11": {
+          "price": 9.5,
+          "under_2_5_paths": [
+            {
+              "score": "0-0",
+              "score_odds": 9.5,
+              "score_selection": "0-0",
+              "selection_odds": 9.5,
+              "result": "draw",
+              "result_odds": 3.3,
+              "total": "0",
+              "total_odds": 9.5,
+              "handicap": "away_cover",
+              "handicap_odds": 1.98,
+              "possible_half_full_time": {
+                "pp": 5.0
+              }
+            },
+            {
+              "score": "1-0",
+              "score_odds": 5.5,
+              "score_selection": "1-0",
+              "selection_odds": 5.5,
+              "result": "home",
+              "result_odds": 1.61,
+              "total": "1",
+              "total_odds": 4.2,
+              "handicap": "draw",
+              "handicap_odds": 3.2,
+              "possible_half_full_time": {
+                "ss": 2.55,
+                "ps": 4.0
+              }
+            },
+            {
+              "score": "0-1",
+              "score_odds": 10.0,
+              "score_selection": "0-1",
+              "selection_odds": 10.0,
+              "result": "away",
+              "result_odds": 4.65,
+              "total": "1",
+              "total_odds": 4.2,
+              "handicap": "away_cover",
+              "handicap_odds": 1.98,
+              "possible_half_full_time": {
+                "pf": 10.0,
+                "ff": 8.75
+              }
+            },
+            {
+              "score": "1-1",
+              "score_odds": 5.8,
+              "score_selection": "1-1",
+              "selection_odds": 5.8,
+              "result": "draw",
+              "result_odds": 3.3,
+              "total": "2",
+              "total_odds": 3.1,
+              "handicap": "away_cover",
+              "handicap_odds": 1.98,
+              "possible_half_full_time": {
+                "sp": 16.0,
+                "pp": 5.0,
+                "fp": 16.0
+              }
+            },
+            {
+              "score": "2-0",
+              "score_odds": 6.5,
+              "score_selection": "2-0",
+              "selection_odds": 6.5,
+              "result": "home",
+              "result_odds": 1.61,
+              "total": "2",
+              "total_odds": 3.1,
+              "handicap": "home_cover",
+              "handicap_odds": 3.12,
+              "possible_half_full_time": {
+                "ss": 2.55,
+                "ps": 4.0
+              }
+            },
+            {
+              "score": "0-2",
+              "score_odds": 24.0,
+              "score_selection": "0-2",
+              "selection_odds": 24.0,
+              "result": "away",
+              "result_odds": 4.65,
+              "total": "2",
+              "total_odds": 3.1,
+              "handicap": "away_cover",
+              "handicap_odds": 1.98,
+              "possible_half_full_time": {
+                "pf": 10.0,
+                "ff": 8.75
+              }
+            }
+          ]
+        },
+        "previous_league_quotes": {
+          "as_of": "2026-12-24T07:37:08.485227+00:00",
+          "source": "wencai",
+          "league": "英超",
+          "from": "2026-09-19",
+          "to": "2026-12-21",
+          "bands": {
+            "7+": {
+              "odds": 40.0,
+              "sample_count": 44,
+              "median": 19.0,
+              "at_or_below": 44
+            },
+            "0": {
+              "odds": 9.5,
+              "sample_count": 44,
+              "median": 17.5,
+              "at_or_below": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "1-0",
+      "home_handicap": -1,
+      "handicap_result": "draw",
+      "total_selection": "1",
+      "score_selection": "1-0",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52524\",\"2026-12-26\"]",
+      "lock_hash": "e3672b84312b641f0f2e771a9c84737a1c7df3d8f8c861c1edcfda8667f434c2",
+      "locked_at": "2026-12-24T07:37:08.485227+00:00",
+      "league": "英超",
+      "home_team": "热刺",
+      "away_team": "伯恩茅斯",
+      "kickoff_at": "2026-12-26T15:00:00+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "challenger": "2-1",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "2-2",
+        "1-0",
+        "3-2"
+      ],
+      "ranked_alternatives": [
+        "1-2",
+        "2-1"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": false,
+        "direction": false,
+        "gpt": false,
+        "gpt_direction": false,
+        "structured_risk": true,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "1-0",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:01.174417+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401878731",
+      "linked_markets": {
+        "home_handicap": -1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 14.0,
+            "score_selection": "0-0",
+            "selection_odds": 14.0,
+            "result": "draw",
+            "result_odds": 3.25,
+            "total": "0",
+            "total_odds": 14.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.56,
+            "possible_half_full_time": {
+              "pp": 5.5
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 6.0,
+            "score_selection": "1-1",
+            "selection_odds": 6.0,
+            "result": "draw",
+            "result_odds": 3.25,
+            "total": "2",
+            "total_odds": 3.55,
+            "handicap": "away_cover",
+            "handicap_odds": 1.56,
+            "possible_half_full_time": {
+              "sp": 13.0,
+              "pp": 5.5,
+              "fp": 13.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 10.5,
+            "score_selection": "2-2",
+            "selection_odds": 10.5,
+            "result": "draw",
+            "result_odds": 3.25,
+            "total": "4",
+            "total_odds": 5.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.56,
+            "possible_half_full_time": {
+              "sp": 13.0,
+              "pp": 5.5,
+              "fp": 13.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 150.0,
+            "score_selection": "5-2",
+            "selection_odds": 150.0,
+            "result": "home",
+            "result_odds": 2.05,
+            "total": "7+",
+            "total_odds": 23.0,
+            "handicap": "home_cover",
+            "handicap_odds": 4.25,
+            "possible_half_full_time": {
+              "ss": 3.4,
+              "ps": 5.1,
+              "fs": 21.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 60.0,
+            "result": "home",
+            "result_odds": 2.05,
+            "total": "7+",
+            "total_odds": 23.0,
+            "handicap": "draw",
+            "handicap_odds": 3.8,
+            "possible_half_full_time": {
+              "ss": 3.4,
+              "ps": 5.1,
+              "fs": 21.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 80.0,
+            "result": "away",
+            "result_odds": 2.92,
+            "total": "7+",
+            "total_odds": 23.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.56,
+            "possible_half_full_time": {
+              "sf": 24.0,
+              "pf": 7.0,
+              "ff": 5.1
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 300.0,
+            "score_selection": "2-5",
+            "selection_odds": 300.0,
+            "result": "away",
+            "result_odds": 2.92,
+            "total": "7+",
+            "total_odds": 23.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.56,
+            "possible_half_full_time": {
+              "sf": 24.0,
+              "pf": 7.0,
+              "ff": 5.1
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 300.0,
+            "result": "draw",
+            "result_odds": 3.25,
+            "total": "7+",
+            "total_odds": 23.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.56,
+            "possible_half_full_time": {
+              "sp": 13.0,
+              "pp": 5.5,
+              "fp": 13.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.533,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 14.0,
+            "4": 5.0,
+            "6": 15.0,
+            "7+": 23.0
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": false
+          },
+          "missing": [],
+          "combination": "4"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": false,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "above",
+            "5": "near"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 8.5,
+          "seven": 23.0,
+          "tail": "ge23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 8.5,
+            "6": 15.0,
+            "7+": 23.0
+          },
+          "prompt_matches": [],
+          "code_matches": [
+            "7+"
+          ],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": "=23",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "7+"
+        ],
+        "previous_league_quotes": {
+          "as_of": "2026-12-24T07:37:08.485227+00:00",
+          "source": "wencai",
+          "league": "英超",
+          "from": "2026-09-19",
+          "to": "2026-12-21",
+          "bands": {
+            "7+": {
+              "odds": 23.0,
+              "sample_count": 44,
+              "median": 19.0,
+              "at_or_below": 29
+            },
+            "0": {
+              "odds": 14.0,
+              "sample_count": 44,
+              "median": 17.5,
+              "at_or_below": 17
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "0-0",
+      "home_handicap": 1,
+      "handicap_result": "home_cover",
+      "total_selection": "0",
+      "score_selection": "0-0",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52523\",\"2026-12-26\"]",
+      "lock_hash": "47c4c261a81fa905470bb525b44c05579523f99f6152c87966975e6cf55111a3",
+      "locked_at": "2026-12-24T07:37:08.485227+00:00",
+      "league": "英超",
+      "home_team": "伊普斯",
+      "away_team": "布伦特",
+      "kickoff_at": "2026-12-26T15:00:00+00:00",
+      "primary": "0-2",
+      "gpt": "0-2",
+      "challenger": "1-1",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": true,
+      "risk_scores": [
+        "1-1",
+        "0-3",
+        "1-3"
+      ],
+      "ranked_alternatives": [
+        "1-2",
+        "0-1"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": false,
+        "direction": false,
+        "gpt": false,
+        "gpt_direction": false,
+        "structured_risk": false,
+        "reviewed_challenger": false
+      },
+      "actual_score": "0-0",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:01.458239+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401879196",
+      "linked_markets": {
+        "home_handicap": 1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 19.0,
+            "score_selection": "0-0",
+            "selection_odds": 19.0,
+            "result": "draw",
+            "result_odds": 3.85,
+            "total": "0",
+            "total_odds": 19.0,
+            "handicap": "home_cover",
+            "handicap_odds": 2.1,
+            "possible_half_full_time": {
+              "pp": 6.5
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 7.0,
+            "score_selection": "1-1",
+            "selection_odds": 7.0,
+            "result": "draw",
+            "result_odds": 3.85,
+            "total": "2",
+            "total_odds": 3.9,
+            "handicap": "home_cover",
+            "handicap_odds": 2.1,
+            "possible_half_full_time": {
+              "sp": 15.0,
+              "pp": 6.5,
+              "fp": 15.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 11.5,
+            "score_selection": "2-2",
+            "selection_odds": 11.5,
+            "result": "draw",
+            "result_odds": 3.85,
+            "total": "4",
+            "total_odds": 4.6,
+            "handicap": "home_cover",
+            "handicap_odds": 2.1,
+            "possible_half_full_time": {
+              "sp": 15.0,
+              "pp": 6.5,
+              "fp": 15.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 350.0,
+            "score_selection": "5-2",
+            "selection_odds": 350.0,
+            "result": "home",
+            "result_odds": 4.3,
+            "total": "7+",
+            "total_odds": 16.0,
+            "handicap": "home_cover",
+            "handicap_odds": 2.1,
+            "possible_half_full_time": {
+              "ss": 7.5,
+              "ps": 10.5,
+              "fs": 32.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 90.0,
+            "result": "home",
+            "result_odds": 4.3,
+            "total": "7+",
+            "total_odds": 16.0,
+            "handicap": "home_cover",
+            "handicap_odds": 2.1,
+            "possible_half_full_time": {
+              "ss": 7.5,
+              "ps": 10.5,
+              "fs": 32.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 26.0,
+            "result": "away",
+            "result_odds": 1.55,
+            "total": "7+",
+            "total_odds": 16.0,
+            "handicap": "draw",
+            "handicap_odds": 3.5,
+            "possible_half_full_time": {
+              "sf": 18.0,
+              "pf": 4.25,
+              "ff": 2.4
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 80.0,
+            "score_selection": "2-5",
+            "selection_odds": 80.0,
+            "result": "away",
+            "result_odds": 1.55,
+            "total": "7+",
+            "total_odds": 16.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.65,
+            "possible_half_full_time": {
+              "sf": 18.0,
+              "pf": 4.25,
+              "ff": 2.4
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 200.0,
+            "result": "draw",
+            "result_odds": 3.85,
+            "total": "7+",
+            "total_odds": 16.0,
+            "handicap": "home_cover",
+            "handicap_odds": 2.1,
+            "possible_half_full_time": {
+              "sp": 15.0,
+              "pp": 6.5,
+              "fp": 15.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.333,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 19.0,
+            "4": 4.6,
+            "6": 12.0,
+            "7+": 16.0
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true
+          },
+          "missing": [],
+          "combination": "4/6/7+"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "above",
+            "5": "below"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 7.25,
+          "seven": 16.0,
+          "tail": "13to23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 7.25,
+            "6": 12.0,
+            "7+": 16.0
+          },
+          "prompt_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "code_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": "15≤价<23",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "7+"
+        ],
+        "previous_league_quotes": {
+          "as_of": "2026-12-24T07:37:08.485227+00:00",
+          "source": "wencai",
+          "league": "英超",
+          "from": "2026-09-19",
+          "to": "2026-12-21",
+          "bands": {
+            "7+": {
+              "odds": 16.0,
+              "sample_count": 44,
+              "median": 19.0,
+              "at_or_below": 15
+            },
+            "0": {
+              "odds": 19.0,
+              "sample_count": 44,
+              "median": 17.5,
+              "at_or_below": 29
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "0-1",
+      "home_handicap": 1,
+      "handicap_result": "home_cover",
+      "total_selection": "2",
+      "score_selection": "1-1",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52515\",\"2026-12-26\"]",
+      "lock_hash": "3c123d60ab49c75e18d02d55cee72f4e0dab43b54d6871ae03eefa64da780d34",
+      "locked_at": "2026-12-24T07:37:08.485227+00:00",
+      "league": "英超",
+      "home_team": "赫尔城",
+      "away_team": "利物浦",
+      "kickoff_at": "2026-12-26T17:30:00+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "challenger": "1-2",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "1-3",
+        "2-2",
+        "0-1"
+      ],
+      "ranked_alternatives": [
+        "1-2",
+        "2-1"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": true,
+        "direction": true,
+        "gpt": true,
+        "gpt_direction": true,
+        "structured_risk": false,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "1-1",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:03.470685+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401878733",
+      "linked_markets": {
+        "home_handicap": 1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 20.0,
+            "score_selection": "0-0",
+            "selection_odds": 20.0,
+            "result": "draw",
+            "result_odds": 4.5,
+            "total": "0",
+            "total_odds": 20.0,
+            "handicap": "home_cover",
+            "handicap_odds": 2.64,
+            "possible_half_full_time": {
+              "pp": 7.5
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 8.75,
+            "score_selection": "1-1",
+            "selection_odds": 8.75,
+            "result": "draw",
+            "result_odds": 4.5,
+            "total": "2",
+            "total_odds": 3.9,
+            "handicap": "home_cover",
+            "handicap_odds": 2.64,
+            "possible_half_full_time": {
+              "sp": 17.0,
+              "pp": 7.5,
+              "fp": 17.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 14.0,
+            "score_selection": "2-2",
+            "selection_odds": 14.0,
+            "result": "draw",
+            "result_odds": 4.5,
+            "total": "4",
+            "total_odds": 4.4,
+            "handicap": "home_cover",
+            "handicap_odds": 2.64,
+            "possible_half_full_time": {
+              "sp": 17.0,
+              "pp": 7.5,
+              "fp": 17.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 650.0,
+            "score_selection": "5-2",
+            "selection_odds": 650.0,
+            "result": "home",
+            "result_odds": 5.9,
+            "total": "7+",
+            "total_odds": 17.0,
+            "handicap": "home_cover",
+            "handicap_odds": 2.64,
+            "possible_half_full_time": {
+              "ss": 11.0,
+              "ps": 14.5,
+              "fs": 45.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 150.0,
+            "result": "home",
+            "result_odds": 5.9,
+            "total": "7+",
+            "total_odds": 17.0,
+            "handicap": "home_cover",
+            "handicap_odds": 2.64,
+            "possible_half_full_time": {
+              "ss": 11.0,
+              "ps": 14.5,
+              "fs": 45.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 18.0,
+            "result": "away",
+            "result_odds": 1.34,
+            "total": "7+",
+            "total_odds": 17.0,
+            "handicap": "draw",
+            "handicap_odds": 3.65,
+            "possible_half_full_time": {
+              "sf": 22.0,
+              "pf": 4.0,
+              "ff": 1.9
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 70.0,
+            "score_selection": "2-5",
+            "selection_odds": 70.0,
+            "result": "away",
+            "result_odds": 1.34,
+            "total": "7+",
+            "total_odds": 17.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.06,
+            "possible_half_full_time": {
+              "sf": 22.0,
+              "pf": 4.0,
+              "ff": 1.9
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 300.0,
+            "result": "draw",
+            "result_odds": 4.5,
+            "total": "7+",
+            "total_odds": 17.0,
+            "handicap": "home_cover",
+            "handicap_odds": 2.64,
+            "possible_half_full_time": {
+              "sp": 17.0,
+              "pp": 7.5,
+              "fp": 17.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.308,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 20.0,
+            "4": 4.4,
+            "6": 13.0,
+            "7+": 17.0
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": true
+          },
+          "missing": [],
+          "combination": "4/7+"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": true,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "near",
+            "5": "below"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 7.2,
+          "seven": 17.0,
+          "tail": "13to23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 7.2,
+            "6": 13.0,
+            "7+": 17.0
+          },
+          "prompt_matches": [
+            "5",
+            "7+"
+          ],
+          "code_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": "15≤价<23",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "7+"
+        ],
+        "previous_league_quotes": {
+          "as_of": "2026-12-24T07:37:08.485227+00:00",
+          "source": "wencai",
+          "league": "英超",
+          "from": "2026-09-19",
+          "to": "2026-12-21",
+          "bands": {
+            "7+": {
+              "odds": 17.0,
+              "sample_count": 44,
+              "median": 19.0,
+              "at_or_below": 19
+            },
+            "0": {
+              "odds": 20.0,
+              "sample_count": 44,
+              "median": 17.5,
+              "at_or_below": 34
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "1-2",
+      "home_handicap": 1,
+      "handicap_result": "draw",
+      "total_selection": "3",
+      "score_selection": "1-2",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52514\",\"2026-12-26\"]",
+      "lock_hash": "b8ced2910e8d9f4e50c25c8ffd0013f5192ec6dc205b0d380f30c2c90e830ed4",
+      "locked_at": "2026-12-24T07:37:08.485227+00:00",
+      "league": "英超",
+      "home_team": "纽卡斯尔",
+      "away_team": "曼城",
+      "kickoff_at": "2026-12-26T20:00:00+00:00",
+      "primary": "2-1",
+      "gpt": "2-1",
+      "challenger": "1-2",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "2-2",
+        "0-1",
+        "2-3"
+      ],
+      "ranked_alternatives": [
+        "1-1",
+        "1-2"
+      ],
+      "outcomes": {
+        "ranked_alternatives": true,
+        "primary": false,
+        "direction": false,
+        "gpt": false,
+        "gpt_direction": false,
+        "structured_risk": false,
+        "matrix_only_challenger": true
+      },
+      "actual_score": "1-2",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:03.270902+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401878732",
+      "linked_markets": {
+        "home_handicap": 1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 22.0,
+            "score_selection": "0-0",
+            "selection_odds": 22.0,
+            "result": "draw",
+            "result_odds": 3.8,
+            "total": "0",
+            "total_odds": 22.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.92,
+            "possible_half_full_time": {
+              "pp": 7.0
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 7.5,
+            "score_selection": "1-1",
+            "selection_odds": 7.5,
+            "result": "draw",
+            "result_odds": 3.8,
+            "total": "2",
+            "total_odds": 4.1,
+            "handicap": "home_cover",
+            "handicap_odds": 1.92,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 7.0,
+              "fp": 14.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 10.0,
+            "score_selection": "2-2",
+            "selection_odds": 10.0,
+            "result": "draw",
+            "result_odds": 3.8,
+            "total": "4",
+            "total_odds": 4.3,
+            "handicap": "home_cover",
+            "handicap_odds": 1.92,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 7.0,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 200.0,
+            "score_selection": "5-2",
+            "selection_odds": 200.0,
+            "result": "home",
+            "result_odds": 3.7,
+            "total": "7+",
+            "total_odds": 14.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.92,
+            "possible_half_full_time": {
+              "ss": 6.5,
+              "ps": 9.5,
+              "fs": 25.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 60.0,
+            "result": "home",
+            "result_odds": 3.7,
+            "total": "7+",
+            "total_odds": 14.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.92,
+            "possible_half_full_time": {
+              "ss": 6.5,
+              "ps": 9.5,
+              "fs": 25.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 23.0,
+            "result": "away",
+            "result_odds": 1.65,
+            "total": "7+",
+            "total_odds": 14.0,
+            "handicap": "draw",
+            "handicap_odds": 3.75,
+            "possible_half_full_time": {
+              "sf": 17.0,
+              "pf": 4.7,
+              "ff": 2.52
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 70.0,
+            "score_selection": "2-5",
+            "selection_odds": 70.0,
+            "result": "away",
+            "result_odds": 1.65,
+            "total": "7+",
+            "total_odds": 14.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.85,
+            "possible_half_full_time": {
+              "sf": 17.0,
+              "pf": 4.7,
+              "ff": 2.52
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 125.0,
+            "result": "draw",
+            "result_odds": 3.8,
+            "total": "7+",
+            "total_odds": 14.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.92,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 7.0,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.273,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 22.0,
+            "4": 4.3,
+            "6": 11.0,
+            "7+": 14.0
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true
+          },
+          "missing": [],
+          "combination": "4/6/7+"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "near",
+            "5": "below"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 6.5,
+          "seven": 14.0,
+          "tail": "13to23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 6.5,
+            "6": 11.0,
+            "7+": 14.0
+          },
+          "prompt_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "code_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": "<15",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "7+"
+        ],
+        "previous_league_quotes": {
+          "as_of": "2026-12-24T07:37:08.485227+00:00",
+          "source": "wencai",
+          "league": "英超",
+          "from": "2026-09-19",
+          "to": "2026-12-21",
+          "bands": {
+            "7+": {
+              "odds": 14.0,
+              "sample_count": 44,
+              "median": 19.0,
+              "at_or_below": 7
+            },
+            "0": {
+              "odds": 22.0,
+              "sample_count": 44,
+              "median": 17.5,
+              "at_or_below": 39
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "2-1",
+      "home_handicap": -1,
+      "handicap_result": "home_cover",
+      "total_selection": "6",
+      "score_selection": "4-2",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52529\",\"2026-12-26\"]",
+      "lock_hash": "8c122ac22ca8f86cb84330d4fe473e8fe8751676771f0b2e3ef230f5f1df439e",
+      "locked_at": "2026-12-25T04:10:16.510588+00:00",
+      "league": "澳超",
+      "home_team": "西悉尼",
+      "away_team": "纽喷气机",
+      "kickoff_at": "2026-12-26T08:40:00+00:00",
+      "primary": "2-1",
+      "gpt": "2-1",
+      "challenger": "2-2",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": true,
+      "risk_scores": [
+        "2-2",
+        "3-2",
+        "1-2"
+      ],
+      "ranked_alternatives": [
+        "1-1",
+        "3-1"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": false,
+        "direction": true,
+        "gpt": false,
+        "gpt_direction": true,
+        "structured_risk": false,
+        "reviewed_challenger": false
+      },
+      "actual_score": "4-2",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:00.193069+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401892116",
+      "linked_markets": {
+        "home_handicap": -1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 32.0,
+            "score_selection": "0-0",
+            "selection_odds": 32.0,
+            "result": "draw",
+            "result_odds": 4.4,
+            "total": "0",
+            "total_odds": 32.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.18,
+            "possible_half_full_time": {
+              "pp": 8.55
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 10.0,
+            "score_selection": "1-1",
+            "selection_odds": 10.0,
+            "result": "draw",
+            "result_odds": 4.4,
+            "total": "2",
+            "total_odds": 5.6,
+            "handicap": "away_cover",
+            "handicap_odds": 2.18,
+            "possible_half_full_time": {
+              "sp": 14.5,
+              "pp": 8.55,
+              "fp": 14.5
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 10.0,
+            "score_selection": "2-2",
+            "selection_odds": 10.0,
+            "result": "draw",
+            "result_odds": 4.4,
+            "total": "4",
+            "total_odds": 4.15,
+            "handicap": "away_cover",
+            "handicap_odds": 2.18,
+            "possible_half_full_time": {
+              "sp": 14.5,
+              "pp": 8.55,
+              "fp": 14.5
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 45.0,
+            "score_selection": "5-2",
+            "selection_odds": 45.0,
+            "result": "home",
+            "result_odds": 1.49,
+            "total": "7+",
+            "total_odds": 7.55,
+            "handicap": "home_cover",
+            "handicap_odds": 2.4,
+            "possible_half_full_time": {
+              "ss": 2.15,
+              "ps": 4.75,
+              "fs": 17.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 11.5,
+            "result": "home",
+            "result_odds": 1.49,
+            "total": "7+",
+            "total_odds": 7.55,
+            "handicap": "draw",
+            "handicap_odds": 3.8,
+            "possible_half_full_time": {
+              "ss": 2.15,
+              "ps": 4.75,
+              "fs": 17.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 32.0,
+            "result": "away",
+            "result_odds": 4.15,
+            "total": "7+",
+            "total_odds": 7.55,
+            "handicap": "away_cover",
+            "handicap_odds": 2.18,
+            "possible_half_full_time": {
+              "sf": 28.0,
+              "pf": 11.5,
+              "ff": 7.0
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 150.0,
+            "score_selection": "2-5",
+            "selection_odds": 150.0,
+            "result": "away",
+            "result_odds": 4.15,
+            "total": "7+",
+            "total_odds": 7.55,
+            "handicap": "away_cover",
+            "handicap_odds": 2.18,
+            "possible_half_full_time": {
+              "sf": 28.0,
+              "pf": 11.5,
+              "ff": 7.0
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 80.0,
+            "result": "draw",
+            "result_odds": 4.4,
+            "total": "7+",
+            "total_odds": 7.55,
+            "handicap": "away_cover",
+            "handicap_odds": 2.18,
+            "possible_half_full_time": {
+              "sp": 14.5,
+              "pp": 8.55,
+              "fp": 14.5
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 0.974,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 32.0,
+            "4": 4.15,
+            "6": 7.75,
+            "7+": 7.55
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true
+          },
+          "missing": [],
+          "combination": "4/6/7+"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "near",
+            "5": "below"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 5.2,
+          "seven": 7.55,
+          "tail": "lt13",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 5.2,
+            "6": 7.75,
+            "7+": 7.55
+          },
+          "prompt_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "code_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": "<15",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "7+"
+        ],
+        "previous_league_quotes": {
+          "as_of": "2026-12-25T04:10:16.510588+00:00",
+          "source": "wencai",
+          "league": "澳超",
+          "from": "2026-12-12",
+          "to": "2026-12-21",
+          "bands": {
+            "7+": {
+              "odds": 7.55,
+              "sample_count": 5,
+              "median": 15.0,
+              "at_or_below": 0
+            },
+            "0": {
+              "odds": 32.0,
+              "sample_count": 5,
+              "median": 18.0,
+              "at_or_below": 5
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "1-0",
+      "home_handicap": 1,
+      "handicap_result": "home_cover",
+      "total_selection": "1",
+      "score_selection": "1-0",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52527\",\"2026-12-26\"]",
+      "lock_hash": "3a6616010fca8d4c0a974a03ac74185d9376df0424f0440f26d7934959824e99",
+      "locked_at": "2026-12-26T11:35:35.010977+00:00",
+      "league": "英冠",
+      "home_team": "谢菲联",
+      "away_team": "米堡",
+      "kickoff_at": "2026-12-26T12:30:00+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "challenger": "1-2",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "1-0",
+        "2-2",
+        "1-3"
+      ],
+      "ranked_alternatives": [
+        "1-2",
+        "0-1"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": false,
+        "direction": false,
+        "gpt": false,
+        "gpt_direction": false,
+        "structured_risk": true,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "1-0",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:00.182817+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401879681",
+      "linked_markets": {
+        "home_handicap": 1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 13.0,
+            "score_selection": "0-0",
+            "selection_odds": 13.0,
+            "result": "draw",
+            "result_odds": 3.35,
+            "total": "0",
+            "total_odds": 13.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.73,
+            "possible_half_full_time": {
+              "pp": 5.2
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 6.0,
+            "score_selection": "1-1",
+            "selection_odds": 6.0,
+            "result": "draw",
+            "result_odds": 3.35,
+            "total": "2",
+            "total_odds": 3.25,
+            "handicap": "home_cover",
+            "handicap_odds": 1.73,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 5.2,
+              "fp": 14.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 12.0,
+            "score_selection": "2-2",
+            "selection_odds": 12.0,
+            "result": "draw",
+            "result_odds": 3.35,
+            "total": "4",
+            "total_odds": 5.1,
+            "handicap": "home_cover",
+            "handicap_odds": 1.73,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 5.2,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 350.0,
+            "score_selection": "5-2",
+            "selection_odds": 350.0,
+            "result": "home",
+            "result_odds": 3.4,
+            "total": "7+",
+            "total_odds": 28.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.73,
+            "possible_half_full_time": {
+              "ss": 5.25,
+              "ps": 7.2,
+              "fs": 28.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 100.0,
+            "result": "home",
+            "result_odds": 3.4,
+            "total": "7+",
+            "total_odds": 28.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.73,
+            "possible_half_full_time": {
+              "ss": 5.25,
+              "ps": 7.2,
+              "fs": 28.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 55.0,
+            "result": "away",
+            "result_odds": 1.83,
+            "total": "7+",
+            "total_odds": 28.0,
+            "handicap": "draw",
+            "handicap_odds": 3.32,
+            "possible_half_full_time": {
+              "sf": 24.0,
+              "pf": 4.9,
+              "ff": 3.25
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 175.0,
+            "score_selection": "2-5",
+            "selection_odds": 175.0,
+            "result": "away",
+            "result_odds": 1.83,
+            "total": "7+",
+            "total_odds": 28.0,
+            "handicap": "away_cover",
+            "handicap_odds": 3.85,
+            "possible_half_full_time": {
+              "sf": 24.0,
+              "pf": 4.9,
+              "ff": 3.25
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 300.0,
+            "result": "draw",
+            "result_odds": 3.35,
+            "total": "7+",
+            "total_odds": 28.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.73,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 5.2,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.4,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 13.0,
+            "4": 5.1,
+            "6": 20.0,
+            "7+": 28.0
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": false
+          },
+          "missing": [],
+          "combination": "4"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": false,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "above",
+            "5": "above"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 9.5,
+          "seven": 28.0,
+          "tail": "ge23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 9.5,
+            "6": 20.0,
+            "7+": 28.0
+          },
+          "prompt_matches": [],
+          "code_matches": [],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": ">23",
+          "0": ">9.5"
+        },
+        "watch_bands": [],
+        "previous_league_quotes": {
+          "as_of": "2026-12-26T11:35:35.010977+00:00",
+          "source": "wencai",
+          "league": "英冠",
+          "from": "2026-09-20",
+          "to": "2026-12-12",
+          "bands": {
+            "7+": {
+              "odds": 28.0,
+              "sample_count": 9,
+              "median": 28.0,
+              "at_or_below": 5
+            },
+            "0": {
+              "odds": 13.0,
+              "sample_count": 9,
+              "median": 12.0,
+              "at_or_below": 5
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "0-0",
+      "home_handicap": -1,
+      "handicap_result": "draw",
+      "total_selection": "3",
+      "score_selection": "2-1",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52526\",\"2026-12-26\"]",
+      "lock_hash": "d2ad698c6c0ff30f95f9087fcab82bc7c8be8d7828af8648f80ce168490e2863",
+      "locked_at": "2026-12-26T11:35:35.010977+00:00",
+      "league": "英冠",
+      "home_team": "博尔顿",
+      "away_team": "伯恩利",
+      "kickoff_at": "2026-12-26T12:30:00+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "challenger": "1-2",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": true,
+      "risk_scores": [
+        "1-2",
+        "1-0",
+        "3-2"
+      ],
+      "ranked_alternatives": [
+        "2-1",
+        "2-2"
+      ],
+      "outcomes": {
+        "ranked_alternatives": true,
+        "primary": false,
+        "direction": false,
+        "gpt": false,
+        "gpt_direction": false,
+        "structured_risk": false,
+        "reviewed_challenger": false
+      },
+      "actual_score": "2-1",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:40:59.685090+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401880075",
+      "linked_markets": {
+        "home_handicap": -1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 17.0,
+            "score_selection": "0-0",
+            "selection_odds": 17.0,
+            "result": "draw",
+            "result_odds": 3.3,
+            "total": "0",
+            "total_odds": 17.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.48,
+            "possible_half_full_time": {
+              "pp": 5.7
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 6.0,
+            "score_selection": "1-1",
+            "selection_odds": 6.0,
+            "result": "draw",
+            "result_odds": 3.3,
+            "total": "2",
+            "total_odds": 3.9,
+            "handicap": "away_cover",
+            "handicap_odds": 1.48,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 5.7,
+              "fp": 14.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 9.5,
+            "score_selection": "2-2",
+            "selection_odds": 9.5,
+            "result": "draw",
+            "result_odds": 3.3,
+            "total": "4",
+            "total_odds": 4.6,
+            "handicap": "away_cover",
+            "handicap_odds": 1.48,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 5.7,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 175.0,
+            "score_selection": "5-2",
+            "selection_odds": 175.0,
+            "result": "home",
+            "result_odds": 2.25,
+            "total": "7+",
+            "total_odds": 15.5,
+            "handicap": "home_cover",
+            "handicap_odds": 4.6,
+            "possible_half_full_time": {
+              "ss": 3.75,
+              "ps": 5.75,
+              "fs": 22.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 50.0,
+            "result": "home",
+            "result_odds": 2.25,
+            "total": "7+",
+            "total_odds": 15.5,
+            "handicap": "draw",
+            "handicap_odds": 4.06,
+            "possible_half_full_time": {
+              "ss": 3.75,
+              "ps": 5.75,
+              "fs": 22.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 60.0,
+            "result": "away",
+            "result_odds": 2.55,
+            "total": "7+",
+            "total_odds": 15.5,
+            "handicap": "away_cover",
+            "handicap_odds": 1.48,
+            "possible_half_full_time": {
+              "sf": 23.0,
+              "pf": 6.05,
+              "ff": 4.15
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 200.0,
+            "score_selection": "2-5",
+            "selection_odds": 200.0,
+            "result": "away",
+            "result_odds": 2.55,
+            "total": "7+",
+            "total_odds": 15.5,
+            "handicap": "away_cover",
+            "handicap_odds": 1.48,
+            "possible_half_full_time": {
+              "sf": 23.0,
+              "pf": 6.05,
+              "ff": 4.15
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 200.0,
+            "result": "draw",
+            "result_odds": 3.3,
+            "total": "7+",
+            "total_odds": 15.5,
+            "handicap": "away_cover",
+            "handicap_odds": 1.48,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 5.7,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.292,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 17.0,
+            "4": 4.6,
+            "6": 12.0,
+            "7+": 15.5
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true
+          },
+          "missing": [],
+          "combination": "4/6/7+"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "above",
+            "5": "below"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 7.3,
+          "seven": 15.5,
+          "tail": "13to23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 7.3,
+            "6": 12.0,
+            "7+": 15.5
+          },
+          "prompt_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "code_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": "15≤价<23",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "7+"
+        ],
+        "previous_league_quotes": {
+          "as_of": "2026-12-26T11:35:35.010977+00:00",
+          "source": "wencai",
+          "league": "英冠",
+          "from": "2026-09-20",
+          "to": "2026-12-12",
+          "bands": {
+            "7+": {
+              "odds": 15.5,
+              "sample_count": 9,
+              "median": 28.0,
+              "at_or_below": 0
+            },
+            "0": {
+              "odds": 17.0,
+              "sample_count": 9,
+              "median": 12.0,
+              "at_or_below": 7
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "0-0",
+      "home_handicap": -1,
+      "handicap_result": "away_cover",
+      "total_selection": "2",
+      "score_selection": "1-1",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52522\",\"2026-12-26\"]",
+      "lock_hash": "84c699027b7ce92c14a1eee66752ee63b7a4a663e7083f90b276b22e7d57c66c",
+      "locked_at": "2026-12-26T11:35:35.010977+00:00",
+      "league": "英冠",
+      "home_team": "普雷斯顿",
+      "away_team": "德比郡",
+      "kickoff_at": "2026-12-26T15:00:00+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "challenger": "1-0",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": true,
+      "risk_scores": [
+        "1-0",
+        "0-0",
+        "2-2"
+      ],
+      "ranked_alternatives": [
+        "0-1",
+        "1-2"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": true,
+        "direction": true,
+        "gpt": true,
+        "gpt_direction": true,
+        "structured_risk": false,
+        "reviewed_challenger": false
+      },
+      "actual_score": "1-1",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:00.979323+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401880070",
+      "linked_markets": {
+        "home_handicap": -1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 10.5,
+            "score_selection": "0-0",
+            "selection_odds": 10.5,
+            "result": "draw",
+            "result_odds": 2.9,
+            "total": "0",
+            "total_odds": 10.5,
+            "handicap": "away_cover",
+            "handicap_odds": 1.4,
+            "possible_half_full_time": {
+              "pp": 4.1
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 5.2,
+            "score_selection": "1-1",
+            "selection_odds": 5.2,
+            "result": "draw",
+            "result_odds": 2.9,
+            "total": "2",
+            "total_odds": 2.9,
+            "handicap": "away_cover",
+            "handicap_odds": 1.4,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 4.1,
+              "fp": 14.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 11.0,
+            "score_selection": "2-2",
+            "selection_odds": 11.0,
+            "result": "draw",
+            "result_odds": 2.9,
+            "total": "4",
+            "total_odds": 6.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.4,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 4.1,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 300.0,
+            "score_selection": "5-2",
+            "selection_odds": 300.0,
+            "result": "home",
+            "result_odds": 2.44,
+            "total": "7+",
+            "total_odds": 43.0,
+            "handicap": "home_cover",
+            "handicap_odds": 5.6,
+            "possible_half_full_time": {
+              "ss": 4.65,
+              "ps": 5.3,
+              "fs": 31.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 90.0,
+            "result": "home",
+            "result_odds": 2.44,
+            "total": "7+",
+            "total_odds": 43.0,
+            "handicap": "draw",
+            "handicap_odds": 4.05,
+            "possible_half_full_time": {
+              "ss": 4.65,
+              "ps": 5.3,
+              "fs": 31.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 90.0,
+            "result": "away",
+            "result_odds": 2.6,
+            "total": "7+",
+            "total_odds": 43.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.4,
+            "possible_half_full_time": {
+              "sf": 32.0,
+              "pf": 5.35,
+              "ff": 4.7
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 350.0,
+            "score_selection": "2-5",
+            "selection_odds": 350.0,
+            "result": "away",
+            "result_odds": 2.6,
+            "total": "7+",
+            "total_odds": 43.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.4,
+            "possible_half_full_time": {
+              "sf": 32.0,
+              "pf": 5.35,
+              "ff": 4.7
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 400.0,
+            "result": "draw",
+            "result_odds": 2.9,
+            "total": "7+",
+            "total_odds": 43.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.4,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 4.1,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.654,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 10.5,
+            "4": 6.0,
+            "6": 26.0,
+            "7+": 43.0
+          },
+          "flags": {
+            "0": true,
+            "4": false,
+            "6": false,
+            "7+": false
+          },
+          "missing": [],
+          "combination": "0"
+        },
+        "price_profile": {
+          "flags": {
+            "0": true,
+            "4": false,
+            "6": false,
+            "7+": false,
+            "5": false
+          },
+          "zones": {
+            "0": "above",
+            "4": "off",
+            "5": "off"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 12.0,
+          "seven": 43.0,
+          "tail": "ge23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 12.0,
+            "6": 26.0,
+            "7+": 43.0
+          },
+          "prompt_matches": [],
+          "code_matches": [],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": ">23",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "0"
+        ],
+        "zero_below_11": {
+          "price": 10.5,
+          "under_2_5_paths": [
+            {
+              "score": "0-0",
+              "score_odds": 10.5,
+              "score_selection": "0-0",
+              "selection_odds": 10.5,
+              "result": "draw",
+              "result_odds": 2.9,
+              "total": "0",
+              "total_odds": 10.5,
+              "handicap": "away_cover",
+              "handicap_odds": 1.4,
+              "possible_half_full_time": {
+                "pp": 4.1
+              }
+            },
+            {
+              "score": "1-0",
+              "score_odds": 8.0,
+              "score_selection": "1-0",
+              "selection_odds": 8.0,
+              "result": "home",
+              "result_odds": 2.44,
+              "total": "1",
+              "total_odds": 4.3,
+              "handicap": "draw",
+              "handicap_odds": 4.05,
+              "possible_half_full_time": {
+                "ss": 4.65,
+                "ps": 5.3
+              }
+            },
+            {
+              "score": "0-1",
+              "score_odds": 8.0,
+              "score_selection": "0-1",
+              "selection_odds": 8.0,
+              "result": "away",
+              "result_odds": 2.6,
+              "total": "1",
+              "total_odds": 4.3,
+              "handicap": "away_cover",
+              "handicap_odds": 1.4,
+              "possible_half_full_time": {
+                "pf": 5.35,
+                "ff": 4.7
+              }
+            },
+            {
+              "score": "1-1",
+              "score_odds": 5.2,
+              "score_selection": "1-1",
+              "selection_odds": 5.2,
+              "result": "draw",
+              "result_odds": 2.9,
+              "total": "2",
+              "total_odds": 2.9,
+              "handicap": "away_cover",
+              "handicap_odds": 1.4,
+              "possible_half_full_time": {
+                "sp": 14.0,
+                "pp": 4.1,
+                "fp": 14.0
+              }
+            },
+            {
+              "score": "2-0",
+              "score_odds": 11.0,
+              "score_selection": "2-0",
+              "selection_odds": 11.0,
+              "result": "home",
+              "result_odds": 2.44,
+              "total": "2",
+              "total_odds": 2.9,
+              "handicap": "home_cover",
+              "handicap_odds": 5.6,
+              "possible_half_full_time": {
+                "ss": 4.65,
+                "ps": 5.3
+              }
+            },
+            {
+              "score": "0-2",
+              "score_odds": 11.5,
+              "score_selection": "0-2",
+              "selection_odds": 11.5,
+              "result": "away",
+              "result_odds": 2.6,
+              "total": "2",
+              "total_odds": 2.9,
+              "handicap": "away_cover",
+              "handicap_odds": 1.4,
+              "possible_half_full_time": {
+                "pf": 5.35,
+                "ff": 4.7
+              }
+            }
+          ]
+        },
+        "previous_league_quotes": {
+          "as_of": "2026-12-26T11:35:35.010977+00:00",
+          "source": "wencai",
+          "league": "英冠",
+          "from": "2026-09-20",
+          "to": "2026-12-12",
+          "bands": {
+            "7+": {
+              "odds": 43.0,
+              "sample_count": 9,
+              "median": 28.0,
+              "at_or_below": 8
+            },
+            "0": {
+              "odds": 10.5,
+              "sample_count": 9,
+              "median": 12.0,
+              "at_or_below": 3
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "0-2",
+      "home_handicap": -1,
+      "handicap_result": "away_cover",
+      "total_selection": "3",
+      "score_selection": "1-2",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52521\",\"2026-12-26\"]",
+      "lock_hash": "5e15de0adac2e97cce11a04183f3efa41dafae08b243c819a5448e72fbf607c0",
+      "locked_at": "2026-12-26T11:35:35.010977+00:00",
+      "league": "英冠",
+      "home_team": "斯托克城",
+      "away_team": "雷克斯",
+      "kickoff_at": "2026-12-26T15:00:00+00:00",
+      "primary": "1-0",
+      "gpt": "1-0",
+      "challenger": "1-1",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "0-0",
+        "2-1",
+        "0-1"
+      ],
+      "ranked_alternatives": [
+        "1-1",
+        "2-0"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": false,
+        "direction": false,
+        "gpt": false,
+        "gpt_direction": false,
+        "structured_risk": false,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "1-2",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:00.956184+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401879680",
+      "linked_markets": {
+        "home_handicap": -1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 7.5,
+            "score_selection": "0-0",
+            "selection_odds": 7.5,
+            "result": "draw",
+            "result_odds": 2.9,
+            "total": "0",
+            "total_odds": 7.5,
+            "handicap": "away_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "pp": 3.75
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 5.25,
+            "score_selection": "1-1",
+            "selection_odds": 5.25,
+            "result": "draw",
+            "result_odds": 2.9,
+            "total": "2",
+            "total_odds": 2.85,
+            "handicap": "away_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "sp": 15.5,
+              "pp": 3.75,
+              "fp": 15.5
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 16.0,
+            "score_selection": "2-2",
+            "selection_odds": 16.0,
+            "result": "draw",
+            "result_odds": 2.9,
+            "total": "4",
+            "total_odds": 7.4,
+            "handicap": "away_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "sp": 15.5,
+              "pp": 3.75,
+              "fp": 15.5
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 350.0,
+            "score_selection": "5-2",
+            "selection_odds": 350.0,
+            "result": "home",
+            "result_odds": 1.89,
+            "total": "7+",
+            "total_odds": 45.0,
+            "handicap": "home_cover",
+            "handicap_odds": 4.2,
+            "possible_half_full_time": {
+              "ss": 3.5,
+              "ps": 4.35,
+              "fs": 30.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 150.0,
+            "result": "home",
+            "result_odds": 1.89,
+            "total": "7+",
+            "total_odds": 45.0,
+            "handicap": "draw",
+            "handicap_odds": 3.28,
+            "possible_half_full_time": {
+              "ss": 3.5,
+              "ps": 4.35,
+              "fs": 30.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 350.0,
+            "result": "away",
+            "result_odds": 3.76,
+            "total": "7+",
+            "total_odds": 45.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "sf": 37.0,
+              "pf": 7.5,
+              "ff": 6.7
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 600.0,
+            "score_selection": "2-5",
+            "selection_odds": 600.0,
+            "result": "away",
+            "result_odds": 3.76,
+            "total": "7+",
+            "total_odds": 45.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "sf": 37.0,
+              "pf": 7.5,
+              "ff": 6.7
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 600.0,
+            "result": "draw",
+            "result_odds": 2.9,
+            "total": "7+",
+            "total_odds": 45.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "sp": 15.5,
+              "pp": 3.75,
+              "fp": 15.5
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.552,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 7.5,
+            "4": 7.4,
+            "6": 29.0,
+            "7+": 45.0
+          },
+          "flags": {
+            "0": true,
+            "4": false,
+            "6": false,
+            "7+": false
+          },
+          "missing": [],
+          "combination": "0"
+        },
+        "price_profile": {
+          "flags": {
+            "0": true,
+            "4": false,
+            "6": false,
+            "7+": false,
+            "5": false
+          },
+          "zones": {
+            "0": "below",
+            "4": "off",
+            "5": "off"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 16.0,
+          "seven": 45.0,
+          "tail": "ge23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 16.0,
+            "6": 29.0,
+            "7+": 45.0
+          },
+          "prompt_matches": [],
+          "code_matches": [],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": ">23",
+          "0": "7.5≤价<9"
+        },
+        "watch_bands": [
+          "0"
+        ],
+        "zero_below_11": {
+          "price": 7.5,
+          "under_2_5_paths": [
+            {
+              "score": "0-0",
+              "score_odds": 7.5,
+              "score_selection": "0-0",
+              "selection_odds": 7.5,
+              "result": "draw",
+              "result_odds": 2.9,
+              "total": "0",
+              "total_odds": 7.5,
+              "handicap": "away_cover",
+              "handicap_odds": 1.68,
+              "possible_half_full_time": {
+                "pp": 3.75
+              }
+            },
+            {
+              "score": "1-0",
+              "score_odds": 5.25,
+              "score_selection": "1-0",
+              "selection_odds": 5.25,
+              "result": "home",
+              "result_odds": 1.89,
+              "total": "1",
+              "total_odds": 3.9,
+              "handicap": "draw",
+              "handicap_odds": 3.28,
+              "possible_half_full_time": {
+                "ss": 3.5,
+                "ps": 4.35
+              }
+            },
+            {
+              "score": "0-1",
+              "score_odds": 7.25,
+              "score_selection": "0-1",
+              "selection_odds": 7.25,
+              "result": "away",
+              "result_odds": 3.76,
+              "total": "1",
+              "total_odds": 3.9,
+              "handicap": "away_cover",
+              "handicap_odds": 1.68,
+              "possible_half_full_time": {
+                "pf": 7.5,
+                "ff": 6.7
+              }
+            },
+            {
+              "score": "1-1",
+              "score_odds": 5.25,
+              "score_selection": "1-1",
+              "selection_odds": 5.25,
+              "result": "draw",
+              "result_odds": 2.9,
+              "total": "2",
+              "total_odds": 2.85,
+              "handicap": "away_cover",
+              "handicap_odds": 1.68,
+              "possible_half_full_time": {
+                "sp": 15.5,
+                "pp": 3.75,
+                "fp": 15.5
+              }
+            },
+            {
+              "score": "2-0",
+              "score_odds": 7.5,
+              "score_selection": "2-0",
+              "selection_odds": 7.5,
+              "result": "home",
+              "result_odds": 1.89,
+              "total": "2",
+              "total_odds": 2.85,
+              "handicap": "home_cover",
+              "handicap_odds": 4.2,
+              "possible_half_full_time": {
+                "ss": 3.5,
+                "ps": 4.35
+              }
+            },
+            {
+              "score": "0-2",
+              "score_odds": 15.0,
+              "score_selection": "0-2",
+              "selection_odds": 15.0,
+              "result": "away",
+              "result_odds": 3.76,
+              "total": "2",
+              "total_odds": 2.85,
+              "handicap": "away_cover",
+              "handicap_odds": 1.68,
+              "possible_half_full_time": {
+                "pf": 7.5,
+                "ff": 6.7
+              }
+            }
+          ]
+        },
+        "previous_league_quotes": {
+          "as_of": "2026-12-26T11:35:35.010977+00:00",
+          "source": "wencai",
+          "league": "英冠",
+          "from": "2026-09-20",
+          "to": "2026-12-12",
+          "bands": {
+            "7+": {
+              "odds": 45.0,
+              "sample_count": 9,
+              "median": 28.0,
+              "at_or_below": 8
+            },
+            "0": {
+              "odds": 7.5,
+              "sample_count": 9,
+              "median": 12.0,
+              "at_or_below": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "1-1",
+      "home_handicap": -1,
+      "handicap_result": "away_cover",
+      "total_selection": "2",
+      "score_selection": "1-1",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52520\",\"2026-12-26\"]",
+      "lock_hash": "b79ed3e8b281e022bd9d68f1e24760250596e9f40f10b8fb9f4ec2e5101671f0",
+      "locked_at": "2026-12-26T11:35:35.010977+00:00",
+      "league": "英冠",
+      "home_team": "西汉姆联",
+      "away_team": "诺维奇",
+      "kickoff_at": "2026-12-26T15:00:00+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "challenger": "2-1",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "1-2",
+        "2-2",
+        "3-1"
+      ],
+      "ranked_alternatives": [
+        "2-1",
+        "1-0"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": true,
+        "direction": true,
+        "gpt": true,
+        "gpt_direction": true,
+        "structured_risk": false,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "1-1",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:01.667833+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401879679",
+      "linked_markets": {
+        "home_handicap": -1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 16.0,
+            "score_selection": "0-0",
+            "selection_odds": 16.0,
+            "result": "draw",
+            "result_odds": 3.65,
+            "total": "0",
+            "total_odds": 16.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.08,
+            "possible_half_full_time": {
+              "pp": 5.9
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 6.4,
+            "score_selection": "1-1",
+            "selection_odds": 6.4,
+            "result": "draw",
+            "result_odds": 3.65,
+            "total": "2",
+            "total_odds": 3.75,
+            "handicap": "away_cover",
+            "handicap_odds": 2.08,
+            "possible_half_full_time": {
+              "sp": 15.0,
+              "pp": 5.9,
+              "fp": 15.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 11.0,
+            "score_selection": "2-2",
+            "selection_odds": 11.0,
+            "result": "draw",
+            "result_odds": 3.65,
+            "total": "4",
+            "total_odds": 4.5,
+            "handicap": "away_cover",
+            "handicap_odds": 2.08,
+            "possible_half_full_time": {
+              "sp": 15.0,
+              "pp": 5.9,
+              "fp": 15.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 100.0,
+            "score_selection": "5-2",
+            "selection_odds": 100.0,
+            "result": "home",
+            "result_odds": 1.56,
+            "total": "7+",
+            "total_odds": 19.0,
+            "handicap": "home_cover",
+            "handicap_odds": 2.78,
+            "possible_half_full_time": {
+              "ss": 2.4,
+              "ps": 4.35,
+              "fs": 21.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 30.0,
+            "result": "home",
+            "result_odds": 1.56,
+            "total": "7+",
+            "total_odds": 19.0,
+            "handicap": "draw",
+            "handicap_odds": 3.35,
+            "possible_half_full_time": {
+              "ss": 2.4,
+              "ps": 4.35,
+              "fs": 21.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 150.0,
+            "result": "away",
+            "result_odds": 4.45,
+            "total": "7+",
+            "total_odds": 19.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.08,
+            "possible_half_full_time": {
+              "sf": 32.0,
+              "pf": 10.0,
+              "ff": 8.0
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 500.0,
+            "score_selection": "2-5",
+            "selection_odds": 500.0,
+            "result": "away",
+            "result_odds": 4.45,
+            "total": "7+",
+            "total_odds": 19.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.08,
+            "possible_half_full_time": {
+              "sf": 32.0,
+              "pf": 10.0,
+              "ff": 8.0
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 300.0,
+            "result": "draw",
+            "result_odds": 3.65,
+            "total": "7+",
+            "total_odds": 19.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.08,
+            "possible_half_full_time": {
+              "sp": 15.0,
+              "pp": 5.9,
+              "fp": 15.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.357,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 16.0,
+            "4": 4.5,
+            "6": 14.0,
+            "7+": 19.0
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": true
+          },
+          "missing": [],
+          "combination": "4/7+"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": true,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "near",
+            "5": "below"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 8.0,
+          "seven": 19.0,
+          "tail": "13to23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 8.0,
+            "6": 14.0,
+            "7+": 19.0
+          },
+          "prompt_matches": [
+            "7+"
+          ],
+          "code_matches": [
+            "5",
+            "7+"
+          ],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": "15≤价<23",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "7+"
+        ],
+        "previous_league_quotes": {
+          "as_of": "2026-12-26T11:35:35.010977+00:00",
+          "source": "wencai",
+          "league": "英冠",
+          "from": "2026-09-20",
+          "to": "2026-12-12",
+          "bands": {
+            "7+": {
+              "odds": 19.0,
+              "sample_count": 9,
+              "median": 28.0,
+              "at_or_below": 1
+            },
+            "0": {
+              "odds": 16.0,
+              "sample_count": 9,
+              "median": 12.0,
+              "at_or_below": 7
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "1-0",
+      "home_handicap": -1,
+      "handicap_result": "away_cover",
+      "total_selection": "4",
+      "score_selection": "2-2",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52536\",\"2026-12-26\"]",
+      "lock_hash": "1d9ae6061e2b8d3d7d860c686e4c6d3cb38322a99ccfce5433a7bdbeb95bb0ef",
+      "locked_at": "2026-12-26T11:35:35.010977+00:00",
+      "league": "英冠",
+      "home_team": "伍尔弗",
+      "away_team": "斯旺西",
+      "kickoff_at": "2026-12-26T15:00:00+00:00",
+      "primary": "2-1",
+      "gpt": "2-1",
+      "challenger": "1-1",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "3-1",
+        "2-2",
+        "3-2"
+      ],
+      "ranked_alternatives": [
+        "2-0",
+        "1-1"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": false,
+        "direction": false,
+        "gpt": false,
+        "gpt_direction": false,
+        "structured_risk": true,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "2-2",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:02.567602+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401879678",
+      "linked_markets": {
+        "home_handicap": -1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 15.0,
+            "score_selection": "0-0",
+            "selection_odds": 15.0,
+            "result": "draw",
+            "result_odds": 4.25,
+            "total": "0",
+            "total_odds": 15.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.52,
+            "possible_half_full_time": {
+              "pp": 6.35
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 7.0,
+            "score_selection": "1-1",
+            "selection_odds": 7.0,
+            "result": "draw",
+            "result_odds": 4.25,
+            "total": "2",
+            "total_odds": 3.85,
+            "handicap": "away_cover",
+            "handicap_odds": 2.52,
+            "possible_half_full_time": {
+              "sp": 18.0,
+              "pp": 6.35,
+              "fp": 18.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 13.0,
+            "score_selection": "2-2",
+            "selection_odds": 13.0,
+            "result": "draw",
+            "result_odds": 4.25,
+            "total": "4",
+            "total_odds": 4.55,
+            "handicap": "away_cover",
+            "handicap_odds": 2.52,
+            "possible_half_full_time": {
+              "sp": 18.0,
+              "pp": 6.35,
+              "fp": 18.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 100.0,
+            "score_selection": "5-2",
+            "selection_odds": 100.0,
+            "result": "home",
+            "result_odds": 1.36,
+            "total": "7+",
+            "total_odds": 20.0,
+            "handicap": "home_cover",
+            "handicap_odds": 2.33,
+            "possible_half_full_time": {
+              "ss": 2.0,
+              "ps": 4.15,
+              "fs": 22.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 30.0,
+            "result": "home",
+            "result_odds": 1.36,
+            "total": "7+",
+            "total_odds": 20.0,
+            "handicap": "draw",
+            "handicap_odds": 3.2,
+            "possible_half_full_time": {
+              "ss": 2.0,
+              "ps": 4.15,
+              "fs": 22.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 200.0,
+            "result": "away",
+            "result_odds": 5.95,
+            "total": "7+",
+            "total_odds": 20.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.52,
+            "possible_half_full_time": {
+              "sf": 45.0,
+              "pf": 13.0,
+              "ff": 10.0
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 500.0,
+            "score_selection": "2-5",
+            "selection_odds": 500.0,
+            "result": "away",
+            "result_odds": 5.95,
+            "total": "7+",
+            "total_odds": 20.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.52,
+            "possible_half_full_time": {
+              "sf": 45.0,
+              "pf": 13.0,
+              "ff": 10.0
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 400.0,
+            "result": "draw",
+            "result_odds": 4.25,
+            "total": "7+",
+            "total_odds": 20.0,
+            "handicap": "away_cover",
+            "handicap_odds": 2.52,
+            "possible_half_full_time": {
+              "sp": 18.0,
+              "pp": 6.35,
+              "fp": 18.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.429,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 15.0,
+            "4": 4.55,
+            "6": 14.0,
+            "7+": 20.0
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": true
+          },
+          "missing": [],
+          "combination": "4/7+"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": true,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "above",
+            "5": "near"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 8.25,
+          "seven": 20.0,
+          "tail": "13to23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 8.25,
+            "6": 14.0,
+            "7+": 20.0
+          },
+          "prompt_matches": [
+            "7+"
+          ],
+          "code_matches": [
+            "7+"
+          ],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": "15≤价<23",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "7+"
+        ],
+        "previous_league_quotes": {
+          "as_of": "2026-12-26T11:35:35.010977+00:00",
+          "source": "wencai",
+          "league": "英冠",
+          "from": "2026-09-20",
+          "to": "2026-12-12",
+          "bands": {
+            "7+": {
+              "odds": 20.0,
+              "sample_count": 9,
+              "median": 28.0,
+              "at_or_below": 3
+            },
+            "0": {
+              "odds": 15.0,
+              "sample_count": 9,
+              "median": 12.0,
+              "at_or_below": 6
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "0-1",
+      "home_handicap": -1,
+      "handicap_result": "away_cover",
+      "total_selection": "1",
+      "score_selection": "0-1",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52519\",\"2026-12-26\"]",
+      "lock_hash": "07e597291ae5c17d42f12da77945bc00c54c918196a1a0acf8c56a1fb6fb183d",
+      "locked_at": "2026-12-26T11:35:35.010977+00:00",
+      "league": "英冠",
+      "home_team": "加的夫城",
+      "away_team": "米尔沃尔",
+      "kickoff_at": "2026-12-26T15:00:00+00:00",
+      "primary": "2-1",
+      "gpt": "2-1",
+      "challenger": "1-1",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": true,
+      "risk_scores": [
+        "1-1",
+        "3-2",
+        "1-2"
+      ],
+      "ranked_alternatives": [
+        "3-1",
+        "2-2"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": false,
+        "direction": false,
+        "gpt": false,
+        "gpt_direction": false,
+        "structured_risk": false,
+        "reviewed_challenger": false
+      },
+      "actual_score": "0-1",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:01.838640+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401880074",
+      "linked_markets": {
+        "home_handicap": -1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 25.0,
+            "score_selection": "0-0",
+            "selection_odds": 25.0,
+            "result": "draw",
+            "result_odds": 3.9,
+            "total": "0",
+            "total_odds": 25.0,
+            "handicap": "away_cover",
+            "handicap_odds": 1.8,
+            "possible_half_full_time": {
+              "pp": 7.0
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 7.75,
+            "score_selection": "1-1",
+            "selection_odds": 7.75,
+            "result": "draw",
+            "result_odds": 3.9,
+            "total": "2",
+            "total_odds": 4.55,
+            "handicap": "away_cover",
+            "handicap_odds": 1.8,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 7.0,
+              "fp": 14.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 9.5,
+            "score_selection": "2-2",
+            "selection_odds": 9.5,
+            "result": "draw",
+            "result_odds": 3.9,
+            "total": "4",
+            "total_odds": 4.1,
+            "handicap": "away_cover",
+            "handicap_odds": 1.8,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 7.0,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 80.0,
+            "score_selection": "5-2",
+            "selection_odds": 80.0,
+            "result": "home",
+            "result_odds": 1.73,
+            "total": "7+",
+            "total_odds": 11.5,
+            "handicap": "home_cover",
+            "handicap_odds": 3.25,
+            "possible_half_full_time": {
+              "ss": 2.75,
+              "ps": 5.1,
+              "fs": 19.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 20.0,
+            "result": "home",
+            "result_odds": 1.73,
+            "total": "7+",
+            "total_odds": 11.5,
+            "handicap": "draw",
+            "handicap_odds": 3.62,
+            "possible_half_full_time": {
+              "ss": 2.75,
+              "ps": 5.1,
+              "fs": 19.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 50.0,
+            "result": "away",
+            "result_odds": 3.28,
+            "total": "7+",
+            "total_odds": 11.5,
+            "handicap": "away_cover",
+            "handicap_odds": 1.8,
+            "possible_half_full_time": {
+              "sf": 25.0,
+              "pf": 8.0,
+              "ff": 5.25
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 175.0,
+            "score_selection": "2-5",
+            "selection_odds": 175.0,
+            "result": "away",
+            "result_odds": 3.28,
+            "total": "7+",
+            "total_odds": 11.5,
+            "handicap": "away_cover",
+            "handicap_odds": 1.8,
+            "possible_half_full_time": {
+              "sf": 25.0,
+              "pf": 8.0,
+              "ff": 5.25
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 125.0,
+            "result": "draw",
+            "result_odds": 3.9,
+            "total": "7+",
+            "total_odds": 11.5,
+            "handicap": "away_cover",
+            "handicap_odds": 1.8,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 7.0,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.211,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 25.0,
+            "4": 4.1,
+            "6": 9.5,
+            "7+": 11.5
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true
+          },
+          "missing": [],
+          "combination": "4/6/7+"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": true,
+            "7+": true,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "near",
+            "5": "below"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 6.1,
+          "seven": 11.5,
+          "tail": "lt13",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 6.1,
+            "6": 9.5,
+            "7+": 11.5
+          },
+          "prompt_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "code_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": "<15",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "7+"
+        ],
+        "previous_league_quotes": {
+          "as_of": "2026-12-26T11:35:35.010977+00:00",
+          "source": "wencai",
+          "league": "英冠",
+          "from": "2026-09-20",
+          "to": "2026-12-12",
+          "bands": {
+            "7+": {
+              "odds": 11.5,
+              "sample_count": 9,
+              "median": 28.0,
+              "at_or_below": 0
+            },
+            "0": {
+              "odds": 25.0,
+              "sample_count": 9,
+              "median": 12.0,
+              "at_or_below": 9
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "0-1",
+      "home_handicap": 1,
+      "handicap_result": "away_cover",
+      "total_selection": "2",
+      "score_selection": "0-2",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52518\",\"2026-12-26\"]",
+      "lock_hash": "d6f25ae955eb40546217becfe4cf35f65364c02eb075c3622d279e2a5eaa5f92",
+      "locked_at": "2026-12-26T11:35:35.010977+00:00",
+      "league": "英冠",
+      "home_team": "布莱克本",
+      "away_team": "伯明翰",
+      "kickoff_at": "2026-12-26T15:00:00+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "challenger": "1-2",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "2-1",
+        "2-2",
+        "1-3"
+      ],
+      "ranked_alternatives": [
+        "1-2",
+        "0-1"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": false,
+        "direction": false,
+        "gpt": false,
+        "gpt_direction": false,
+        "structured_risk": false,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "0-2",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:02.345717+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401880076",
+      "linked_markets": {
+        "home_handicap": 1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 13.0,
+            "score_selection": "0-0",
+            "selection_odds": 13.0,
+            "result": "draw",
+            "result_odds": 3.27,
+            "total": "0",
+            "total_odds": 13.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "pp": 5.0
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 5.75,
+            "score_selection": "1-1",
+            "selection_odds": 5.75,
+            "result": "draw",
+            "result_odds": 3.27,
+            "total": "2",
+            "total_odds": 3.5,
+            "handicap": "home_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 5.0,
+              "fp": 14.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 11.0,
+            "score_selection": "2-2",
+            "selection_odds": 11.0,
+            "result": "draw",
+            "result_odds": 3.27,
+            "total": "4",
+            "total_odds": 5.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 5.0,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 350.0,
+            "score_selection": "5-2",
+            "selection_odds": 350.0,
+            "result": "home",
+            "result_odds": 3.25,
+            "total": "7+",
+            "total_odds": 24.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "ss": 5.65,
+              "ps": 7.0,
+              "fs": 32.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 100.0,
+            "result": "home",
+            "result_odds": 3.25,
+            "total": "7+",
+            "total_odds": 24.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "ss": 5.65,
+              "ps": 7.0,
+              "fs": 32.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 60.0,
+            "result": "away",
+            "result_odds": 1.9,
+            "total": "7+",
+            "total_odds": 24.0,
+            "handicap": "draw",
+            "handicap_odds": 3.6,
+            "possible_half_full_time": {
+              "sf": 24.0,
+              "pf": 4.85,
+              "ff": 3.2
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 175.0,
+            "score_selection": "2-5",
+            "selection_odds": 175.0,
+            "result": "away",
+            "result_odds": 1.9,
+            "total": "7+",
+            "total_odds": 24.0,
+            "handicap": "away_cover",
+            "handicap_odds": 3.75,
+            "possible_half_full_time": {
+              "sf": 24.0,
+              "pf": 4.85,
+              "ff": 3.2
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 300.0,
+            "result": "draw",
+            "result_odds": 3.27,
+            "total": "7+",
+            "total_odds": 24.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.68,
+            "possible_half_full_time": {
+              "sp": 14.0,
+              "pp": 5.0,
+              "fp": 14.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.5,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 13.0,
+            "4": 5.0,
+            "6": 16.0,
+            "7+": 24.0
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": false
+          },
+          "missing": [],
+          "combination": "4"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": false,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "above",
+            "5": "above"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 9.5,
+          "seven": 24.0,
+          "tail": "ge23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 9.5,
+            "6": 16.0,
+            "7+": 24.0
+          },
+          "prompt_matches": [],
+          "code_matches": [],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": ">23",
+          "0": ">9.5"
+        },
+        "watch_bands": [],
+        "previous_league_quotes": {
+          "as_of": "2026-12-26T11:35:35.010977+00:00",
+          "source": "wencai",
+          "league": "英冠",
+          "from": "2026-09-20",
+          "to": "2026-12-12",
+          "bands": {
+            "7+": {
+              "odds": 24.0,
+              "sample_count": 9,
+              "median": 28.0,
+              "at_or_below": 3
+            },
+            "0": {
+              "odds": 13.0,
+              "sample_count": 9,
+              "median": 12.0,
+              "at_or_below": 5
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "0-0",
+      "home_handicap": 1,
+      "handicap_result": "home_cover",
+      "total_selection": "0",
+      "score_selection": "0-0",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52517\",\"2026-12-26\"]",
+      "lock_hash": "c16c325d0577a958ea49f2a2e6fee88ecbbeb8d81c2810d82ab2dd5cc8bcc3c8",
+      "locked_at": "2026-12-26T11:35:35.010977+00:00",
+      "league": "英冠",
+      "home_team": "林肯城",
+      "away_team": "西布罗姆",
+      "kickoff_at": "2026-12-26T15:00:00+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "challenger": "0-1",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "0-0",
+        "1-0",
+        "0-2"
+      ],
+      "ranked_alternatives": [
+        "0-1",
+        "1-2"
+      ],
+      "outcomes": {
+        "ranked_alternatives": false,
+        "primary": false,
+        "direction": true,
+        "gpt": false,
+        "gpt_direction": true,
+        "structured_risk": true,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "0-0",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:02.733996+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401880072",
+      "linked_markets": {
+        "home_handicap": 1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 8.5,
+            "score_selection": "0-0",
+            "selection_odds": 8.5,
+            "result": "draw",
+            "result_odds": 3.05,
+            "total": "0",
+            "total_odds": 8.5,
+            "handicap": "home_cover",
+            "handicap_odds": 1.72,
+            "possible_half_full_time": {
+              "pp": 4.3
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 5.25,
+            "score_selection": "1-1",
+            "selection_odds": 5.25,
+            "result": "draw",
+            "result_odds": 3.05,
+            "total": "2",
+            "total_odds": 3.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.72,
+            "possible_half_full_time": {
+              "sp": 16.0,
+              "pp": 4.3,
+              "fp": 16.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 13.0,
+            "score_selection": "2-2",
+            "selection_odds": 13.0,
+            "result": "draw",
+            "result_odds": 3.05,
+            "total": "4",
+            "total_odds": 6.3,
+            "handicap": "home_cover",
+            "handicap_odds": 1.72,
+            "possible_half_full_time": {
+              "sp": 16.0,
+              "pp": 4.3,
+              "fp": 16.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 500.0,
+            "score_selection": "5-2",
+            "selection_odds": 500.0,
+            "result": "home",
+            "result_odds": 3.75,
+            "total": "7+",
+            "total_odds": 35.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.72,
+            "possible_half_full_time": {
+              "ss": 6.35,
+              "ps": 7.75,
+              "fs": 35.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 300.0,
+            "result": "home",
+            "result_odds": 3.75,
+            "total": "7+",
+            "total_odds": 35.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.72,
+            "possible_half_full_time": {
+              "ss": 6.35,
+              "ps": 7.75,
+              "fs": 35.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 100.0,
+            "result": "away",
+            "result_odds": 1.84,
+            "total": "7+",
+            "total_odds": 35.0,
+            "handicap": "draw",
+            "handicap_odds": 3.45,
+            "possible_half_full_time": {
+              "sf": 27.0,
+              "pf": 4.5,
+              "ff": 3.1
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 350.0,
+            "score_selection": "2-5",
+            "selection_odds": 350.0,
+            "result": "away",
+            "result_odds": 1.84,
+            "total": "7+",
+            "total_odds": 35.0,
+            "handicap": "away_cover",
+            "handicap_odds": 3.75,
+            "possible_half_full_time": {
+              "sf": 27.0,
+              "pf": 4.5,
+              "ff": 3.1
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 500.0,
+            "result": "draw",
+            "result_odds": 3.05,
+            "total": "7+",
+            "total_odds": 35.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.72,
+            "possible_half_full_time": {
+              "sp": 16.0,
+              "pp": 4.3,
+              "fp": 16.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.458,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 8.5,
+            "4": 6.3,
+            "6": 24.0,
+            "7+": 35.0
+          },
+          "flags": {
+            "0": true,
+            "4": false,
+            "6": false,
+            "7+": false
+          },
+          "missing": [],
+          "combination": "0"
+        },
+        "price_profile": {
+          "flags": {
+            "0": true,
+            "4": false,
+            "6": false,
+            "7+": false,
+            "5": false
+          },
+          "zones": {
+            "0": "near",
+            "4": "off",
+            "5": "off"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 13.0,
+          "seven": 35.0,
+          "tail": "ge23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 13.0,
+            "6": 24.0,
+            "7+": 35.0
+          },
+          "prompt_matches": [],
+          "code_matches": [],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": ">23",
+          "0": "7.5≤价<9"
+        },
+        "watch_bands": [
+          "0"
+        ],
+        "zero_below_11": {
+          "price": 8.5,
+          "under_2_5_paths": [
+            {
+              "score": "0-0",
+              "score_odds": 8.5,
+              "score_selection": "0-0",
+              "selection_odds": 8.5,
+              "result": "draw",
+              "result_odds": 3.05,
+              "total": "0",
+              "total_odds": 8.5,
+              "handicap": "home_cover",
+              "handicap_odds": 1.72,
+              "possible_half_full_time": {
+                "pp": 4.3
+              }
+            },
+            {
+              "score": "1-0",
+              "score_odds": 8.75,
+              "score_selection": "1-0",
+              "selection_odds": 8.75,
+              "result": "home",
+              "result_odds": 3.75,
+              "total": "1",
+              "total_odds": 4.2,
+              "handicap": "home_cover",
+              "handicap_odds": 1.72,
+              "possible_half_full_time": {
+                "ss": 6.35,
+                "ps": 7.75
+              }
+            },
+            {
+              "score": "0-1",
+              "score_odds": 5.8,
+              "score_selection": "0-1",
+              "selection_odds": 5.8,
+              "result": "away",
+              "result_odds": 1.84,
+              "total": "1",
+              "total_odds": 4.2,
+              "handicap": "draw",
+              "handicap_odds": 3.45,
+              "possible_half_full_time": {
+                "pf": 4.5,
+                "ff": 3.1
+              }
+            },
+            {
+              "score": "1-1",
+              "score_odds": 5.25,
+              "score_selection": "1-1",
+              "selection_odds": 5.25,
+              "result": "draw",
+              "result_odds": 3.05,
+              "total": "2",
+              "total_odds": 3.0,
+              "handicap": "home_cover",
+              "handicap_odds": 1.72,
+              "possible_half_full_time": {
+                "sp": 16.0,
+                "pp": 4.3,
+                "fp": 16.0
+              }
+            },
+            {
+              "score": "2-0",
+              "score_odds": 16.0,
+              "score_selection": "2-0",
+              "selection_odds": 16.0,
+              "result": "home",
+              "result_odds": 3.75,
+              "total": "2",
+              "total_odds": 3.0,
+              "handicap": "home_cover",
+              "handicap_odds": 1.72,
+              "possible_half_full_time": {
+                "ss": 6.35,
+                "ps": 7.75
+              }
+            },
+            {
+              "score": "0-2",
+              "score_odds": 7.75,
+              "score_selection": "0-2",
+              "selection_odds": 7.75,
+              "result": "away",
+              "result_odds": 1.84,
+              "total": "2",
+              "total_odds": 3.0,
+              "handicap": "away_cover",
+              "handicap_odds": 3.75,
+              "possible_half_full_time": {
+                "pf": 4.5,
+                "ff": 3.1
+              }
+            }
+          ]
+        },
+        "previous_league_quotes": {
+          "as_of": "2026-12-26T11:35:35.010977+00:00",
+          "source": "wencai",
+          "league": "英冠",
+          "from": "2026-09-20",
+          "to": "2026-12-12",
+          "bands": {
+            "7+": {
+              "odds": 35.0,
+              "sample_count": 9,
+              "median": 28.0,
+              "at_or_below": 6
+            },
+            "0": {
+              "odds": 8.5,
+              "sample_count": 9,
+              "median": 12.0,
+              "at_or_below": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "half_time_score": "1-1",
+      "home_handicap": 1,
+      "handicap_result": "home_cover",
+      "total_selection": "3",
+      "score_selection": "2-1",
+      "fixture_key": "[\"fixture\",\"wencai\",\"52516\",\"2026-12-26\"]",
+      "lock_hash": "ac9adf0f0b3f8c327a919926c8bde92975e19243f5782d1a31e6ed0df001fc58",
+      "locked_at": "2026-12-26T11:35:35.010977+00:00",
+      "league": "英冠",
+      "home_team": "查尔顿",
+      "away_team": "南安普敦",
+      "kickoff_at": "2026-12-26T15:00:00+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "challenger": "1-2",
+      "paired": true,
+      "matrix_to_draw": null,
+      "reviewed": false,
+      "risk_scores": [
+        "2-2",
+        "0-1",
+        "2-3"
+      ],
+      "ranked_alternatives": [
+        "1-2",
+        "2-1"
+      ],
+      "outcomes": {
+        "ranked_alternatives": true,
+        "primary": false,
+        "direction": false,
+        "gpt": false,
+        "gpt_direction": false,
+        "structured_risk": false,
+        "matrix_only_challenger": false
+      },
+      "actual_score": "2-1",
+      "period": "90min",
+      "observed_at": "2026-12-27T08:41:02.988619+00:00",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401880073",
+      "linked_markets": {
+        "home_handicap": 1,
+        "draw_paths": [
+          {
+            "score": "0-0",
+            "score_odds": 17.0,
+            "score_selection": "0-0",
+            "selection_odds": 17.0,
+            "result": "draw",
+            "result_odds": 3.56,
+            "total": "0",
+            "total_odds": 17.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.86,
+            "possible_half_full_time": {
+              "pp": 5.9
+            }
+          },
+          {
+            "score": "1-1",
+            "score_odds": 6.5,
+            "score_selection": "1-1",
+            "selection_odds": 6.5,
+            "result": "draw",
+            "result_odds": 3.56,
+            "total": "2",
+            "total_odds": 3.55,
+            "handicap": "home_cover",
+            "handicap_odds": 1.86,
+            "possible_half_full_time": {
+              "sp": 15.0,
+              "pp": 5.9,
+              "fp": 15.0
+            }
+          },
+          {
+            "score": "2-2",
+            "score_odds": 10.5,
+            "score_selection": "2-2",
+            "selection_odds": 10.5,
+            "result": "draw",
+            "result_odds": 3.56,
+            "total": "4",
+            "total_odds": 4.8,
+            "handicap": "home_cover",
+            "handicap_odds": 1.86,
+            "possible_half_full_time": {
+              "sp": 15.0,
+              "pp": 5.9,
+              "fp": 15.0
+            }
+          }
+        ],
+        "seven_plus_paths": [
+          {
+            "score": "5-2",
+            "score_odds": 350.0,
+            "score_selection": "5-2",
+            "selection_odds": 350.0,
+            "result": "home",
+            "result_odds": 3.7,
+            "total": "7+",
+            "total_odds": 19.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.86,
+            "possible_half_full_time": {
+              "ss": 6.3,
+              "ps": 8.8,
+              "fs": 32.0
+            }
+          },
+          {
+            "score": "4-3",
+            "score_odds": null,
+            "score_selection": "胜其他",
+            "selection_odds": 100.0,
+            "result": "home",
+            "result_odds": 3.7,
+            "total": "7+",
+            "total_odds": 19.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.86,
+            "possible_half_full_time": {
+              "ss": 6.3,
+              "ps": 8.8,
+              "fs": 32.0
+            }
+          },
+          {
+            "score": "3-4",
+            "score_odds": null,
+            "score_selection": "负其他",
+            "selection_odds": 35.0,
+            "result": "away",
+            "result_odds": 1.7,
+            "total": "7+",
+            "total_odds": 19.0,
+            "handicap": "draw",
+            "handicap_odds": 3.5,
+            "possible_half_full_time": {
+              "sf": 21.0,
+              "pf": 4.25,
+              "ff": 2.75
+            }
+          },
+          {
+            "score": "2-5",
+            "score_odds": 100.0,
+            "score_selection": "2-5",
+            "selection_odds": 100.0,
+            "result": "away",
+            "result_odds": 1.7,
+            "total": "7+",
+            "total_odds": 19.0,
+            "handicap": "away_cover",
+            "handicap_odds": 3.16,
+            "possible_half_full_time": {
+              "sf": 21.0,
+              "pf": 4.25,
+              "ff": 2.75
+            }
+          },
+          {
+            "score": "4-4",
+            "score_odds": null,
+            "score_selection": "平其他",
+            "selection_odds": 250.0,
+            "result": "draw",
+            "result_odds": 3.56,
+            "total": "7+",
+            "total_odds": 19.0,
+            "handicap": "home_cover",
+            "handicap_odds": 1.86,
+            "possible_half_full_time": {
+              "sp": 15.0,
+              "pp": 5.9,
+              "fp": 15.0
+            }
+          }
+        ],
+        "seven_to_six_price_ratio": 1.462,
+        "goal_anchors": {
+          "limits": {
+            "0": 11,
+            "4": 5.25,
+            "6": 13,
+            "7+": 23
+          },
+          "prices": {
+            "0": 17.0,
+            "4": 4.8,
+            "6": 13.0,
+            "7+": 19.0
+          },
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": true
+          },
+          "missing": [],
+          "combination": "4/7+"
+        },
+        "price_profile": {
+          "flags": {
+            "0": false,
+            "4": true,
+            "6": false,
+            "7+": true,
+            "5": true
+          },
+          "zones": {
+            "0": "off",
+            "4": "above",
+            "5": "below"
+          },
+          "windows": {
+            "0": [
+              8.5,
+              9.5
+            ],
+            "4": [
+              4.1,
+              4.5
+            ],
+            "5": [
+              8.25,
+              9.25
+            ]
+          },
+          "five": 8.0,
+          "seven": 19.0,
+          "tail": "13to23",
+          "complete": true
+        },
+        "historical_tail": {
+          "prices": {
+            "5": 8.0,
+            "6": 13.0,
+            "7+": 19.0
+          },
+          "prompt_matches": [
+            "7+"
+          ],
+          "code_matches": [
+            "5",
+            "6",
+            "7+"
+          ],
+          "complete": true
+        },
+        "price_groups": {
+          "7+": "15≤价<23",
+          "0": ">9.5"
+        },
+        "watch_bands": [
+          "7+"
+        ],
+        "previous_league_quotes": {
+          "as_of": "2026-12-26T11:35:35.010977+00:00",
+          "source": "wencai",
+          "league": "英冠",
+          "from": "2026-09-20",
+          "to": "2026-12-12",
+          "bands": {
+            "7+": {
+              "odds": 19.0,
+              "sample_count": 9,
+              "median": 28.0,
+              "at_or_below": 1
+            },
+            "0": {
+              "odds": 17.0,
+              "sample_count": 9,
+              "median": 12.0,
+              "at_or_below": 7
             }
           }
         }
