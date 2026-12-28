@@ -1,0 +1,1401 @@
+{
+  "scope": "retrospective_only",
+  "round": "2026-12-12",
+  "snapshot": "data/snapshots/2026-12-12_today_morning_20261212_140552.json",
+  "version": "MAX-v30.1-GPT-RESEARCH",
+  "titan_completed_url": "https://bf.titan007.com/football/Over_20261212.htm",
+  "titan_observed_at": "2026-12-28T07:04:35.799138+00:00",
+  "games": [
+    {
+      "match_num": "周六001",
+      "league": "日职",
+      "home_team": "清水鼓动",
+      "away_team": "神户胜利",
+      "kickoff_at": "2026-12-12T05:00Z",
+      "actual_score": "3-2",
+      "half_time_score": "0-2",
+      "period": "90min",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401877519",
+      "titan_id": "3000580",
+      "observed_at": "2026-12-28T07:14:46.467224+00:00",
+      "titan_postmatch_labels": [
+        "*半球",
+        "2/2.5"
+      ],
+      "shots_on_target": [
+        3,
+        5
+      ],
+      "goals_and_red_cards": [
+        {
+          "minute": "6'",
+          "kind": "goal",
+          "team": "away"
+        },
+        {
+          "minute": "25'",
+          "kind": "goal",
+          "team": "away"
+        },
+        {
+          "minute": "48'",
+          "kind": "goal",
+          "team": "home"
+        },
+        {
+          "minute": "50'",
+          "kind": "goal",
+          "team": "home"
+        },
+        {
+          "minute": "74'",
+          "kind": "goal",
+          "team": "home"
+        }
+      ],
+      "in_screenshot": true,
+      "in_metrics": false,
+      "lock_status": "no_lock"
+    },
+    {
+      "match_num": "周六002",
+      "league": "澳超",
+      "home_team": "中央海岸",
+      "away_team": "布里斯班",
+      "kickoff_at": "2026-12-12T06:00Z",
+      "actual_score": "0-1",
+      "half_time_score": "0-1",
+      "period": "90min",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401892125",
+      "titan_id": "3041410",
+      "observed_at": "2026-12-28T07:14:46.800660+00:00",
+      "titan_postmatch_labels": [
+        "*平/半",
+        "2.5/3"
+      ],
+      "shots_on_target": [
+        3,
+        2
+      ],
+      "goals_and_red_cards": [
+        {
+          "minute": "36'",
+          "kind": "goal",
+          "team": "away"
+        }
+      ],
+      "in_screenshot": true,
+      "in_metrics": false,
+      "lock_status": "after_kickoff",
+      "lock_hash": "bcedbac1a8ae5157767a606ca1b2585b4bd14eb705f44bdd8c2dd058d0c8a2e0",
+      "locked_at": "2026-12-12T06:05:53.312189+00:00"
+    },
+    {
+      "match_num": "周六003",
+      "league": "日职",
+      "home_team": "大阪钢巴",
+      "away_team": "东京绿茵",
+      "kickoff_at": "2026-12-12T07:00Z",
+      "actual_score": "1-0",
+      "half_time_score": "1-0",
+      "period": "90min",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401877496",
+      "titan_id": "3000575",
+      "observed_at": "2026-12-28T07:14:46.462715+00:00",
+      "titan_postmatch_labels": [
+        "半/一",
+        "2.5"
+      ],
+      "shots_on_target": [
+        3,
+        8
+      ],
+      "goals_and_red_cards": [
+        {
+          "minute": "23'",
+          "kind": "goal",
+          "team": "home"
+        }
+      ],
+      "in_screenshot": true,
+      "in_metrics": true,
+      "lock_status": "locked_pre_kickoff",
+      "lock_hash": "86d440d24effa46c4df157e2d0abfdcdbc8c499583e05fb5be1d12e0b96a8672",
+      "locked_at": "2026-12-12T06:05:53.312189+00:00",
+      "primary": "1-0",
+      "gpt": "1-0",
+      "ranked_alternatives": [
+        "1-1",
+        "2-1"
+      ],
+      "risk": [
+        "0-1",
+        "2-2",
+        "3-1"
+      ],
+      "home_handicap": -1,
+      "total_prices": {
+        "0": 10.5,
+        "1": 4.2,
+        "2": 3.1,
+        "3": 3.5,
+        "4": 6.5,
+        "5": 12.0,
+        "6": 22.0,
+        "7+": 35.0
+      },
+      "original_titan": false,
+      "predicted_handicap": "draw",
+      "actual_handicap": "draw",
+      "direction_hit": true,
+      "total_hit": true,
+      "margin_examples_rebuilt": [
+        "1-0",
+        "2-1",
+        "0-1",
+        "1-2",
+        "0-0",
+        "1-1"
+      ],
+      "goal_range_rebuilt": {
+        "0-2": 0.52354,
+        "3-4": 0.35085,
+        "5+": 0.1256
+      }
+    },
+    {
+      "match_num": "周六004",
+      "league": "澳超",
+      "home_team": "墨胜利",
+      "away_team": "纽喷气机",
+      "kickoff_at": "2026-12-12T08:40Z",
+      "actual_score": "2-1",
+      "half_time_score": "1-0",
+      "period": "90min",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401892124",
+      "titan_id": "3041411",
+      "observed_at": "2026-12-28T07:14:46.338554+00:00",
+      "titan_postmatch_labels": [
+        "半球",
+        "3/3.5"
+      ],
+      "shots_on_target": [
+        6,
+        4
+      ],
+      "goals_and_red_cards": [
+        {
+          "minute": "5'",
+          "kind": "goal",
+          "team": "home"
+        },
+        {
+          "minute": "49'",
+          "kind": "goal",
+          "team": "home"
+        },
+        {
+          "minute": "72'",
+          "kind": "goal",
+          "team": "away"
+        },
+        {
+          "minute": "82'",
+          "kind": "red-card",
+          "team": "away"
+        }
+      ],
+      "in_screenshot": true,
+      "in_metrics": true,
+      "lock_status": "locked_pre_kickoff",
+      "lock_hash": "6aaf383edc85f5e348af20df7f3d5133715ee0098341e76a5f23542291c92096",
+      "locked_at": "2026-12-12T06:05:53.312189+00:00",
+      "primary": "2-1",
+      "gpt": "2-1",
+      "ranked_alternatives": [
+        "1-1",
+        "2-2"
+      ],
+      "risk": [
+        "1-2",
+        "3-1"
+      ],
+      "home_handicap": -1,
+      "total_prices": {
+        "0": 23.0,
+        "1": 7.75,
+        "2": 4.55,
+        "3": 3.6,
+        "4": 4.15,
+        "5": 6.25,
+        "6": 10.0,
+        "7+": 12.0
+      },
+      "original_titan": false,
+      "predicted_handicap": "draw",
+      "actual_handicap": "draw",
+      "direction_hit": true,
+      "total_hit": true,
+      "margin_examples_rebuilt": [
+        "1-0",
+        "3-2",
+        "4-3",
+        "0-1",
+        "2-3",
+        "3-4",
+        "3-3",
+        "4-2"
+      ],
+      "goal_range_rebuilt": {
+        "0-2": 0.31274,
+        "3-4": 0.41355,
+        "5+": 0.27371
+      }
+    },
+    {
+      "match_num": "周六005",
+      "league": "英冠",
+      "home_team": "斯托克城",
+      "away_team": "西布罗姆",
+      "kickoff_at": "2026-12-12T12:30Z",
+      "actual_score": "1-0",
+      "half_time_score": "1-0",
+      "period": "90min",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401880091",
+      "titan_id": "3008398",
+      "observed_at": "2026-12-28T07:14:46.897748+00:00",
+      "titan_postmatch_labels": [
+        "平手",
+        "2.5"
+      ],
+      "shots_on_target": [
+        1,
+        3
+      ],
+      "goals_and_red_cards": [
+        {
+          "minute": "15'",
+          "kind": "goal",
+          "team": "home"
+        }
+      ],
+      "in_screenshot": true,
+      "in_metrics": true,
+      "lock_status": "locked_pre_kickoff",
+      "lock_hash": "9a194b7a46c66b43790dd8224f82405bf10d78253898e890e18d6320409d7bec",
+      "locked_at": "2026-12-12T06:05:53.312189+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "ranked_alternatives": [
+        "0-1",
+        "0-0"
+      ],
+      "risk": [
+        "2-2",
+        "1-0"
+      ],
+      "home_handicap": 1,
+      "total_prices": {
+        "0": 9.0,
+        "1": 4.35,
+        "2": 3.1,
+        "3": 3.65,
+        "4": 6.1,
+        "5": 12.5,
+        "6": 22.0,
+        "7+": 36.0
+      },
+      "original_titan": false,
+      "predicted_handicap": "home_cover",
+      "actual_handicap": "home_cover",
+      "direction_hit": false,
+      "total_hit": false,
+      "margin_examples_rebuilt": [
+        "0-0",
+        "1-1",
+        "0-1",
+        "1-2",
+        "1-0"
+      ],
+      "goal_range_rebuilt": {
+        "0-2": 0.52887,
+        "3-4": 0.34901,
+        "5+": 0.12213
+      }
+    },
+    {
+      "match_num": "周六006",
+      "league": "西甲",
+      "home_team": "莱万特",
+      "away_team": "阿拉维斯",
+      "kickoff_at": "2026-12-12T13:00Z",
+      "actual_score": "3-3",
+      "half_time_score": "2-0",
+      "period": "90min",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401882771",
+      "titan_id": "3013797",
+      "observed_at": "2026-12-28T07:14:47.538177+00:00",
+      "titan_postmatch_labels": [
+        "平手",
+        "2.5"
+      ],
+      "shots_on_target": [
+        5,
+        4
+      ],
+      "goals_and_red_cards": [
+        {
+          "minute": "5'",
+          "kind": "goal",
+          "team": "home"
+        },
+        {
+          "minute": "18'",
+          "kind": "goal",
+          "team": "home"
+        },
+        {
+          "minute": "51'",
+          "kind": "goal---header",
+          "team": "home"
+        },
+        {
+          "minute": "56'",
+          "kind": "goal",
+          "team": "away"
+        },
+        {
+          "minute": "64'",
+          "kind": "penalty---scored",
+          "team": "away"
+        },
+        {
+          "minute": "90'+3'",
+          "kind": "red-card",
+          "team": "away"
+        },
+        {
+          "minute": "90'+12'",
+          "kind": "penalty---scored",
+          "team": "away"
+        }
+      ],
+      "in_screenshot": true,
+      "in_metrics": true,
+      "lock_status": "locked_pre_kickoff",
+      "lock_hash": "0d5aae6f0d75663e2c2222dc881f98e47d5acd899a4c167ab7c94c9fb3b85394",
+      "locked_at": "2026-12-12T06:05:53.312189+00:00",
+      "primary": "1-1",
+      "gpt": "1-2",
+      "ranked_alternatives": [
+        "1-2",
+        "0-1"
+      ],
+      "risk": [
+        "2-2",
+        "1-3",
+        "2-1"
+      ],
+      "home_handicap": -1,
+      "total_prices": {
+        "0": 13.0,
+        "1": 5.0,
+        "2": 3.3,
+        "3": 3.45,
+        "4": 5.25,
+        "5": 9.5,
+        "6": 19.0,
+        "7+": 28.0
+      },
+      "original_titan": true,
+      "predicted_handicap": "away_cover",
+      "actual_handicap": "away_cover",
+      "direction_hit": true,
+      "total_hit": false,
+      "margin_examples_rebuilt": [
+        "0-1",
+        "1-2",
+        "1-0",
+        "2-1"
+      ],
+      "goal_range_rebuilt": {
+        "0-2": 0.46252,
+        "3-4": 0.38307,
+        "5+": 0.15441
+      }
+    },
+    {
+      "match_num": "周六007",
+      "league": "意甲",
+      "home_team": "卡利亚里",
+      "away_team": "威尼斯",
+      "kickoff_at": "2026-12-12T14:00Z",
+      "actual_score": "0-0",
+      "half_time_score": "0-0",
+      "period": "90min",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401874820",
+      "titan_id": "2993896",
+      "observed_at": "2026-12-28T07:14:47.330662+00:00",
+      "titan_postmatch_labels": [
+        "平手",
+        "2.5"
+      ],
+      "shots_on_target": [
+        4,
+        1
+      ],
+      "goals_and_red_cards": [],
+      "in_screenshot": true,
+      "in_metrics": true,
+      "lock_status": "locked_pre_kickoff",
+      "lock_hash": "d422ff4bbd0705574cb3b4669aa5f5da96141656fc9ed4aaf7d7b932113f0f3d",
+      "locked_at": "2026-12-12T06:05:53.312189+00:00",
+      "primary": "1-1",
+      "gpt": "1-1",
+      "ranked_alternatives": [
+        "0-1",
+        "0-0"
+      ],
+      "risk": [
+        "1-0",
+        "2-2"
+      ],
+      "home_handicap": -1,
+      "total_prices": {
+        "0": 10.5,
+        "1": 4.15,
+        "2": 3.35,
+        "3": 3.55,
+        "4": 5.9,
+        "5": 11.5,
+        "6": 20.0,
+        "7+": 32.0
+      },
+      "original_titan": true,
+      "predicted_handicap": "away_cover",
+      "actual_handicap": "away_cover",
+      "direction_hit": true,
+      "total_hit": false,
+      "margin_examples_rebuilt": [
+        "1-0",
+        "2-1",
+        "0-0",
+        "1-1",
+        "0-1",
+        "1-2"
+      ],
+      "goal_range_rebuilt": {
+        "0-2": 0.50611,
+        "3-4": 0.35977,
+        "5+": 0.13413
+      }
+    },
+    {
+      "match_num": "周六008",
+      "league": "德甲",
+      "home_team": "多特蒙德",
+      "away_team": "奥格斯堡",
+      "kickoff_at": "2026-12-12T14:30Z",
+      "actual_score": "4-2",
+      "half_time_score": "4-0",
+      "period": "90min",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401884709",
+      "titan_id": "3018895",
+      "observed_at": "2026-12-28T07:14:47.232127+00:00",
+      "titan_postmatch_labels": [
+        "一/球半",
+        "3.5"
+      ],
+      "shots_on_target": [
+        7,
+        6
+      ],
+      "goals_and_red_cards": [
+        {
+          "minute": "17'",
+          "kind": "own-goal",
+          "team": "home"
+        },
+        {
+          "minute": "27'",
+          "kind": "goal",
+          "team": "home"
+        },
+        {
+          "minute": "36'",
+          "kind": "goal---header",
+          "team": "home"
+        },
+        {
+          "minute": "41'",
+          "kind": "goal",
+          "team": "home"
+        },
+        {
+          "minute": "46'",
+          "kind": "goal",
+          "team": "away"
+        },
+        {
+          "minute": "69'",
+          "kind": "goal",
+          "team": "away"
+        }
+      ],
+      "in_screenshot": true,
+      "in_metrics": true,
+      "lock_status": "locked_pre_kickoff",
+      "lock_hash": "3f7bbef937d8b26834081ac7a19d5c264070644c9a5cf711b4eafbb1720a2b00",
+      "locked_at": "2026-12-12T06:05:53.312189+00:00",
+      "primary": "2-1",
+      "gpt": "2-1",
+      "ranked_alternatives": [
+        "1-1",
+        "3-1"
+      ],
+      "risk": [
+        "1-2",
+        "2-2",
+        "2-3"
+      ],
+      "home_handicap": -1,
+      "total_prices": {
+        "0": 31.0,
+        "1": 9.05,
+        "2": 4.9,
+        "3": 3.7,
+        "4": 4.15,
+        "5": 5.75,
+        "6": 8.75,
+        "7+": 9.25
+      },
+      "original_titan": true,
+      "predicted_handicap": "draw",
+      "actual_handicap": "home_cover",
+      "direction_hit": true,
+      "total_hit": false,
+      "margin_examples_rebuilt": [
+        "1-0",
+        "3-2",
+        "4-3",
+        "0-1",
+        "2-3",
+        "3-4",
+        "3-3",
+        "4-2"
+      ],
+      "goal_range_rebuilt": {
+        "0-2": 0.2765,
+        "3-4": 0.40756,
+        "5+": 0.31594
+      }
+    },
+    {
+      "match_num": "周六009",
+      "league": "德甲",
+      "home_team": "帕德博恩",
+      "away_team": "埃沃斯堡",
+      "kickoff_at": "2026-12-12T14:30Z",
+      "actual_score": "1-4",
+      "half_time_score": "0-2",
+      "period": "90min",
+      "source_url": "https://www.espn.com/soccer/match/_/gameId/401884701",
+      "titan_id": "3018899",
+      "observed_at": "2026-12-28T07:14:47.592692+00:00",
+      "titan_postmatch_labels": [
+        "平/半",
+        "3"
+      ],
+      "shots_on_target": [
+        4,
+        9
+      ],
+      "goals_and_red_cards": [
+        {
+          "minute": "43'",
+          "kind": "goal",
+          "team": "away"
+        },
+        {
+          "minute": "45'+1'",
+          "kind": "goal",
+          "team": "away"
+        },
+        {
+          "minute": "49'",
+          "kind": "goal",
+          "team": "away"
+        },
+        {
+          "minute": "51'",
+          "kind": "goal",
+          "team": "away"
+        },
+        {
+          "minute": "81'",
+          "kind": "goal",
+          "team": "home"
+        }
+      ],
+      "in_screenshot": false,
+      "in_metrics": false,
+      "lock_status": "locked_pre_kickoff",
+      "lock_hash": "781c589ebae719ba1009bb58ea9b903b9363e8c620e383a855d120f064bee003",
+      "locked_at": "2026-12-12T06:05:53.312189+00:00",
+      "primary": "2-1",
+      "gpt": "2-1",
+      "ranked_alternatives": [
+        "1-0",
+        "1-1"
+      ],
+      "risk": [
+        "3-1",
+        "1-2",
+        "2-2"
+      ],
+      "home_handicap": -1,
+      "total_prices": {
+        "0": 21.0,
+        "1": 7.7,
+        "2": 4.3,
+        "3": 3.45,
+        "4": 4.25,
+        "5": 6.55,
+        "6": 10.5,
+        "7+": 14.0
+      },
+      "original_titan": false,
+      "predicted_handicap": "draw",
+      "actual_handicap": "away_cover",
+      "direction_hit": false,
+      "total_hit": false,
+      "margin_examples_rebuilt": [
+        "1-0",
+        "3-2",
+        "4-3",
+        "0-1",
+        "2-3",
+        "3-4",
+        "4-2",
+        "3-3"
+      ],
+      "goal_range_rebuilt": {
+        "0-2": 0.32685,
+        "3-4": 0.4186,
+        "5+": 0.25455
+      }
+    }
+  ],
+  "metrics": {
+    "n": 6,
+    "primary": 2,
+    "direction": 5,
+    "handicap": 5,
+    "top3": 3,
+    "risk_only": 1,
+    "exact_goals": 2
+  },
+  "settlements_as_of": "2026-12-27T08:44:39.061002+00:00",
+  "audit": {
+    "all": {
+      "n": 164,
+      "primary_exact": 19,
+      "ranked_exact": 53,
+      "risk_only_exact": 28,
+      "actual_five_plus": 33,
+      "primary_five_plus": 0,
+      "ranked_five_plus": 4,
+      "risk_only_five_plus": 43,
+      "covered_in_ranked": 2,
+      "covered_in_risk_only": 10,
+      "absent_from_both": 21,
+      "five_plus_exact_any_slot": 3
+    },
+    "v37": {
+      "n": 18,
+      "primary_exact": 5,
+      "ranked_exact": 8,
+      "risk_only_exact": 4,
+      "actual_five_plus": 1,
+      "primary_five_plus": 0,
+      "ranked_five_plus": 1,
+      "risk_only_five_plus": 7,
+      "covered_in_ranked": 0,
+      "covered_in_risk_only": 1,
+      "absent_from_both": 0,
+      "five_plus_exact_any_slot": 0
+    },
+    "four_bands_low": {
+      "n": 69,
+      "primary_exact": 6,
+      "ranked_exact": 22,
+      "risk_only_exact": 7,
+      "actual_five_plus": 22,
+      "primary_five_plus": 0,
+      "ranked_five_plus": 4,
+      "risk_only_five_plus": 37,
+      "covered_in_ranked": 2,
+      "covered_in_risk_only": 10,
+      "absent_from_both": 10,
+      "five_plus_exact_any_slot": 3
+    },
+    "zero_low": {
+      "n": 26,
+      "primary_exact": 4,
+      "ranked_exact": 7,
+      "risk_only_exact": 9,
+      "actual_five_plus": 1,
+      "primary_five_plus": 0,
+      "ranked_five_plus": 0,
+      "risk_only_five_plus": 0,
+      "covered_in_ranked": 0,
+      "covered_in_risk_only": 0,
+      "absent_from_both": 1,
+      "five_plus_exact_any_slot": 0
+    }
+  },
+  "prematch_source_check_20261228": [
+    {
+      "match_num": "周一001",
+      "league": "澳超",
+      "home_team": "悉尼FC",
+      "away_team": "麦克阿瑟",
+      "match_id": "sporttery:2043704",
+      "kickoff_at": "2026-12-28T08:00:00+00:00",
+      "market_type": "open",
+      "give_ball": -1,
+      "source_url": "https://webapi.sporttery.cn/gateway/uniform/football/getMatchCalculatorV1.qry?channel=c&poolCode=hhad,had,ttg,crs,hafu",
+      "captured_at": "2026-12-28T07:14:08.599185+00:00",
+      "analysis_cutoff": "2026-12-28T07:14:12.863987+00:00",
+      "ttg": {
+        "0": 17.5,
+        "1": 6.45,
+        "2": 4.2,
+        "3": 3.3,
+        "4": 4.2,
+        "5": 7.7,
+        "6": 13.5,
+        "7+": 17.0
+      },
+      "result": {
+        "home": 1.71,
+        "draw": 3.4,
+        "away": 3.85
+      },
+      "titan": {
+        "source_url": "https://txt.titan007.com/1x2/3041422.js",
+        "fixture_id": "3041422",
+        "captured_at": "2026-12-28T07:14:12.647712+00:00",
+        "quotes": [
+          {
+            "bookmaker": "Bet 365",
+            "home": 1.8,
+            "draw": 3.8,
+            "away": 4.0,
+            "history": [
+              {
+                "quoted_at": "2026-12-13T21:12:00+08:00",
+                "home": 1.9,
+                "draw": 3.7,
+                "away": 3.7
+              },
+              {
+                "quoted_at": "2026-12-28T14:22:00+08:00",
+                "home": 1.8,
+                "draw": 3.8,
+                "away": 4.0
+              }
+            ]
+          },
+          {
+            "bookmaker": "Macauslot",
+            "home": 1.85,
+            "draw": 3.63,
+            "away": 3.23,
+            "history": [
+              {
+                "quoted_at": "2026-12-21T15:01:00+08:00",
+                "home": 1.81,
+                "draw": 3.5,
+                "away": 3.5
+              },
+              {
+                "quoted_at": "2026-12-28T15:13:00+08:00",
+                "home": 1.85,
+                "draw": 3.63,
+                "away": 3.23
+              }
+            ]
+          },
+          {
+            "bookmaker": "William Hill",
+            "home": 1.83,
+            "draw": 3.6,
+            "away": 3.75,
+            "history": [
+              {
+                "quoted_at": "2026-12-13T19:17:00+08:00",
+                "home": 1.85,
+                "draw": 3.5,
+                "away": 3.6
+              },
+              {
+                "quoted_at": "2026-12-28T14:27:00+08:00",
+                "home": 1.83,
+                "draw": 3.6,
+                "away": 3.75
+              }
+            ]
+          },
+          {
+            "bookmaker": "Pinnacle",
+            "home": 1.92,
+            "draw": 3.9,
+            "away": 3.95,
+            "history": [
+              {
+                "quoted_at": "2026-12-21T16:12:00+08:00",
+                "home": 1.83,
+                "draw": 3.76,
+                "away": 4.02
+              },
+              {
+                "quoted_at": "2026-12-28T15:13:00+08:00",
+                "home": 1.92,
+                "draw": 3.9,
+                "away": 3.95
+              }
+            ]
+          }
+        ]
+      },
+      "espn": {
+        "source": "espn",
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/aus.1/summary?event=401892113",
+        "captured_at": "2026-12-28T07:14:09.336284+00:00",
+        "event_id": "401892113",
+        "book": "DraftKings",
+        "h2h": {
+          "home": 1.8696,
+          "draw": 3.8,
+          "away": 3.85
+        },
+        "spreads": {
+          "home": 1.8,
+          "away": 1.9091,
+          "point": -0.5
+        },
+        "totals": {
+          "over": 1.6061,
+          "under": 2.25,
+          "point": 2.5
+        },
+        "quoted_at": null,
+        "kind": "observation",
+        "note": "十进制赔率；主队让球为负，报价更新时间未知，仅作采集时点对照。"
+      },
+      "starters": {
+        "home": 11,
+        "away": 11
+      },
+      "formation": {
+        "home": "4-2-3-1",
+        "away": "4-2-3-1"
+      },
+      "recent_five": {
+        "home": {
+          "sample_count": 5,
+          "wins": 3,
+          "draws": 2,
+          "losses": 0,
+          "goals_for": 9,
+          "goals_against": 4
+        },
+        "away": {
+          "sample_count": 5,
+          "wins": 3,
+          "draws": 0,
+          "losses": 2,
+          "goals_for": 8,
+          "goals_against": 6
+        }
+      }
+    },
+    {
+      "match_num": "周一002",
+      "league": "葡超",
+      "home_team": "马里迪莫",
+      "away_team": "布拉加",
+      "match_id": "sporttery:2043705",
+      "kickoff_at": "2026-12-28T18:00:00+00:00",
+      "market_type": "open",
+      "give_ball": 1,
+      "source_url": "https://webapi.sporttery.cn/gateway/uniform/football/getMatchCalculatorV1.qry?channel=c&poolCode=hhad,had,ttg,crs,hafu",
+      "captured_at": "2026-12-28T07:14:08.599185+00:00",
+      "analysis_cutoff": "2026-12-28T07:14:12.972639+00:00",
+      "ttg": {
+        "0": 14.5,
+        "1": 5.0,
+        "2": 3.4,
+        "3": 3.3,
+        "4": 5.3,
+        "5": 9.3,
+        "6": 18.0,
+        "7+": 27.0
+      },
+      "result": {
+        "home": 5.15,
+        "draw": 3.65,
+        "away": 1.49
+      },
+      "titan": {
+        "source_url": "https://txt.titan007.com/1x2/3023571.js",
+        "fixture_id": "3023571",
+        "captured_at": "2026-12-28T07:14:12.627688+00:00",
+        "quotes": [
+          {
+            "bookmaker": "Bet 365",
+            "home": 4.75,
+            "draw": 3.8,
+            "away": 1.67,
+            "history": [
+              {
+                "quoted_at": "2026-12-21T23:11:00+08:00",
+                "home": 6.0,
+                "draw": 3.9,
+                "away": 1.53
+              },
+              {
+                "quoted_at": "2026-12-28T15:10:00+08:00",
+                "home": 4.75,
+                "draw": 3.8,
+                "away": 1.67
+              }
+            ]
+          },
+          {
+            "bookmaker": "Macauslot",
+            "home": 4.2,
+            "draw": 3.67,
+            "away": 1.63,
+            "history": [
+              {
+                "quoted_at": "2026-12-25T16:09:00+08:00",
+                "home": 4.8,
+                "draw": 3.58,
+                "away": 1.57
+              },
+              {
+                "quoted_at": "2026-12-28T14:49:00+08:00",
+                "home": 4.2,
+                "draw": 3.67,
+                "away": 1.63
+              }
+            ]
+          },
+          {
+            "bookmaker": "William Hill",
+            "home": 4.8,
+            "draw": 3.6,
+            "away": 1.67,
+            "history": [
+              {
+                "quoted_at": "2026-12-21T20:51:00+08:00",
+                "home": 6.0,
+                "draw": 3.8,
+                "away": 1.5
+              },
+              {
+                "quoted_at": "2026-12-28T14:40:00+08:00",
+                "home": 4.8,
+                "draw": 3.6,
+                "away": 1.67
+              }
+            ]
+          },
+          {
+            "bookmaker": "Pinnacle",
+            "home": 5.36,
+            "draw": 3.99,
+            "away": 1.68,
+            "history": [
+              {
+                "quoted_at": "2026-12-23T03:11:00+08:00",
+                "home": 4.72,
+                "draw": 3.7,
+                "away": 1.72
+              },
+              {
+                "quoted_at": "2026-12-28T14:52:00+08:00",
+                "home": 5.36,
+                "draw": 3.99,
+                "away": 1.68
+              }
+            ]
+          }
+        ]
+      },
+      "espn": {
+        "source": "espn",
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/por.1/summary?event=401885354",
+        "captured_at": "2026-12-28T07:14:09.967314+00:00",
+        "event_id": "401885354",
+        "book": "DraftKings",
+        "h2h": {
+          "home": 4.9,
+          "draw": 3.85,
+          "away": 1.6897
+        },
+        "spreads": {
+          "home": 2.15,
+          "away": 1.625,
+          "point": 0.5
+        },
+        "totals": {
+          "over": 1.8,
+          "under": 1.9524,
+          "point": 2.5
+        },
+        "quoted_at": null,
+        "kind": "observation",
+        "note": "十进制赔率；主队让球为负，报价更新时间未知，仅作采集时点对照。"
+      },
+      "starters": null,
+      "formation": null,
+      "recent_five": {
+        "home": {
+          "sample_count": 5,
+          "wins": 1,
+          "draws": 1,
+          "losses": 3,
+          "goals_for": 9,
+          "goals_against": 9
+        },
+        "away": {
+          "sample_count": 5,
+          "wins": 3,
+          "draws": 0,
+          "losses": 2,
+          "goals_for": 12,
+          "goals_against": 10
+        }
+      }
+    },
+    {
+      "match_num": "周一003",
+      "league": "葡超",
+      "home_team": "吉维森特",
+      "away_team": "阿罗卡",
+      "match_id": "sporttery:2043706",
+      "kickoff_at": "2026-12-28T18:45:00+00:00",
+      "market_type": "open",
+      "give_ball": -1,
+      "source_url": "https://webapi.sporttery.cn/gateway/uniform/football/getMatchCalculatorV1.qry?channel=c&poolCode=hhad,had,ttg,crs,hafu",
+      "captured_at": "2026-12-28T07:14:08.599185+00:00",
+      "analysis_cutoff": "2026-12-28T07:14:12.975289+00:00",
+      "ttg": {
+        "0": 10.0,
+        "1": 4.4,
+        "2": 3.05,
+        "3": 3.35,
+        "4": 6.3,
+        "5": 13.0,
+        "6": 25.0,
+        "7+": 40.0
+      },
+      "result": {
+        "home": 1.94,
+        "draw": 2.86,
+        "away": 3.65
+      },
+      "titan": {
+        "source_url": "https://txt.titan007.com/1x2/3023570.js",
+        "fixture_id": "3023570",
+        "captured_at": "2026-12-28T07:14:12.664605+00:00",
+        "quotes": [
+          {
+            "bookmaker": "Bet 365",
+            "home": 2.05,
+            "draw": 3.25,
+            "away": 3.8,
+            "history": [
+              {
+                "quoted_at": "2026-12-21T23:46:00+08:00",
+                "home": 2.1,
+                "draw": 3.3,
+                "away": 3.4
+              },
+              {
+                "quoted_at": "2026-12-28T14:57:00+08:00",
+                "home": 2.05,
+                "draw": 3.25,
+                "away": 3.8
+              }
+            ]
+          },
+          {
+            "bookmaker": "Macauslot",
+            "home": 2.05,
+            "draw": 3.18,
+            "away": 3.11,
+            "history": [
+              {
+                "quoted_at": "2026-12-25T16:09:00+08:00",
+                "home": 1.98,
+                "draw": 3.08,
+                "away": 3.38
+              },
+              {
+                "quoted_at": "2026-12-28T14:59:00+08:00",
+                "home": 2.05,
+                "draw": 3.18,
+                "away": 3.11
+              }
+            ]
+          },
+          {
+            "bookmaker": "William Hill",
+            "home": 2.05,
+            "draw": 3.1,
+            "away": 3.6,
+            "history": [
+              {
+                "quoted_at": "2026-12-21T20:51:00+08:00",
+                "home": 2.05,
+                "draw": 3.25,
+                "away": 3.4
+              },
+              {
+                "quoted_at": "2026-12-28T14:53:00+08:00",
+                "home": 2.05,
+                "draw": 3.1,
+                "away": 3.6
+              }
+            ]
+          },
+          {
+            "bookmaker": "Pinnacle",
+            "home": 2.09,
+            "draw": 3.34,
+            "away": 3.94,
+            "history": [
+              {
+                "quoted_at": "2026-12-21T20:42:00+08:00",
+                "home": 2.08,
+                "draw": 3.3,
+                "away": 3.65
+              },
+              {
+                "quoted_at": "2026-12-28T14:51:00+08:00",
+                "home": 2.09,
+                "draw": 3.34,
+                "away": 3.94
+              }
+            ]
+          }
+        ]
+      },
+      "espn": {
+        "source": "espn",
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/por.1/summary?event=401885355",
+        "captured_at": "2026-12-28T07:14:10.436881+00:00",
+        "event_id": "401885355",
+        "book": "DraftKings",
+        "h2h": {
+          "home": 2.1,
+          "draw": 3.25,
+          "away": 3.65
+        },
+        "spreads": {
+          "home": 2.0,
+          "away": 1.7143,
+          "point": -0.5
+        },
+        "totals": {
+          "over": 2.1,
+          "under": 1.6897,
+          "point": 2.5
+        },
+        "quoted_at": null,
+        "kind": "observation",
+        "note": "十进制赔率；主队让球为负，报价更新时间未知，仅作采集时点对照。"
+      },
+      "starters": null,
+      "formation": null,
+      "recent_five": {
+        "home": {
+          "sample_count": 5,
+          "wins": 3,
+          "draws": 0,
+          "losses": 2,
+          "goals_for": 8,
+          "goals_against": 7
+        },
+        "away": {
+          "sample_count": 5,
+          "wins": 0,
+          "draws": 3,
+          "losses": 2,
+          "goals_for": 5,
+          "goals_against": 7
+        }
+      }
+    },
+    {
+      "match_num": "周一004",
+      "league": "葡超",
+      "home_team": "波尔图",
+      "away_team": "葡国民",
+      "match_id": "sporttery:2043707",
+      "kickoff_at": "2026-12-28T20:45:00+00:00",
+      "market_type": "handicap_only",
+      "give_ball": -2,
+      "source_url": "https://webapi.sporttery.cn/gateway/uniform/football/getMatchCalculatorV1.qry?channel=c&poolCode=hhad,had,ttg,crs,hafu",
+      "captured_at": "2026-12-28T07:14:08.599185+00:00",
+      "analysis_cutoff": "2026-12-28T07:14:12.978321+00:00",
+      "ttg": {
+        "0": 31.0,
+        "1": 8.5,
+        "2": 5.05,
+        "3": 3.8,
+        "4": 4.1,
+        "5": 5.5,
+        "6": 8.75,
+        "7+": 9.75
+      },
+      "result": null,
+      "titan": {
+        "source_url": "https://txt.titan007.com/1x2/3023569.js",
+        "fixture_id": "3023569",
+        "captured_at": "2026-12-28T07:14:12.858063+00:00",
+        "quotes": [
+          {
+            "bookmaker": "Bet 365",
+            "home": 1.1,
+            "draw": 9.5,
+            "away": 21.0,
+            "history": [
+              {
+                "quoted_at": "2026-12-21T22:44:00+08:00",
+                "home": 1.1,
+                "draw": 9.0,
+                "away": 19.0
+              },
+              {
+                "quoted_at": "2026-12-28T03:01:00+08:00",
+                "home": 1.1,
+                "draw": 9.5,
+                "away": 21.0
+              }
+            ]
+          },
+          {
+            "bookmaker": "Macauslot",
+            "home": 1.04,
+            "draw": 8.9,
+            "away": 19.0,
+            "history": [
+              {
+                "quoted_at": "2026-12-25T16:09:00+08:00",
+                "home": 1.04,
+                "draw": 9.2,
+                "away": 20.0
+              },
+              {
+                "quoted_at": "2026-12-28T04:49:00+08:00",
+                "home": 1.04,
+                "draw": 8.9,
+                "away": 19.0
+              }
+            ]
+          },
+          {
+            "bookmaker": "William Hill",
+            "home": 1.1,
+            "draw": 10.0,
+            "away": 23.0,
+            "history": [
+              {
+                "quoted_at": "2026-12-21T20:51:00+08:00",
+                "home": 1.08,
+                "draw": 9.5,
+                "away": 29.0
+              },
+              {
+                "quoted_at": "2026-12-27T18:42:00+08:00",
+                "home": 1.1,
+                "draw": 10.0,
+                "away": 23.0
+              }
+            ]
+          },
+          {
+            "bookmaker": "Pinnacle",
+            "home": 1.1,
+            "draw": 11.13,
+            "away": 22.64,
+            "history": [
+              {
+                "quoted_at": "2026-12-22T05:11:00+08:00",
+                "home": 1.12,
+                "draw": 9.12,
+                "away": 17.6
+              },
+              {
+                "quoted_at": "2026-12-28T14:19:00+08:00",
+                "home": 1.1,
+                "draw": 11.13,
+                "away": 22.64
+              }
+            ]
+          }
+        ]
+      },
+      "espn": {
+        "source": "espn",
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/soccer/por.1/summary?event=401885352",
+        "captured_at": "2026-12-28T07:14:11.150253+00:00",
+        "event_id": "401885352",
+        "book": "DraftKings",
+        "h2h": {
+          "home": 1.1,
+          "draw": 10.5,
+          "away": 20.0
+        },
+        "spreads": {
+          "home": 1.8333,
+          "away": 1.8696,
+          "point": -2.5
+        },
+        "totals": {
+          "over": 1.8333,
+          "under": 1.9091,
+          "point": 3.5
+        },
+        "quoted_at": null,
+        "kind": "observation",
+        "note": "十进制赔率；主队让球为负，报价更新时间未知，仅作采集时点对照。"
+      },
+      "starters": null,
+      "formation": null,
+      "recent_five": {
+        "home": {
+          "sample_count": 5,
+          "wins": 4,
+          "draws": 1,
+          "losses": 0,
+          "goals_for": 13,
+          "goals_against": 8
+        },
+        "away": {
+          "sample_count": 5,
+          "wins": 3,
+          "draws": 1,
+          "losses": 1,
+          "goals_for": 5,
+          "goals_against": 6
+        }
+      }
+    }
+  ]
+}

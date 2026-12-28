@@ -22,7 +22,11 @@ def due(row, now):
 
 def names(row, side):
     details = row.get('fixture_details') or {}
-    if not details.get('confirmed_lineup') or not row.get(side+'_id'):
+    if not details.get('confirmed_lineup'):
+        return []
+    if details.get('espn_lineups'):
+        return [p['name'] for p in details['espn_lineups'][side]['players']]
+    if not row.get(side+'_id'):
         return []
     entries = [team for team in details['lineups']['records'] if team.get('team',{}).get('id') == row[side+'_id']]
     if len(entries) != 1:
@@ -39,7 +43,8 @@ def compare(early, late, now):
     if (not due(early, now) or not capture or not parse_time(early['captured_at']) < capture <= now < start
             or not due(early, capture) or kickoff_time(late)!=start or not valid_url(late.get('source_url'))
             or any(not early.get(k) or late.get(k)!=early.get(k) for k in ('home_team','away_team','league','source','match_id'))
-            or any(early.get(k) and late.get(k) and early[k]!=late[k] for k in ('home_id','away_id','api_football_fixture_id'))):
+            or any(early.get(k) and late.get(k) and early[k]!=late[k] for k in
+                   ('home_id','away_id','api_football_fixture_id','espn_ids','espn_event_id'))):
         return None
     early = sourced_evidence({**early,'analysis_cutoff':early.get('analysis_cutoff') or early['captured_at']})
     late = sourced_evidence({**late,'analysis_cutoff':now.isoformat()})
@@ -53,12 +58,26 @@ def compare(early, late, now):
             old = previous[market].get(k)
             if old is not None and old != v:
                 changes[f'{market}:{k}'] = [old,v]
+    def roster(row):
+        details = row['fixture_details']
+        return details.get('espn_lineups') or details.get('lineups') or {}
+
+    first, last = roster(early), roster(late)
+    comparable = first.get('source') == last.get('source')
     teams = {}
     for side in ('home','away'):
-        a, b = names(early,side), names(late,side)
-        teams[side] = {'start':b or None, 'entered':sorted(set(b)-set(a)) if a and b else None,
-                       'left':sorted(set(a)-set(b)) if a and b else None}
-    if not any(current.values()) and not any(t['start'] for t in teams.values()):
+        a, b = names(early,side) if comparable else [], names(late,side)
+        entered = left = None
+        if a and b:
+            if last.get('source') == 'espn':
+                # Match player IDs, not translations or spelling changes.
+                before, after = [{p['id']:p['name'] for p in xi[side]['players']} for xi in (first,last)]
+                entered = sorted(after[k] for k in after.keys() - before.keys())
+                left = sorted(before[k] for k in before.keys() - after.keys())
+            else:
+                entered, left = sorted(set(b)-set(a)), sorted(set(a)-set(b))
+        teams[side] = {'start':b or None, 'entered':entered, 'left':left}
+    if not any(current.values()) and not any(t['start'] for t in teams.values()) and not late['espn_lines']:
         return None
     curves = [curve(q.get('total_goals', {})) for q in (previous, current)]
     shift = None
@@ -70,7 +89,8 @@ def compare(early, late, now):
             'minutes':round((start-capture).total_seconds()/60,1), 'checked_at':now.isoformat(),
             'early_capture':early['captured_at'], 'line_changes':lines, 'price_changes':changes,
             'prices':current, 'late_lineup_diff':teams, 'goal_shift':shift,
-            'lineup_source':(late['fixture_details'].get('lineups') or {}).get('source_url')}
+            'lineup_source':last.get('source_url'), 'lineup_captured_at':last.get('captured_at'),
+            'observed_book': late['espn_lines'] or None}
 
 
 async def run():
@@ -96,11 +116,15 @@ async def run():
             await asyncio.to_thread(cross_check, supplements, day, supplement=True)
             rows.extend(supplements)
         sema = asyncio.Semaphore(4)
+        from scripts.espn_context import fill_missing_context
+        targets = []
         for row in pending:
             same = [m for m in rows if fixture_key(m)==fixture_key(row)]
             if len(same)!=1:
                 continue
-            item = await enrich_match_data(session,same[0],0,day,sema)
+            targets.append((row, await enrich_match_data(session,same[0],0,day,sema)))
+        await asyncio.to_thread(fill_missing_context, [item for _, item in targets], summaries=True, schedules=False)
+        for row, item in targets:
             delta = compare(row,item,datetime.now(timezone.utc))
             if delta:
                 saved[fixture_key(row)] = delta

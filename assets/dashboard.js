@@ -611,10 +611,28 @@ var Dashboard = (() => {
     }).join('；'))+'</small>';
   }
 
+  function observedBook(b, label) {
+    if (b?.source!=='espn' || b.kind!=='observation' || !b.spreads || !b.totals || !b.h2h) return '';
+    const pairs=[b.h2h.home,b.h2h.draw,b.h2h.away,b.spreads.point,b.spreads.home,b.spreads.away,b.totals.point,b.totals.over,b.totals.under];
+    if (!pairs.every(Number.isFinite)) return '';
+    const [h,d,a,line,home,away,n,over,under]=pairs;
+    return '<details class="observed-book"><summary>'+esc(label+' · '+b.book+' · 主队 '+(line>0?'+':'')+line+' / 总球 '+n)+'</summary><div class="lines-body">'+
+      '<p>'+esc('胜 / 平 / 负　'+[h,d,a].join(' / '))+'</p><p>'+esc('让球主 / 客　'+home+' / '+away+'　　大 / 小　'+over+' / '+under)+'</p>'+
+      '<p>十进制赔率 · ESPN 采集于 '+esc(dateTime(awareTime(b.captured_at)))+' · '+sourceLink(b.source_url)+'</p>'+
+      '<p>公司报价更新时间未知。只作对照，不代表竞彩初盘或最终收盘。</p></div></details>';
+  }
+
   function renderSources(p,table) {
     const other=p.official_comparison, source=p.market_source||{};
     const time=t=>esc(dateTime(awareTime(t)));
     const parts=[];
+    const xi=p.fixture_details?.espn_lineups;
+    parts.push(observedBook(p.market_lens?.observed_book,'赛前公司报价'));
+    if (xi?.source==='espn' && ['home','away'].every(k=>Array.isArray(xi[k]?.players) && xi[k].players.length===11)) {
+      parts.push('<details class="espn-xi"><summary>ESPN 双方首发 · 各 11 人</summary><div class="lines-body">'+
+        ['home','away'].map(k=>'<p><b>'+esc((k==='home'?'主队':'客队')+' '+(xi[k].formation||''))+'</b>　'+esc(xi[k].players.map(p=>p?.name).join('、'))+'</p>').join('')+
+        '<p>采集于 '+time(xi.captured_at)+' · '+sourceLink(xi.source_url)+'</p></div></details>');
+    }
     if (source.source==='sporttery') parts.push('<p>体彩在售补齐 · '+time(source.captured_at)+' · '+sourceLink(source.source_url)+'</p>'+detail('各玩法报价时间',source.market_timestamps));
     if (other?.source==='sporttery') {
       const n=Object.values(other.differences||{}).filter(Number.isInteger).reduce((a,b)=>a+b,0);
@@ -646,7 +664,7 @@ var Dashboard = (() => {
     const lines=Array.isArray(lens.asian)?lens.asian:[];
     const notes=[publicView?.tracks_price?'投票与报价份额相差不超过 1 个百分点，不能重复计票。':'投票不代表投注额。',publicView?'投票占比（%） '+trio(publicView.vote_pct)+'，与本地报价份额相差（百分点） '+trio(publicView.gap_pp):'没有完整投票样本',
       ext?'外部 '+ext.books+' 家 · '+ext.source+' · 凯利相对指数 '+trio(ext.kelly_index):'外部公司样本不足，凯利相对指数缺失',
-      lines.length?'同公司亚让与大小球 '+lines.length+' 组':'缺同公司亚让与大小球',
+      lines.length?'同公司亚让与大小球 '+lines.length+' 组':lens.observed_book?'另有同公司让球与大小球观测，缺报价更新时间':'缺同公司亚让与大小球',
       ...lines.map(b=>b?.book+' · 主队 '+b?.spreads?.point+'（主 / 客 '+b?.spreads?.home+' / '+b?.spreads?.away+'），总球 '+b?.totals?.point+'（大 / 小 '+b?.totals?.over+' / '+b?.totals?.under+'）')];
     const lensDetails=lens.meaning?'<details class="review-fold"><summary>球迷投票、公司报价与亚盘 · 主 / 平 / 客</summary>'+notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'<p>'+esc(lens.meaning)+'</p></details>':'';
     return '<div class="rank36">'+slots.map(([name,score])=>'<div><small>'+name+'</small><strong>'+esc(canonicalScore(score)||'—')+'</strong></div>').join('')+'</div>'+lensDetails;
@@ -662,6 +680,7 @@ var Dashboard = (() => {
     const risks=[];
     if (review.range_conflict) risks.push('主选落在 '+review.score_range+' 球段，'+(canonicalScore(review.range_alternative)?'区间内已有候选 '+review.range_alternative:'候选没有覆盖首段'));
     if (review.tail_gap) risks.push('四档齐低，但候选未覆盖五球以上');
+    if (review.tail_only_in_risk) risks.push('四档齐低，五球以上只在风险栏，未进前三');
     if (review.low_gap) risks.push('零球低于 11，候选未列 0-0');
     const parts=['home','away'].map(k=>{
       const name=k==='home'?'主队':'客队', records=fragments[k];
@@ -742,7 +761,7 @@ var Dashboard = (() => {
     const risk=m.risks.find(x=>x.label!=='副文比分'), roster=late?.late_lineup_diff;
     const xi=roster?.home?.start?.length===11 && roster?.away?.start?.length===11;
     const books=new Set((p.international_lines?.quotes||[]).map(q=>q.market));
-    const multi=books.size>0 || p.titan_1x2?.quotes?.length>0;
+    const multi=books.size>0 || p.titan_1x2?.quotes?.length>0 || Boolean(p.market_lens?.observed_book);
     const stars=xi && ['h2h','spreads','totals'].every(k=>books.has(k))?'★★★':multi?'★★☆':'★☆☆';
     const explain=v=>v?.confirmed?'≤ '+v.cut+' · 后段通过':v?'≤ '+v.cut+' · 待验证':'样本不足';
     const bands=['0','4','5','6','7+'].map(k=>{
@@ -764,7 +783,8 @@ var Dashboard = (() => {
       ? '<p>早盘 → 临场 · 报价重心 '+esc(shift.centre.join(' → '))+'，4+ 报价权重 '+esc(shift.four_plus.map(v=>(100*v).toFixed(1)+'%').join(' → '))+'。原主线按赛前记录结算。</p>':'';
     const lateDetails=late?'<div class="late-note"><b>开球前 '+esc(late.minutes)+' 分钟复核</b> · '+esc(dateTime(awareTime(late.checked_at)))+'<p>'+esc(['home','away'].map(s=>{
       const t=roster?.[s];return (s==='home'?'主队':'客队')+'：'+(Array.isArray(t?.start)?t.start.join('、'):'首发未确认')+(Array.isArray(t?.entered)?'；新增 '+t.entered.length+' 人':'');
-    }).join('　'))+'</p>'+movement+detail('相比早盘的报价变化',late.price_changes)+detail('主队让球变化',late.line_changes)+'</div>':'';
+    }).join('　'))+'</p>'+(xi && late.lineup_source?'<p>首发来源 · '+sourceLink(late.lineup_source)+'</p>':'')+
+      observedBook(late.observed_book,'临场公司报价')+movement+detail('相比早盘的报价变化',late.price_changes)+detail('主队让球变化',late.line_changes)+'</div>':'';
     const ranked=(p.top3||[]).map(x=>canonicalScore(x.score)).filter(Boolean).join(' / ');
     return '<div class="lines31"><div class="grid31">'+headline(p.score_display===false?'方向参考':'主线与次选',p.score_display===false?mainSignal(p).value:ranked||'—',a.market_type==='handicap_only'?'让球与总球联合推算':'按赛前证据排序')+
       headline('进球区间 · 报价占比',ranges.slice(0,2).map(([k,v])=>k+' 球 '+(100*v).toFixed(1)+'%').join(' · ')||'报价不全',ranges.length?'完整八档去水，非赛果保证':'来源或八档总球报价不完整')+

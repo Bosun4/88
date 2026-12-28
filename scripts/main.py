@@ -484,7 +484,7 @@ def main():
         from scripts.linked_markets import prior_quotes, compare_quotes, verified_observations
         from scripts.league_patterns import league_rows, attach_league_review
         from forward_ledger.ledger import read_verified_entries
-        fill_missing_context(raw_data['matches'], standings=True)
+        fill_missing_context(raw_data['matches'], standings=True, summaries=True)
         from scripts.titan007 import attach_titan
         attach_titan(raw_data['matches'])
         entries = read_verified_entries(Path(data_dir) / 'forward_ledger.jsonl')

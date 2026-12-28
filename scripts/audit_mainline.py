@@ -7,13 +7,34 @@ from pathlib import Path
 from forward_ledger.ledger import read_verified_entries
 from scripts.fixture_identity import parse_time
 from scripts.joint_refine import supported_draw
-from scripts.metrics_ledger import normalize_score
+from scripts.metrics_ledger import normalize_score, score_channels
+from scripts.score_paths import screen
 from scripts.research_data import odds
 from scripts.secondary_score import outcome
 
 
 def total(score):
     return sum(map(int, score.split('-')))
+
+
+def count_paths(counts, actual, ranked, risks):
+    """Disjoint slot coverage, distinct from predicting an exact score."""
+    high = total(actual) >= 5
+    ranked_high = any(total(s) >= 5 for s in ranked)
+    risk_high = any(total(s) >= 5 for s in risks)
+    counts['n'] += 1
+    counts['primary_exact'] += actual == ranked[0]
+    counts['ranked_exact'] += actual in ranked
+    counts['risk_only_exact'] += actual in risks and actual not in ranked
+    counts['actual_five_plus'] += high
+    counts['primary_five_plus'] += total(ranked[0]) >= 5
+    counts['ranked_five_plus'] += ranked_high
+    counts['risk_only_five_plus'] += risk_high and not ranked_high
+    if high:
+        counts['covered_in_ranked'] += ranked_high
+        counts['covered_in_risk_only'] += risk_high and not ranked_high
+        counts['absent_from_both'] += not ranked_high and not risk_high
+        counts['five_plus_exact_any_slot'] += actual in ranked or actual in risks
 
 
 def inspect_snapshot(packet, entries):
@@ -23,6 +44,7 @@ def inspect_snapshot(packet, entries):
     locks = {entry['entry_sha256']: entry for entry in entries}
     seen, counts = set(), Counter()
     groups = {k: Counter() for k in ('0', '4', '5', '6', '7+')}
+    paths = {k: Counter() for k in ('all', 'v37', 'four_bands_low', 'zero_low')}
     for game in review['games']:
         key = game['fixture_key']
         lock = locks[game['lock_hash']]
@@ -69,8 +91,21 @@ def inspect_snapshot(packet, entries):
             counts[name + '_direction'] += outcome(score) == outcome(actual)
             counts[name + '_four_plus'] += total(score) >= 4
             counts[name + '_four_plus_exact'] += score == actual and total(actual) >= 4
-        ranked = [primary, *game['ranked_alternatives']]
-        risks = game['risk_scores']
+        # Read the original slots rather than counting examples in commentary or the referee packet.
+        _, risks = score_channels(pred)
+        alternatives = list(dict.fromkeys(s for item in (pred.get('top3') or [])[:3]
+                            if (s := normalize_score(item.get('score') if isinstance(item, dict) else item))
+                            and s != primary))[:2]
+        if alternatives != game['ranked_alternatives'] or risks != game['risk_scores']:
+            raise ValueError('candidate slots differ from lock: ' + key)
+        ranked = [primary, *alternatives]
+        count_paths(paths['all'], actual, ranked, risks)
+        if pred.get('analysis_policy') == 'score-first-v37':
+            count_paths(paths['v37'], actual, ranked, risks)
+        if screen(goals) == 'linked':
+            count_paths(paths['four_bands_low'], actual, ranked, risks)
+        if odds(goals.get('0')) and odds(goals['0']) < 11:
+            count_paths(paths['zero_low'], actual, ranked, risks)
         counts['ranked_slots'] += len(ranked)
         counts['ranked_hits'] += actual in ranked
         counts['risk_slots'] += len(risks)
@@ -79,7 +114,7 @@ def inspect_snapshot(packet, entries):
         counts['risk_present'] += bool(risks)
     if len(seen) != review['settled']:
         raise ValueError('incomplete result set')
-    return {'snapshot': packet['update_time'], 'counts': dict(counts), 'bands': groups}
+    return {'snapshot': packet['update_time'], 'counts': dict(counts), 'bands': groups, 'paths': paths}
 
 
 if __name__ == '__main__':

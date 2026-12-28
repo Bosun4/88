@@ -40,7 +40,7 @@ def observation(game, day, now):
     sides = [game.get(k) for k in ('homeTeamAbbName','awayTeamAbbName','leagueAbbName')]
     business = date.fromisoformat(day)
     if (game.get('businessDate') != day or game.get('matchStatus') != 'Selling'
-            or str(game.get('sellStatus')) != '2' or not identity.isdecimal() or int(identity) < 1
+            or str(game.get('sellStatus')) not in ('1', '2') or not identity.isdecimal() or int(identity) < 1
             or not start or start <= now or not isinstance(number,str)
             or not re.fullmatch('周'+'一二三四五六日'[business.weekday()]+r'[0-9]{3}',number)
             or game['matchDate'] not in (day, (business+timedelta(days=1)).isoformat())
@@ -58,6 +58,18 @@ def observation(game, day, now):
         if not stamp or stamp > now or set(values) != set(MARKETS[name]):
             return None
         prices[name], clocks[name] = values, stamp.isoformat()
+    # Selling fixtures can carry sellStatus=1. Require a unique, explicitly
+    # selling pool for every quoted market; older status=2 packets may omit poolList.
+    if 'poolList' in game or str(game['sellStatus']) == '1':
+        pools = game.get('poolList')
+        if not isinstance(pools, list) or not all(isinstance(p, dict) for p in pools):
+            return None
+        known = {code.upper() for code in MARKET_CODES.values()}
+        wanted = {MARKET_CODES[k].upper() for k in prices}
+        offered = [p for p in pools if str(p.get('poolCode')) in known]
+        if (len(offered) != len(wanted) or {p['poolCode'] for p in offered} != wanted
+                or any(p.get('poolStatus') != 'Selling' for p in offered)):
+            return None
     line = handicap_value(game['hhad'].get('goalLine'))
     if line is None or ('goalLineValue' in game['hhad'] and handicap_value(game['hhad']['goalLineValue']) != line):
         return None

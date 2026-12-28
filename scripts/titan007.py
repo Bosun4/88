@@ -15,7 +15,8 @@ from .fixture_identity import kickoff_time, parse_time
 BEIJING = timezone(timedelta(hours=8))
 LEAGUES = {'欧冠': '欧冠杯', '欧罗巴': '欧罗巴杯', '欧协联': '欧协联', '世界杯': '世界杯',
            '法甲': '法甲', '英超': '英超', '德甲': '德甲', '意甲': '意甲', '西甲': '西甲',
-           '荷甲': '荷甲', '葡超': '葡超', '英冠': '英冠', '芬超': '芬超', '法乙': '法乙', '德乙': '德乙'}
+           '荷甲': '荷甲', '葡超': '葡超', '英冠': '英冠', '芬超': '芬超', '法乙': '法乙', '德乙': '德乙',
+           '日职': '日职联', '澳超': '澳超'}
 TEAMS = {'国际图尔': '图尔库国际', '坦山猫': '埃尔维斯', 'TPS图尔': 'TPS土尔库',
          '库奥皮奥': '古比斯', '赫尔火花': '格尼斯坦', 'AC奥卢': '奥卢',
          '塞伊奈': '塞伊奈约基', '瓦萨': 'VPS瓦萨',
@@ -24,6 +25,19 @@ TEAMS = {'国际图尔': '图尔库国际', '坦山猫': '埃尔维斯', 'TPS图
          '圣吉联合': '圣吉罗斯', '比尔森': '比尔森胜利', '圣特赖登': '圣图尔登',
          '阿尔及利': '阿尔及利亚', '乌兹别克': '乌兹别克斯坦',
          '沙特': '沙特阿拉伯', '刚果金': '刚果民主共和国', '弗洛西诺': '弗洛西诺尼', '雷克斯': '雷克瑟姆'}
+# Short lottery labels are competition-specific. Do not relax kickoff or side matching.
+LOCAL_NAMES = {
+    '澳超': {'麦克阿瑟': '麦克阿瑟FC', '中央海岸': '中央海岸水手', '布里斯班': '布里斯班狮吼',
+           '墨胜利': '墨尔本胜利', '纽喷气机': '纽卡斯尔喷气机', '西悉尼': '西悉尼流浪者'},
+    '日职': {'神户胜利': '神户胜利船'},
+    '葡超': {'葡国民': '葡萄牙国民', '里斯本': '葡萄牙体育'},
+    '英超': {'曼联': '曼彻斯特联', '诺丁汉': '诺丁汉森林', '曼城': '曼彻斯特城', '维拉': '阿斯顿维拉',
+           '纽卡斯尔': '纽卡斯尔联', '伊普斯': '伊普斯维奇', '布伦特': '布伦特福德', '热刺': '托特纳姆热刺'},
+    '英冠': {'谢菲联': '谢菲尔德联', '米堡': '米德尔斯堡', '加的夫城': '卡迪夫城',
+           '西布罗姆': '西布罗姆维奇', '伍尔弗': '狼队'},
+    '德甲': {'埃沃斯堡': '埃尔沃斯贝格', '门兴': '门兴格拉德巴赫'},
+    '法甲': {'巴黎圣曼': '巴黎圣日耳曼'},
+}
 BOOKMAKERS = {'281': 'Bet 365', '80': 'Macauslot', '115': 'William Hill', '177': 'Pinnacle'}
 ROWS = re.compile(r"<tr\b[^>]*?\bsId=['\"](\d+)['\"][^>]*>(.*?)</tr>", re.I | re.S)
 CELLS = re.compile(r'<td\b[^>]*>(.*?)</td>', re.I | re.S)
@@ -193,7 +207,8 @@ def _load_pages(matches, completed, read):
 def _candidates(row, pages):
     kickoff = kickoff_time(row)
     local = kickoff.astimezone(BEIJING).date()
-    names = [TEAMS.get(row.get(k), row.get(k)) for k in ('home_team', 'away_team')]
+    aliases = LOCAL_NAMES.get(row['league'], {})
+    names = [aliases.get(name, TEAMS.get(name, name)) for name in (row.get('home_team'), row.get('away_team'))]
     return {(e['id'], e.get('actual_score')): e for day in (local-timedelta(days=1), local)
             for e in pages[day][0] if e['league'] == LEAGUES[row['league']]
             and [e['home'], e['away']] == names and parse_time(e['kickoff_at']) == kickoff}

@@ -83,34 +83,55 @@ def margin_check(entry, analysts):
         add(difference(s), role)
     add(-line, 'handicap_draw')
     # Keep the strongest alternate direction in view, including a risk-only margin.
+    four_goal_paths = {}
     for role, s in first.items():
         items = [x for field in ('top3', 'risk_score_candidates')
                  if isinstance(analysts[role].get(field), list) for x in analysts[role][field][:3]]
+        reverse = False
         for item in items:
-            if not isinstance(item, dict) or not (item.get('logic') or item.get('reason')):
+            if not isinstance(item, dict) or not str(item.get('logic') or item.get('reason') or '').strip():
                 continue
             alt = normalize_score(item.get('score'))
-            if alt and difference(alt) * difference(s) < 0:
+            if not alt:
+                continue
+            if not reverse and difference(alt) * difference(s) < 0:
                 add(difference(alt), role + '_reverse')
-                break
+                reverse = True
+            if sum(map(int, alt.split('-'))) == 4 and odds(markets['correct_score'].get(alt)):
+                four_goal_paths.setdefault(difference(alt), []).append(role + ':' + alt)
     if pressure['zero']:
         add(0, 'low')
     high = pressure['band'] in ('linked', 'near')
     teams = (entry.get('adaptive_lines') or {}).get('context', {}).get('teams') or {}
     from .score_transition import side_paths
+    def example(total, margin, sources, *, direct=False):
+        s = split_score(total, margin)
+        if not s or len(result['examples']) >= 18 or any(r['score'] == s for r in result['examples']):
+            return
+        path = score_path(s, markets, line)
+        if direct and not (odds(path['score_odds']) and odds(path['total_odds'])):
+            return
+        sample = (side_paths(teams, s) if all((teams.get(k) or {}).get('venue_30') for k in ('home','away')) else {})
+        result['examples'].append(dict(score=s, margin=margin, via=sources, total=path['total'],
+            handicap=path['handicap'], selection=path['score_selection'], selection_odds=path['selection_odds'],
+            exact_odds=path['score_odds'] if path['score_selection'] == s else None,
+            venue={k: v['status'] for k,v in sample.items()}))
+
     for margin, sources in margins.items():
         # For an even margin the smallest 7+ total is eight, not seven.
         for total in ((abs(margin), 5 if margin % 2 else 4, 7 if margin % 2 else 8)
                       if high else (abs(margin), 3 if margin % 2 else 2)):
-            s = split_score(total, margin)
-            if not s or any(r['score'] == s for r in result['examples']):
-                continue
-            path = score_path(s, markets, line)
-            sample = (side_paths(teams, s) if all((teams.get(k) or {}).get('venue_30') for k in ('home','away')) else {})
-            result['examples'].append(dict(score=s, margin=margin, via=sources, total=path['total'],
-                handicap=path['handicap'], selection=path['score_selection'], selection_odds=path['selection_odds'],
-                exact_odds=path['score_odds'] if path['score_selection'] == s else None,
-                venue={k: v['status'] for k,v in sample.items()}))
+            example(total, margin, sources)
+    # A low zero price also needs the two one-goal counterexamples, even when
+    # both analysts start at a draw and the handicap only represents one side.
+    if pressure['zero']:
+        for margin in (1, -1):
+            example(1, margin, ['low_shutout'], direct=True)
+    # Odd first-pick margins cannot produce a six-goal score. Retain the
+    # reasoned four-goal alternatives' even margins when all four bands agree.
+    if pressure['band'] == 'linked' and screen(markets['total_goals']) == 'linked':
+        for margin, sources in four_goal_paths.items():
+            example(6, margin, ['both_one_more', *dict.fromkeys(sources)], direct=True)
     result['status'] = 'ready'
     return result
 
@@ -164,5 +185,6 @@ def summarize_paths(pred):
     return dict(score_range=interval(score), range_conflict=different, range_alternative=alternative,
                 first=first, opposing=[k for k,s in first.items() if outcome(s) != outcome(score)],
                 margin=difference(score), ceiling=maximum, tail_gap=high and maximum < 5,
+                tail_only_in_risk=high and maximum >= 5 and all(interval(s) != '5+' for s in ranked),
                 low_gap=pressure.get('zero') is True and '0-0' not in ranked + risks,
                 slots=len(set(ranked + risks)))

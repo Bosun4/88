@@ -584,6 +584,24 @@ test('v37 card and summary rank the combined 5+ bracket consistently; legacy kee
   assert.ok(ui.renderMatch(view(m)).includes('3–4 球 44.2% · 0–2 球 25.8%'));
 });
 
+test('same-book observation and both lineups stay separate from timed markets',()=>{
+  const m=clone(match),p=m.prediction;
+  p.analysis_policy='score-first-v37';
+  p.adaptive_lines={version:'v31',context:{confirmed_lineup:true}};
+  p.path_review={margin:1,ceiling:5,tail_only_in_risk:true};
+  p.goal_pressure={status:'ready',band:'linked'};
+  const proof={source:'espn',source_url:'https://site.api.espn.com/game',captured_at:'2026-09-19T04:00:00Z'};
+  const team={formation:'4-2-3-1',players:Array.from({length:11},(_,i)=>({name:'<i>Player '+i+'</i>'}))};
+  p.fixture_details={espn_lineups:{...proof,home:team,away:team}};
+  p.market_lens={meaning:'报价',observed_book:{...proof,kind:'observation',book:'<svg onload=x>',
+    h2h:{home:1.8,draw:3.5,away:4},spreads:{point:-0.5,home:1.8,away:2},totals:{point:2.5,over:1.85,under:2.1}}};
+  const html=ui.renderMatch(view(m));
+  for(const v of ['五球以上只在风险栏','主队 -0.5 / 总球 2.5','公司报价更新时间未知','双方首发 · 各 11 人','4-2-3-1','&lt;i&gt;Player','★★☆']) assert.ok(html.includes(v), v);
+  assert.doesNotMatch(html,/<svg onload|<i>Player|★★★|缺同公司亚让与大小球/);
+  team.players.pop();
+  assert.doesNotMatch(ui.renderMatch(view(m)),/双方首发 · 各 11 人/);
+});
+
 test('v37 separates a range disagreement from a new pick and escapes partial form',()=>{
   const m=clone(match),p=m.prediction;
   p.analysis_policy='score-first-v37';

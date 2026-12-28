@@ -356,6 +356,8 @@ def sourced_evidence(match):
     from scripts.sporttery import verified_comparison
     row['official_comparison'] = verified_comparison(row,cutoff)
     row["international_lines"] = confirmed(row, cutoff)
+    from scripts.espn_prematch import confirmed as confirmed_espn
+    row['espn_lines'], espn_xi = confirmed_espn(row, cutoff)
     comparison = row.get('titan_1x2')
     if not (kickoff and verified(comparison) and parse_time(comparison.get('kickoff_at')) == kickoff
             and all(comparison.get(k) == row.get(k) for k in ('league', 'home_team', 'away_team'))
@@ -405,6 +407,8 @@ def sourced_evidence(match):
     row['fixture_details']['confirmed_lineup'] = bool(None not in expected and len(expected) == 2
         and expected <= {v.get('team', {}).get('id') for v in lineup if isinstance(v, dict)
                         and len(v.get('startXI') or []) == 11})
+    if espn_xi and not row['fixture_details']['confirmed_lineup']:
+        row['fixture_details'].update(espn_lineups=espn_xi, confirmed_lineup=True)
     captured = parse_time(row.get('captured_at'))
     quoted = parse_time(row.get('quoted_at'))
     invalid_order = row.get('quoted_at') and (not quoted or not captured or quoted > captured)
