@@ -82,6 +82,8 @@ def market_lens(row, quotes):
                                       for k, v in w.items()} if local else None)
         break
     line = handicap_value(row.get('give_ball'))
-    return dict(home_handicap=line, depth=None if line is None else 'deep' if abs(line) >= 2 else 'shallow',
+    # No provider update time: keep the snapshot out of the fresh-line decision gate.
+    observation = row.get('espn_lines')
+    return dict(**({'observed_book': observation} if observation else {}), home_handicap=line, depth=None if line is None else 'deep' if abs(line) >= 2 else 'shallow',
                 public=public_view(row, local), external=consensus, asian=paired_lines(intl),
                 meaning='投票减本地报价归一占比，单位百分点。tracks_price 表示三项偏差均不超过1个百分点，不能当作独立热度证据。凯利相对指数=本地报价×外部多公司归一中位份额；非真实胜率、资金量、投注比例或诱盘证明。')

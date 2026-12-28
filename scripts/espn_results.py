@@ -54,7 +54,8 @@ ALIASES.update({
 COMPETITION_NAMES = {
     '美职': {'温哥华': 'Vancouver Whitecaps', '新英格兰': 'New England Revolution'},
     '澳超': {'麦克阿瑟': 'Macarthur FC', '中央海岸': 'Central Coast Mariners FC',
-           '西悉尼': 'Western Sydney Wanderers FC'},
+           '西悉尼': 'Western Sydney Wanderers FC', '悉尼FC': 'Sydney FC', '布里斯班': 'Brisbane Roar FC'},
+    '日职': {'清水鼓动': 'Shimizu S-Pulse', '东京绿茵': 'Tokyo Verdy 1969'},
     '英超': {'伊普斯': 'Ipswich Town'},
     '英冠': {
         '谢菲联': 'Sheffield United', '米堡': 'Middlesbrough', '博尔顿': 'Bolton Wanderers',
@@ -63,7 +64,8 @@ COMPETITION_NAMES = {
         '米尔沃尔': 'Millwall', '布莱克本': 'Blackburn Rovers', '林肯城': 'Lincoln City',
         '西布罗姆': 'West Bromwich Albion', '查尔顿': 'Charlton Athletic', '南安普敦': 'Southampton',
     },
-    '葡超': {'里奥阿维': 'Rio Ave', '法马利康': 'FC Famalicao', '埃斯托里': 'Estoril'},
+    '葡超': {'里奥阿维': 'Rio Ave', '法马利康': 'FC Famalicao', '埃斯托里': 'Estoril',
+           '马里迪莫': 'Maritimo', '布拉加': 'Braga', '阿罗卡': 'Arouca', '葡国民': 'C.D. Nacional'},
     '欧协联': {
         '贝红星': 'Red Star Belgrade', '特拉布宗': 'Trabzonspor',
         '特温特': 'FC Twente', '阿拉木图': 'Kairat Almaty',

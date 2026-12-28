@@ -5,14 +5,20 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 from .espn_results import LEAGUES, fetch_events, verified_teams
+from .espn_prematch import endpoint as summary_url, read_summary
 from .fixture_identity import kickoff_time, parse_time
 from .research_data import recent_form
 
 
 def fixture_teams(match, events):
+    fixture = _fixture(match, events)
+    return fixture[0] if fixture else {}
+
+
+def _fixture(match, events):
     kickoff = kickoff_time(match)
     if not kickoff:
-        return {}
+        return None
     hits = []
     for event in events:
         for game in event.get("competitions", []):
@@ -22,8 +28,12 @@ def fixture_teams(match, events):
                 continue
             teams = verified_teams(match, event, game)
             if teams and all(t['team'].get('id') for t in teams.values()):
-                hits.append({side: str(t['team']['id']) for side, t in teams.items()})
-    return hits[0] if len(hits) == 1 else {}
+                ids = {side: str(t['team']['id']) for side, t in teams.items()}
+                event_id = str(event.get('id') or '')
+                if str(game.get('id', event_id)) != event_id:
+                    event_id = ''
+                hits.append((ids, event_id))
+    return hits[0] if len(hits) == 1 else None
 
 
 def read_schedule(team_id, future):
@@ -83,11 +93,14 @@ def schedule_facts(events, team_id, proof, kickoff, future):
     return recent_form(history, team_id, observed, proof, kickoff)
 
 
-def fill_missing_context(matches, *, standings=False):
+def fill_missing_context(matches, *, standings=False, summaries=False, schedules=True):
     """Bound concurrency, share league/day schedules, and isolate provider or identity failures."""
     now = datetime.now(timezone.utc)
     rows = []
     for match in matches:
+        if summaries:
+            match.pop('espn_prematch', None)
+            match.pop('espn_event_id', None)
         kickoff = kickoff_time(match)
         if not kickoff or kickoff <= now:
             continue
@@ -98,6 +111,8 @@ def fill_missing_context(matches, *, standings=False):
     def read(function, *args):
         try:
             return function(*args), None
+        except requests.HTTPError as exc:
+            return None, f'http_{exc.response.status_code}' if exc.response is not None else 'http_error'
         except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
             return None, type(exc).__name__
 
@@ -110,15 +125,22 @@ def fill_missing_context(matches, *, standings=False):
         from scripts.espn_table import endpoint, load_table, bind
         tables = {lg:pool.submit(read, load_table, lg) for lg in {r['league'] for r in rows}
                   if standings and endpoint(lg)}
-        requests_by_team, jobs = {}, []
+        requests_by_team, jobs, summaries_due = {}, [], []
         for m in rows:
             diagnostics = m.setdefault("collection_diagnostics", [])
             events, error = boards[m["league"], kickoff_time(m).date().isoformat()].result()
-            ids, malformed = read(fixture_teams, m, events or [])
-            if not ids:
+            fixture, malformed = read(_fixture, m, events or [])
+            if not fixture:
                 diagnostics.append({"source":"espn", "status":error or malformed or "fixture_not_uniquely_matched"})
                 continue
+            ids, event_id = fixture
             m['espn_ids'] = ids
+            if summaries:
+                m['espn_event_id'] = event_id
+                if summary_url(m):
+                    summaries_due.append((m, pool.submit(read, read_summary, m)))
+                else:
+                    diagnostics.append({'source':'espn','field':'summary','status':'missing_event_or_competition'})
             if m['league'] in tables:
                 packet, failure = tables[m['league']].result()
                 note, issue = read(bind, m, ids, packet) if packet else (None, None)
@@ -126,6 +148,8 @@ def fill_missing_context(matches, *, standings=False):
                     m['espn_standings'] = note
                 else:
                     diagnostics.append({'source':'espn','field':'standings','status':failure or issue or 'unverified_table'})
+            if not schedules:
+                continue
             for side, team_id in ids.items():
                 for future in (True, False):
                     if not future and ((m.get("recent_form") or {}).get(side) or {}).get("available"):
@@ -134,6 +158,14 @@ def fill_missing_context(matches, *, standings=False):
                     if key not in requests_by_team:
                         requests_by_team[key] = pool.submit(read, read_schedule, *key)
                     jobs.append((m, side, key))
+        for m, job in summaries_due:
+            packet, issue = job.result()
+            if packet:
+                m['espn_prematch'] = packet
+            lines, lineups = bool(packet and packet['american']), bool(packet and packet['lineups'])
+            m['collection_diagnostics'].append({'source': 'espn', 'field': 'summary',
+                'status': issue or ('ok' if lines and lineups else 'partial' if lines or lineups else 'no_verified_record'),
+                'lines': lines, 'lineups': lineups})
         for m, side, key in jobs:
             team_id, future = key
             packet, error = requests_by_team[key].result()

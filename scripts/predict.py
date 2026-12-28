@@ -434,7 +434,8 @@ def normalize_match(raw_m: Dict[str, Any]) -> Dict[str, Any]:
     m["home"] = home
     m["guest"] = away
 
-    skip = {"vote", "change", "points", "information", "prediction", "stats", "smart_signals", "recommendation"}
+    skip = {"vote", "change", "points", "information", "prediction", "stats", "smart_signals", "recommendation",
+            "espn_prematch", "espn_lines", "titan_1x2", "international_lines"}
     # A missing official price must not inherit a bookmaker or historical quote.
     official = m.get('source') in ('wencai', 'sporttery') and m.get('market_type') in ('open', 'incomplete', 'handicap_only')
     if official:
